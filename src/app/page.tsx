@@ -1,5 +1,5 @@
-import { Dashboard } from "@/components/Dashboard";
+import { RepQuestApp } from "@/components/RepQuestApp";
 
 export default function Home() {
-  return <Dashboard />;
+  return <RepQuestApp />;
 }

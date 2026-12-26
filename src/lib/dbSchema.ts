@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS athlete_profiles (
   longest_streak INTEGER NOT NULL,
   streak_freezes INTEGER NOT NULL,
   onboarding_completed INTEGER NOT NULL,
+  completed_plan_days TEXT NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );

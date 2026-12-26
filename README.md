@@ -1,139 +1,76 @@
 # RepQuest
 
-**Duolingo for calisthenics.** Daily quests, a progression skill tree, a curated bodyweight knowledge base, and a real-time Sarvam AI voice coach that hears your set in English, Hinglish, or Indic languages, logs reps and XP, and speaks the next cue.
+**Duolingo for calisthenics.** RepQuest turns a New Year gym resolution into a daily habit: speak a set in Hinglish, get a grounded coaching cue, and keep the streak alive.
 
-Built for the **Sarvam Year-End Hackathon 2026** — Track: *Hit the Gym*. The app runs Saaras STT, Sarvam 105B, Bulbul TTS, and Mayura Translate, plus a MediaPipe form checker and interactive 3D tutorials.
+## Problem
 
-## Sarvam products used
+January gym plans in India often die in the first two weeks. Lifters train in noisy gyms, mix Hindi and English, and have no coach checking form or telling them what to do tomorrow. RepQuest is built for the Sarvam Year-End Hackathon **Hit the Gym** track: a voice-first calisthenics coach that logs the set, protects the streak, and shows the 30-day journey.
 
-| Stage | Product | Model | Role |
+## Features
+
+- **Voice-first Hinglish logging.** Tap to speak, or type a set such as *"Aaj 8 pull ups kiye, last 2 mein kipping hui"*. Saaras hears the set, Sarvam 105B parses it, and Bulbul speaks the next cue.
+- **RAG doubt solver.** Questions are grounded in a 35-node skill tree plus 191 body-only exercises, so unlock standards stay tied to the local knowledge base.
+- **MediaPipe AI Form Checker + hysteresis rep counter.** Webcam, upload, or instant demo poses. Joint angles, body-line score, and a TOP / ECCENTRIC / BOTTOM / CONCENTRIC counter feed a spoken Sarvam correction.
+- **Interactive 3D tutorials.** React Three Fiber playback, speed control, and a phase scrubber for the selected skill.
+- **35-node prerequisite skill tree.** Pull, push, legs, core, and skills, with unlock benchmarks and XP.
+- **30-day guided resolution plans.** Goal- and level-specific days, set logging, and a Bulbul voice rest timer.
+- **SQLite Progress & Journey heatmap.** Server-side XP, PRs, streaks, completed plan days, form-check history, and a 30-day consistency grid.
+
+## Sarvam AI
+
+| Product | Model | Endpoint | Role |
 | --- | --- | --- | --- |
-| 1 | **Saaras** speech-to-text | `saaras:v4` | Hears the set (`mode: codemix`) in English / Hinglish / Indic speech |
-| 2 | **Sarvam 105B** | `sarvam-105b-conversations` | Fast set parsing, XP, and a spoken coaching cue |
-| 2b | **Sarvam 105B** | `sarvam-105b` | Grounded form / progression doubt solving over the local KB |
-| 3 | **Bulbul** text-to-speech | `bulbul:v4-flash` | Speaks the cue (`speaker: shubh_enhi_ads`, fallback `bulbul:v3` / `shubh`) |
-| 4 | **Mayura** translate | `mayura:v1` | Translates skill-tree cues on demand (fallback `sarvam-translate:v1`) |
+| Saaras STT | `saaras:v4` | `POST https://api.sarvam.ai/speech-to-text` | Hears the set with `mode: codemix` |
+| Sarvam 105B | `sarvam-105b-conversations` | `POST https://api.sarvam.ai/v2/chat/completions` | Parses the set log and writes the spoken cue |
+| Sarvam 105B | `sarvam-105b` | `POST https://api.sarvam.ai/v2/chat/completions` | Answers grounded form and progression doubts |
+| Bulbul TTS | `bulbul:v4-flash` | `POST https://api.sarvam.ai/text-to-speech` | Speaks coaching cues and rest-timer prompts (`speaker: shubh_enhi_ads`, fallback `bulbul:v3` / `shubh`) |
+| Mayura Translate | `mayura:v1` | `POST https://api.sarvam.ai/translate` | Translates skill cues (fallback `sarvam-translate:v1`) |
 
-Deprecated models such as `sarvam-m` are not used.
-
-## Supported Indian languages
-
-The header switcher covers six codes used across STT, coach replies, and TTS:
-
-- `en-IN` — English / Hinglish
-- `hi-IN` — Hindi
-- `mr-IN` — Marathi
-- `ta-IN` — Tamil
-- `te-IN` — Telugu
-- `bn-IN` — Bengali
-
-Hinglish set logs such as *"Aaj 8 pull ups kiye, last 2 mein kipping hui"* are first-class input.
+Languages: `en-IN`, `hi-IN`, `mr-IN`, `ta-IN`, `te-IN`, `bn-IN`.
 
 ## Architecture
 
-```text
-Browser (MediaRecorder / quick chips / text)
-        │
-        ▼
- POST /api/stt  ──►  Saaras v4  (multipart, saaras:v4, codemix)
-        │ transcript
-        ▼
- POST /api/coach ──►  RAG over src/data/calisthenics-kb.ts
-        │              ├─ set log  → sarvam-105b-conversations
-        │              └─ doubt    → sarvam-105b
-        │ structured JSON + coachCue
-        ▼
- POST /api/tts  ──►  Bulbul v4-flash  (fallback bulbul:v3)
-        │ base64 WAV
-        ▼
- Auto-play "Spoken by Sarvam Bulbul" + XP / skill-tree update (SQLite + localStorage cache)
-
- POST /api/translate ──► Mayura v1 (fallback sarvam-translate:v1)
-        │ translated skill-tree cues, cached in the browser
+```mermaid
+flowchart TD
+  Athlete[Athlete: voice, chip, guided set, or form check]
+  Athlete --> STT["POST /api/stt · Saaras saaras:v4"]
+  Athlete --> Coach["POST /api/coach · Sarvam 105B + RAG"]
+  Coach --> TTS["POST /api/tts · Bulbul bulbul:v4-flash"]
+  Coach --> Logs["POST /api/logs · XP, PR, streak"]
+  Plan[30-Day Plan] --> Logs
+  Plan --> Days["POST /api/plan-days · completedDays"]
+  Logs --> DB[(SQLite WAL · user-scoped)]
+  Days --> DB
+  DB --> State["GET /api/state"]
+  State --> UI[Dashboard, Progress heatmap, Guided plan]
+  Coach --> Translate["POST /api/translate · Mayura mayura:v1"]
 ```
 
-The Sarvam API key stays on the server (`process.env.SARVAM_API_KEY`). Browser code only talks to `/api/stt`, `/api/coach`, `/api/tts`, and `/api/health`.
-
-Knowledge base tracks: **Pull**, **Push**, **Legs**, **Core**, and **Skills** (handstand, L-sit, muscle-up, front lever, pistol squat), with Recommended Routine / Overcoming Gravity / Hybrid Calisthenics unlocks such as `3×8` clean reps or a `3×30s` hold.
-
-The **Form Checker** tab uses MediaPipe `PoseLandmarker` for webcam and uploads, plus instant demo poses. A hysteresis rep counter tracks TOP / ECCENTRIC / BOTTOM / CONCENTRIC, scores body-line form, and can auto-log the set. Measured joint angles go to Sarvam 105B and Bulbul for a spoken correction. The **3D Tutorial** tab animates the selected skill-tree movement with Three.js.
-
-The skill tree now follows the 35-skill prerequisite DAG from Sm3th/Calisthenics_Skill_Tree, while keeping RepQuest unlock benchmarks, cues, and XP. Ask Coach RAG searches that tree plus 191 body-only exercises from yuhonas/free-exercise-db.
-
-Athlete progress is stored server-side in SQLite (`better-sqlite3`, WAL) under `.repquest-data/repquest.db`, or `/tmp/repquest-data` if the working directory is read-only. Every query is scoped to the signed-in `userId` (`local-athlete` in local development). `GET /api/state` hydrates the dashboard, and the **Progress & Journey** tab shows the 30-day heatmap, PRs, form-check history, and usage stats.
+The Sarvam key stays on the server as `SARVAM_API_KEY`. Athlete rows are scoped to the signed-in `userId`, or `local-athlete` in local development. SQLite lives in `.repquest-data/repquest.db`, or `/tmp/repquest-data` when the working directory is read-only.
 
 ## Local setup
 
-1. Install dependencies:
-
 ```bash
 npm install
-```
-
-2. Copy the example env file and add your Sarvam key:
-
-```bash
 cp .env.example .env.local
 ```
+
+Set the key in `.env.local`:
 
 ```bash
 SARVAM_API_KEY=your_sarvam_api_key_here
 ```
 
-Get a key from [Sarvam AI](https://dashboard.sarvam.ai/). Never commit `.env.local`.
-
-3. Start the app:
-
 ```bash
 npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000).
-
-4. Optional checks:
-
-```bash
-npm run typecheck
 npm test
-npm run build
 ```
 
-`GET /api/health` returns `{ "ok": true, "sarvamConfigured": true }` when the key is loaded.
+Open [http://localhost:3000](http://localhost:3000). `GET /api/health` returns `sarvamConfigured: true` when the key is loaded. Never commit `.env.local` or `.repquest-data/`.
 
-## Demo loop (15 seconds)
-
-1. Confirm the rank pill reads **Iron Initiate · Lv. 3** and the Pull quest is **3×8 Clean Pull-Ups**.
-2. Tap a quick chip, for example **Aaj 8 pull ups kiye, last 2 mein kipping hui**.
-3. Watch the pipeline light up: Saaras (skipped for chips) → Sarvam 105B → Bulbul, with live latency.
-4. XP badge, coaching cue, and Bulbul playback land on the same card.
-5. Open a skill-tree node and ask a form doubt to exercise RAG + `sarvam-105b`.
-
-Hands-free path: **Tap to Speak** records with `MediaRecorder`, then runs STT → coach → TTS automatically.
-
-## API routes
-
-| Route | Method | Upstream |
-| --- | --- | --- |
-| `/api/health` | `GET` | Local config check |
-| `/api/stt` | `POST` | `https://api.sarvam.ai/speech-to-text` |
-| `/api/coach` | `POST` | `https://api.sarvam.ai/v2/chat/completions` |
-| `/api/tts` | `POST` | `https://api.sarvam.ai/text-to-speech` |
-| `/api/translate` | `POST` | `https://api.sarvam.ai/translate` |
-
-All Sarvam calls send `api-subscription-key`.
-
-## Open-source attributions
+## Open-source acknowledgements
 
 - [Sm3th/Calisthenics_Skill_Tree](https://github.com/Sm3th/Calisthenics_Skill_Tree) — MIT. 35-skill prerequisite DAG.
-- [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) — Unlicense. Body-only exercise text corpus in `src/data/bodyweight-corpus.json` (no images).
+- [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) — Unlicense. Body-only exercise corpus.
 - [montasim/repstate](https://github.com/montasim/repstate) — MIT. Hysteresis rep-counter state machine.
 - [Cao-unix/AI-Trainer](https://github.com/Cao-unix/AI-Trainer) — MIT. Body-line and lockout form heuristics.
-
-Refresh the exercise corpus with `npm run data:corpus`.
-
-## Stack
-
-- Next.js App Router, TypeScript, Tailwind CSS
-- Local persistence for streak, XP, logged sets, and unlocked nodes
-- MediaPipe Pose form checker and React Three Fiber tutorials
-- Vitest coverage for RAG retrieval, set parsing, pose faults, progress, health, coach, translate fallback, and TTS fallback

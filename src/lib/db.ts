@@ -30,6 +30,7 @@ export interface AthleteProfile {
   longestStreak: number;
   streakFreezes: number;
   onboardingCompleted: boolean;
+  completedPlanDays: number[];
   createdAt: string;
   updatedAt: string;
 }
@@ -112,6 +113,7 @@ function canWrite(dir: string): boolean {
 export function getDb(): Database.Database {
   const dbPath = path.join(resolveDataDir(), "repquest.db");
   if (globalStore.repquestDb && globalStore.repquestDbPath === dbPath) {
+    migrateProfileColumns(globalStore.repquestDb);
     return globalStore.repquestDb;
   }
   globalStore.repquestDb?.close();
@@ -119,6 +121,7 @@ export function getDb(): Database.Database {
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");
   db.exec(SCHEMA_SQL);
+  migrateProfileColumns(db);
   globalStore.repquestDb = db;
   globalStore.repquestDbPath = dbPath;
   return db;
@@ -128,6 +131,47 @@ export function resetDbForTests(): void {
   globalStore.repquestDb?.close();
   globalStore.repquestDb = undefined;
   globalStore.repquestDbPath = undefined;
+}
+
+function migrateProfileColumns(db: Database.Database): void {
+  const columns = db.prepare(`PRAGMA table_info(athlete_profiles)`).all() as { name: string }[];
+  if (!columns.some((column) => column.name === "completed_plan_days")) {
+    db.exec(
+      `ALTER TABLE athlete_profiles ADD COLUMN completed_plan_days TEXT NOT NULL DEFAULT '[]'`,
+    );
+  }
+}
+
+export function parseCompletedDays(raw: unknown): number[] {
+  let values: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      values = JSON.parse(raw);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(values)) {
+    return [];
+  }
+  return [
+    ...new Set(
+      values.filter(
+        (day): day is number => Number.isInteger(day) && day >= 1 && day <= 30,
+      ),
+    ),
+  ].sort((a, b) => a - b);
+}
+
+export function saveCompletedPlanDays(userId: string, days: number[]): number[] {
+  ensureProfile(userId);
+  const completedPlanDays = parseCompletedDays(days);
+  getDb()
+    .prepare(
+      `UPDATE athlete_profiles SET completed_plan_days = ?, updated_at = ? WHERE user_id = ?`,
+    )
+    .run(JSON.stringify(completedPlanDays), nowIso(), userId);
+  return completedPlanDays;
 }
 
 function nowIso(): string {
@@ -150,8 +194,8 @@ export function ensureProfile(userId: string): AthleteProfile {
       `INSERT INTO athlete_profiles (
         user_id, display_name, goal, level, preferred_language, daily_target_sets,
         weekly_days_target, xp, rank, current_streak, longest_streak, streak_freezes,
-        onboarding_completed, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        onboarding_completed, completed_plan_days, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       userId,
@@ -167,6 +211,7 @@ export function ensureProfile(userId: string): AthleteProfile {
       1,
       0,
       0,
+      "[]",
       createdAt,
       createdAt,
     );
@@ -434,6 +479,7 @@ function mapProfile(row: Record<string, unknown>): AthleteProfile {
     longestStreak: Number(row.longest_streak),
     streakFreezes: Number(row.streak_freezes),
     onboardingCompleted: Number(row.onboarding_completed) === 1,
+    completedPlanDays: parseCompletedDays(row.completed_plan_days ?? "[]"),
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
   };
