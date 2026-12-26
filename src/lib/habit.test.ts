@@ -18,6 +18,8 @@ describe("habit cues", () => {
     const progress = nextRankProgress(980);
     expect(progress.remaining).toBe(220);
     expect(progress.nextRank).toBe("Bronze Striker");
+    expect(progress.label).toBe("220 XP to Bronze Striker");
+    expect(nextRankProgress(4800).label).toBe("MAX RANK REACHED");
   });
 
   it("fires celebration triggers for PR, quest, skill, and rank", () => {

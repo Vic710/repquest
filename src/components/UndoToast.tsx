@@ -25,7 +25,7 @@ export function UndoToast({
   if (!toast) return null;
 
   return (
-    <div className="fixed bottom-20 inset-x-3 z-50 flex max-w-[calc(100vw-1.5rem)] items-center gap-3 rounded-2xl border border-white/10 bg-[#121722] px-4 py-3 text-sm shadow-2xl md:bottom-4 md:left-5 md:right-auto md:inset-x-auto">
+    <div className="fixed bottom-20 inset-x-3 z-50 flex max-w-[calc(100vw-1.5rem)] items-center gap-3 rounded-2xl border border-white/10 bg-[#121722] px-4 py-3 text-sm shadow-2xl md:bottom-5 md:left-5 md:right-auto md:inset-x-auto">
       <p>{toast.message}</p>
       <button
         type="button"

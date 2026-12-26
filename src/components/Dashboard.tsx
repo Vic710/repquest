@@ -147,6 +147,11 @@ export function Dashboard({
   const [pipeline, setPipeline] = useState<PipelineState>(IDLE_PIPELINE);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [formCritique, setFormCritique] = useState<string | null>(null);
+  const [formAudioUrl, setFormAudioUrl] = useState<string | null>(null);
+  const [formPlaying, setFormPlaying] = useState(false);
+  const [formBusy, setFormBusy] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const [internalView, setInternalView] = useState<AppView>("dashboard");
   const view = controlledView ?? internalView;
   const setView = setInternalView;
@@ -174,6 +179,7 @@ export function Dashboard({
   const mediaRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const formAudioRef = useRef<HTMLAudioElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
   useEffect(() => {
@@ -237,8 +243,11 @@ export function Dashboard({
       if (audioUrl) {
         URL.revokeObjectURL(audioUrl);
       }
+      if (formAudioUrl) {
+        URL.revokeObjectURL(formAudioUrl);
+      }
     };
-  }, [audioUrl]);
+  }, [audioUrl, formAudioUrl]);
 
   const level = levelFromXp(player.xp);
   const xpBar = xpIntoLevel(player.xp);
@@ -559,6 +568,134 @@ export function Dashboard({
     void audioRef.current.play();
   }
 
+  async function playFormBase64(audioBase64: string) {
+    const binary = atob(audioBase64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], { type: "audio/wav" });
+    const url = URL.createObjectURL(blob);
+    setFormAudioUrl((previous) => {
+      if (previous) URL.revokeObjectURL(previous);
+      return url;
+    });
+    const audio = new Audio(url);
+    formAudioRef.current = audio;
+    audio.onended = () => setFormPlaying(false);
+    setFormPlaying(true);
+    try {
+      await audio.play();
+    } catch {
+      setFormPlaying(false);
+    }
+  }
+
+  function replayFormAudio() {
+    if (!formAudioRef.current) return;
+    formAudioRef.current.currentTime = 0;
+    setFormPlaying(true);
+    void formAudioRef.current.play();
+  }
+
+  async function runFormCoachLoop(
+    text: string,
+    options?: {
+      mode?: "set" | "doubt";
+      nodeId?: string;
+      source?: SetSource;
+    },
+  ) {
+    setFormBusy(true);
+    setFormError(null);
+    setFormCritique(null);
+    try {
+      const coachResponse = await fetch("/api/coach", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text,
+          language_code: player.language,
+          mode: options?.mode ?? "doubt",
+          nodeId: options?.nodeId,
+        }),
+      });
+      if (!coachResponse.ok) {
+        throw new Error(await readError(coachResponse));
+      }
+      const coachData = (await coachResponse.json()) as CoachResponse;
+      const critique =
+        coachData.kind === "doubt" ? coachData.answer : coachData.coachCue;
+      setFormCritique(critique);
+      if (coachData.kind === "doubt") {
+        void fetch("/api/events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ eventType: "doubt_asked", metadata: { text } }),
+        });
+      }
+      if (coachData.kind === "set") {
+        setPlayer((current) => applySetLog(current, coachData, text));
+        const persisted = await fetch("/api/logs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            exerciseName: coachData.exercise,
+            exerciseId: coachData.matchedNodeId,
+            reps: coachData.reps,
+            sets: coachData.sets,
+            holdSeconds: coachData.holdSeconds,
+            source: options?.source ?? "form_checker",
+            transcript: text,
+            coachCue: coachData.coachCue,
+            languageCode: player.language,
+            unlockedNext: coachData.unlockedNext,
+          }),
+        });
+        if (persisted.ok) {
+          const saved = (await persisted.json()) as {
+            log?: {
+              id: string;
+              exerciseName: string;
+              reps: number;
+              holdSeconds: number | null;
+              xpEarned: number;
+            };
+            celebrations?: string[];
+            state: AthleteSnapshot;
+          };
+          setJourney(saved.state);
+          setPlayer(saved.state.player);
+          if (saved.log) {
+            onPersistedLog?.({
+              log: saved.log,
+              celebrations: saved.celebrations,
+              state: saved.state,
+            });
+          }
+        }
+      }
+      const ttsResponse = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: coachData.coachCue,
+          language_code: player.language,
+        }),
+      });
+      if (!ttsResponse.ok) {
+        throw new Error(await readError(ttsResponse));
+      }
+      const ttsData = (await ttsResponse.json()) as TtsResponse;
+      await playFormBase64(ttsData.audioBase64);
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : "Form critique failed";
+      setFormError(message);
+    } finally {
+      setFormBusy(false);
+    }
+  }
+
   const setResult = coach?.kind === "set" ? (coach as CoachSetResult) : null;
   const doubtResult = coach?.kind === "doubt" ? (coach as CoachDoubtResult) : null;
   const loggedSets = setResult ? setResult.questDelta || setResult.sets || 1 : 0;
@@ -635,16 +772,16 @@ export function Dashboard({
   return (
     <div className="rq-grid min-h-screen">
       <header className="sticky top-0 z-20 border-b border-white/5 bg-[#090c12]/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-2 md:gap-1 md:py-1 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#b8ff2c] text-lg font-black text-[#090c12] shadow-[0_0_24px_rgba(184,255,44,0.35)] md:h-9 md:w-9 md:text-base">
+        <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-1 md:gap-1 md:py-1 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-2 md:gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#b8ff2c] text-base font-black text-[#090c12] shadow-[0_0_24px_rgba(184,255,44,0.35)] md:h-9 md:w-9 md:text-base">
               RQ
             </div>
             <div>
-              <p className="font-[family-name:var(--font-bebas)] text-3xl leading-none tracking-wide md:text-2xl">
+              <p className="font-[family-name:var(--font-bebas)] text-2xl leading-none tracking-wide md:text-2xl">
                 RepQuest
               </p>
-              <p className="text-xs uppercase tracking-[0.22em] text-[#93a0b5]">
+              <p className="hidden text-xs uppercase tracking-[0.22em] text-[#93a0b5] md:block">
                 Duolingo for calisthenics
               </p>
             </div>
@@ -662,7 +799,6 @@ export function Dashboard({
             </span>
             <div className="min-w-[180px] rounded-full border border-white/10 bg-white/5 px-3 py-2">
               <div className="mb-1 flex justify-between text-[10px] uppercase tracking-wider text-[#93a0b5]">
-                <span>XP</span>
                 <span>{nextRankProgress(player.xp).label}</span>
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
@@ -674,12 +810,12 @@ export function Dashboard({
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-[#93a0b5]">
+          <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#93a0b5]">
             Language
             <select
               value={player.language}
               onChange={(event) => updateLanguage(event.target.value as LanguageCode)}
-              className="rounded-xl border border-white/10 bg-[#121722] px-3 py-2 text-sm text-white outline-none focus:border-[#b8ff2c]"
+              className="min-h-[44px] rounded-xl border border-white/10 bg-[#121722] px-3 py-2 text-sm text-white outline-none focus:border-[#b8ff2c]"
             >
               {LANGUAGES.map((language) => (
                 <option key={language.code} value={language.code}>
@@ -723,9 +859,9 @@ export function Dashboard({
         ))}
       </nav>
 
-      <main className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 md:gap-2 md:py-1.5">
+      <main className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-2 md:gap-2 md:py-1.5">
         <section className="rq-card flex flex-wrap items-center justify-between gap-2 rounded-3xl px-4 py-2 text-sm md:py-1">
-          <div className="flex flex-wrap gap-2">
+          <div className="hidden flex-wrap gap-2 md:flex">
             {RANK_LADDER.map((rank) => (
               <span
                 key={rank}
@@ -737,36 +873,49 @@ export function Dashboard({
               </span>
             ))}
           </div>
-          <label className="flex items-center gap-2 text-xs text-[#93a0b5]">
-            <input
-              type="checkbox"
-              checked={player.streakFreeze}
-              onChange={(event) => {
-                const enabled = event.target.checked;
-                setPlayer((current) => ({ ...current, streakFreeze: enabled }));
-                void fetch("/api/onboarding", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    streakFreezes: enabled ? 1 : 0,
-                    onboardingCompleted: journey?.profile.onboardingCompleted ?? false,
-                  }),
-                })
-                  .then((response) => (response.ok ? response.json() : null))
-                  .then((data: AthleteSnapshot | null) => {
-                    if (data) setJourney(data);
-                  });
-              }}
-            />
+          <button
+            type="button"
+            role="switch"
+            aria-checked={player.streakFreeze}
+            aria-label="Streak freeze"
+            onClick={() => {
+              const enabled = !player.streakFreeze;
+              setPlayer((current) => ({ ...current, streakFreeze: enabled }));
+              void fetch("/api/onboarding", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  streakFreezes: enabled ? 1 : 0,
+                  onboardingCompleted: journey?.profile.onboardingCompleted ?? false,
+                }),
+              })
+                .then((response) => (response.ok ? response.json() : null))
+                .then((data: AthleteSnapshot | null) => {
+                  if (data) setJourney(data);
+                });
+            }}
+            className="flex min-h-[44px] items-center gap-2 text-xs text-[#93a0b5]"
+          >
+            <span
+              className={`relative h-6 w-11 rounded-full transition ${
+                player.streakFreeze ? "bg-[#b8ff2c]" : "bg-white/15"
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 h-5 w-5 rounded-full bg-[#090c12] shadow transition ${
+                  player.streakFreeze ? "left-5" : "left-0.5"
+                }`}
+              />
+            </span>
             Streak freeze
-          </label>
+          </button>
           <p className="text-xs text-[#93a0b5]">
             PR log · {player.loggedSets[0] ? `${player.loggedSets[0].exercise} ${player.loggedSets[0].reps || player.loggedSets[0].holdSeconds}` : "No sets yet"}
           </p>
           <button
             type="button"
             onClick={() => setShowOnboarding(true)}
-            className="rounded-full border border-[#b8ff2c]/40 px-3 py-1 text-xs font-semibold text-[#b8ff2c]"
+            className="min-h-[44px] rounded-full border border-[#b8ff2c]/40 px-3 py-1 text-xs font-semibold text-[#b8ff2c]"
           >
             Goal & Plan
           </button>
@@ -793,13 +942,13 @@ export function Dashboard({
 
         {view === "form" ? (
           <FormChecker
-            busy={busy}
-            critique={coach ? (doubtResult?.answer ?? coach.coachCue) : null}
-            critiqueLoading={busy}
-            audioReady={Boolean(audioUrl)}
-            playing={playing}
-            error={error}
-            onReplay={replayAudio}
+            busy={formBusy}
+            critique={formCritique}
+            critiqueLoading={formBusy}
+            audioReady={Boolean(formAudioUrl)}
+            playing={formPlaying}
+            error={formError}
+            onReplay={replayFormAudio}
             onAnalyze={(telemetry, details) => {
               void fetch("/api/form-checks", {
                 method: "POST",
@@ -812,8 +961,7 @@ export function Dashboard({
                   telemetryJson: telemetry,
                 }),
               });
-              void runCoachLoop(`Form check telemetry: ${telemetry}`, {
-                skipStt: true,
+              void runFormCoachLoop(`Form check telemetry: ${telemetry}`, {
                 mode: "doubt",
                 nodeId: selectedNode.id,
               });
@@ -830,10 +978,9 @@ export function Dashboard({
                   telemetryJson: `${exercise} form score ${formScore}`,
                 }),
               });
-              void runCoachLoop(
+              void runFormCoachLoop(
                 `Completed ${reps} ${exercise} reps with form score ${formScore}`,
                 {
-                  skipStt: true,
                   mode: "set",
                   nodeId: selectedNode.id,
                   source: "form_checker",
