@@ -20,6 +20,7 @@ export const DEFAULT_PLAYER: PlayerState = {
   loggedSets: [],
   masteredNodeIds: [...DEFAULT_MASTERED_NODES],
   currentNodeByTrack: { ...DEFAULT_CURRENT_NODES },
+  streakFreeze: false,
 };
 
 export function todayStamp(date = new Date()): string {
@@ -31,11 +32,20 @@ export function levelFromXp(xp: number): number {
 }
 
 export function rankTitle(level: number): string {
-  if (level >= 8) return "Obsidian Athlete";
+  if (level >= 12) return "Calisthenics Master";
+  if (level >= 9) return "Obsidian Athlete";
   if (level >= 6) return "Steel Adept";
   if (level >= 4) return "Bronze Striker";
   return "Iron Initiate";
 }
+
+export const RANK_LADDER = [
+  "Iron Initiate",
+  "Bronze Striker",
+  "Steel Adept",
+  "Obsidian Athlete",
+  "Calisthenics Master",
+] as const;
 
 export function xpIntoLevel(xp: number): { current: number; needed: number } {
   return { current: xp % 400, needed: 400 };
@@ -63,7 +73,10 @@ export function applySetLog(
   const yesterday = todayStamp(new Date(Date.now() - 86_400_000));
   let streak = state.streak;
   if (state.lastWorkoutDate !== today) {
-    streak = state.lastWorkoutDate === yesterday ? state.streak + 1 : 1;
+    streak =
+      state.lastWorkoutDate === yesterday || state.streakFreeze
+        ? Math.max(1, state.streak + (state.lastWorkoutDate === today ? 0 : 1))
+        : 1;
   }
 
   const next: PlayerState = {
@@ -144,6 +157,7 @@ export function loadPlayer(): PlayerState {
       },
       masteredNodeIds: parsed.masteredNodeIds ?? DEFAULT_PLAYER.masteredNodeIds,
       loggedSets: parsed.loggedSets ?? [],
+      streakFreeze: parsed.streakFreeze ?? false,
     };
   } catch {
     return DEFAULT_PLAYER;

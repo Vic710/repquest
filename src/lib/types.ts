@@ -28,6 +28,7 @@ export interface SkillNode {
   formCues: string[];
   commonMistakes: string[];
   regression: string;
+  mobilityPrep?: string;
   nextNodeId: string | null;
 }
 
@@ -86,6 +87,14 @@ export interface TtsResponse {
   latencyMs: number;
 }
 
+export interface TranslateResponse {
+  translatedText: string;
+  sourceLanguage: string;
+  targetLanguage: LanguageCode;
+  modelUsed: string;
+  latencyMs: number;
+}
+
 export interface LoggedSet {
   id: string;
   at: string;
@@ -107,6 +116,7 @@ export interface PlayerState {
   loggedSets: LoggedSet[];
   masteredNodeIds: string[];
   currentNodeByTrack: Record<SkillTrack, string>;
+  streakFreeze: boolean;
 }
 
 export interface HealthResponse {

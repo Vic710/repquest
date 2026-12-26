@@ -42,4 +42,17 @@ describe("normalizeSetResult", () => {
     expect(result.coachCue).toContain("Dead hang");
     expect(result.matchedNodeId).toBe("pull-ups");
   });
+
+  it("never leaves questDelta at 0 for a valid set log", () => {
+    const node = getNode("pull-ups")!;
+    const result = normalizeSetResult(
+      { sets: 1, reps: 8, questDelta: 0, coachCue: "Dead hang." },
+      "Completed 8 pull ups",
+      node,
+      80,
+      "sarvam-105b-conversations",
+      ["pull-ups"],
+    );
+    expect(result.questDelta).toBeGreaterThanOrEqual(1);
+  });
 });
