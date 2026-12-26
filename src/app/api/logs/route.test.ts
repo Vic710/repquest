@@ -213,6 +213,52 @@ describe("athlete persistence routes", () => {
     expect(undone.state.profile.longestStreak).toBe(0);
   });
 
+  it("persists a video-verified set with +50% XP bonus", async () => {
+    const logResponse = await postLog(
+      new Request("http://localhost/api/logs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          exerciseName: "Push-Up",
+          exerciseId: "push-standard",
+          reps: 8,
+          sets: 1,
+          source: "form_checker",
+          verified: true,
+          formScore: 91,
+          verificationMethod: "video_pose",
+        }),
+      }),
+    );
+    expect(logResponse.status).toBe(200);
+    const logged = (await logResponse.json()) as {
+      xpBonus: number;
+      log: { xpEarned: number; verified?: boolean; formScore?: number | null };
+      state: { recentLogs: { verified: boolean; formScore: number | null }[] };
+    };
+    expect(logged.log.xpEarned).toBe(75);
+    expect(logged.xpBonus).toBe(25);
+    expect(logged.log.verified).toBe(true);
+    expect(logged.log.formScore).toBe(91);
+    expect(logged.state.recentLogs[0]?.verified).toBe(true);
+  });
+
+  it("rejects invalid formScore when verified is true", async () => {
+    const logResponse = await postLog(
+      new Request("http://localhost/api/logs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          exerciseName: "Push-Up",
+          reps: 8,
+          verified: true,
+          formScore: 999,
+        }),
+      }),
+    );
+    expect(logResponse.status).toBe(400);
+  });
+
   it("returns 401 in production when the caller is not verified", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("CURSOR_APP_ID", "app_test");

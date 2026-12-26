@@ -82,5 +82,30 @@ describe("progress", () => {
     expect(board[0]?.bestSetReps).toBe(10);
     expect(board[0]?.lifetimeReps).toBe(26);
     expect(board[0]?.sessionCount).toBe(2);
+    expect(board[0]?.verifiedCount).toBe(0);
+    expect(board[0]?.bestFormScore).toBe(0);
+  });
+
+  it("tracks verified counts and best form score on the PR board", () => {
+    const board = buildExercisePrBoard([
+      {
+        loggedAt: "2026-12-26T10:00:00.000Z",
+        exerciseName: "Push-Up",
+        reps: 10,
+        sets: 1,
+        verified: true,
+        formScore: 88,
+      },
+      {
+        loggedAt: "2026-12-26T11:00:00.000Z",
+        exerciseName: "Push-Up",
+        reps: 8,
+        sets: 1,
+        verified: true,
+        formScore: 92,
+      },
+    ]);
+    expect(board[0]?.verifiedCount).toBe(2);
+    expect(board[0]?.bestFormScore).toBe(92);
   });
 });

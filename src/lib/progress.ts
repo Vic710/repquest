@@ -176,6 +176,8 @@ export type ProgressLogSlice = {
   reps: number;
   sets: number;
   holdSeconds?: number | null;
+  verified?: boolean;
+  formScore?: number | null;
 };
 
 function shortWeekday(stamp: string): string {
@@ -220,6 +222,8 @@ export type ExercisePrSummary = {
   bestHoldSeconds: number;
   lifetimeReps: number;
   sessionCount: number;
+  verifiedCount: number;
+  bestFormScore: number;
 };
 
 /** Per-exercise PR board from persisted set logs. */
@@ -235,11 +239,19 @@ export function buildExercisePrBoard(logs: ProgressLogSlice[]): ExercisePrSummar
       bestHoldSeconds: 0,
       lifetimeReps: 0,
       sessionCount: 0,
+      verifiedCount: 0,
+      bestFormScore: 0,
     };
     current.sessionCount += 1;
     current.lifetimeReps += log.reps * sets;
     current.bestSetReps = Math.max(current.bestSetReps, log.reps);
     current.bestHoldSeconds = Math.max(current.bestHoldSeconds, log.holdSeconds ?? 0);
+    if (log.verified) {
+      current.verifiedCount += 1;
+      if (log.formScore != null) {
+        current.bestFormScore = Math.max(current.bestFormScore, log.formScore);
+      }
+    }
     byExercise.set(exerciseName, current);
   }
 

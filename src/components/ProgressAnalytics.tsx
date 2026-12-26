@@ -5,6 +5,7 @@ import { TrophyIcon } from "@/components/Icons";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import type { SetLogRecord } from "@/lib/db";
 import { ShareCardButton } from "@/components/ShareCardButton";
+import { VerifiedSetPill } from "@/components/VerifiedBadge";
 import {
   buildExercisePrBoard,
   sevenDayConsistencyVolume,
@@ -20,6 +21,8 @@ function toSlice(log: SetLogRecord): ProgressLogSlice {
     reps: log.reps,
     sets: log.sets,
     holdSeconds: log.holdSeconds,
+    verified: log.verified,
+    formScore: log.formScore,
   };
 }
 
@@ -99,6 +102,9 @@ function PrCard({ record }: { record: ExercisePrSummary }) {
       <p className="mt-1 text-xs text-[#C8F135]">{headline}</p>
       <p className="mt-2 text-xs text-[#94A0B4]">
         {record.lifetimeReps.toLocaleString()} lifetime reps · {record.sessionCount} sets logged
+        {record.verifiedCount > 0
+          ? ` · ${record.verifiedCount} verified · best form ${record.bestFormScore}%`
+          : ""}
       </p>
     </li>
   );
@@ -123,6 +129,7 @@ function HistoryRow({
         </span>
       </div>
       <div className="flex shrink-0 items-center gap-2">
+        {log.verified ? <VerifiedSetPill formScore={log.formScore} compact /> : null}
         {log.isNewPr ? (
           <span className="rounded-full bg-[#C8F135] px-2 py-0.5 text-xs font-bold text-[#0A0C10]">
             PR

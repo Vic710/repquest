@@ -27,6 +27,10 @@ import {
   fetchBulbulAudio,
   playAudioUrl,
 } from "@/lib/voiceCueThrottler";
+import {
+  VideoVerifyPanel,
+  type VideoVerifyResult,
+} from "@/components/VideoVerifyPanel";
 
 const WASM_ROOT = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm";
 const MODEL_URL =
@@ -71,6 +75,8 @@ interface FormCheckerProps {
     details: { formScore: number; reps: number; phase: string; exercise: string },
   ) => void;
   onLogSet: (reps: number, exercise: string, formScore: number) => void;
+  onLogVerifiedSet?: (result: VideoVerifyResult) => void;
+  onVerifiedCoach?: (result: VideoVerifyResult) => void;
   onReplay: () => void;
 }
 
@@ -84,8 +90,11 @@ export function FormChecker({
   initialMovement,
   onAnalyze,
   onLogSet,
+  onLogVerifiedSet,
+  onVerifiedCoach,
   onReplay,
 }: FormCheckerProps) {
+  const [panelMode, setPanelMode] = useState<"live" | "verify">("live");
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const landmarkerRef = useRef<{
@@ -415,11 +424,59 @@ export function FormChecker({
     <section className="rq-card overflow-x-hidden rounded-[28px] p-4">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">Form check</p>
-          <h2 className="font-[family-name:var(--font-bebas)] text-3xl">MediaPipe pose + spoken correction</h2>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
+            Form & verification
+          </p>
+          <h2 className="font-[family-name:var(--font-bebas)] text-3xl">
+            Pose coaching and proof-of-rep video
+          </h2>
         </div>
-        <p className="max-w-md text-sm text-[#94A0B4]">{status}</p>
+        <p className="max-w-md text-sm text-[#94A0B4]">
+          {panelMode === "live"
+            ? status
+            : "Upload a clip — earn the verified badge and +50% XP."}
+        </p>
       </div>
+
+      <div className="mb-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setPanelMode("live")}
+          className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-semibold ${
+            panelMode === "live"
+              ? "bg-[#C8F135] text-[#0A0C10]"
+              : "border border-white/15 bg-white/5 text-[#eaffb0]"
+          }`}
+        >
+          Live form check
+        </button>
+        <button
+          type="button"
+          onClick={() => setPanelMode("verify")}
+          className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-semibold ${
+            panelMode === "verify"
+              ? "bg-[#C8F135] text-[#090c12]"
+              : "border border-white/15 bg-white/5 text-[#eaffb0]"
+          }`}
+        >
+          Verify set video
+        </button>
+      </div>
+
+      {panelMode === "verify" ? (
+        <VideoVerifyPanel
+          movement={movement}
+          exercise={exercise}
+          busy={busy}
+          onLogVerified={(result) => onLogVerifiedSet?.(result)}
+          onCoachBreakdown={(result) =>
+            onVerifiedCoach ? onVerifiedCoach(result) : onLogVerifiedSet?.(result)
+          }
+        />
+      ) : null}
+
+      {panelMode === "live" ? (
+        <>
 
       <div className="mb-3 grid w-full max-w-full grid-cols-2 gap-2 sm:grid-cols-4">
         <div className="min-w-0 rounded-2xl bg-white/5 px-2 py-2 text-center">
@@ -639,6 +696,8 @@ export function FormChecker({
           )}
         </div>
       </div>
+        </>
+      ) : null}
     </section>
   );
 }

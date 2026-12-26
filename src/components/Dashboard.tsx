@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DoubtSolverPanel } from "@/components/DoubtSolverPanel";
 import { FormChecker } from "@/components/FormChecker";
+import type { VideoVerifyResult } from "@/components/VideoVerifyPanel";
 import {
   CheckCircleIcon,
   FlameIcon,
@@ -356,6 +357,55 @@ export function Dashboard({
     () => searchLibrary(libraryQuery, libraryMuscle, libraryLevel),
     [libraryQuery, libraryMuscle, libraryLevel],
   );
+
+  async function persistVerifiedVideoSet(result: VideoVerifyResult) {
+    if (!result.isVerified) return;
+    const response = await fetch("/api/logs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        exerciseId: selectedNode.id,
+        exerciseName: result.exercise,
+        reps: result.reps,
+        sets: 1,
+        source: "form_checker",
+        transcript: `Video-verified ${result.reps} ${result.exercise}`,
+        languageCode: player.language,
+        verified: true,
+        formScore: result.avgFormScore,
+        verificationMethod: "video_pose",
+      }),
+    });
+    if (!response.ok) {
+      setFormError("Could not save the verified set.");
+      return;
+    }
+    const saved = (await response.json()) as {
+      log: {
+        id: string;
+        exerciseName: string;
+        reps: number;
+        holdSeconds: number | null;
+        xpEarned: number;
+        verified?: boolean;
+        formScore?: number | null;
+      };
+      xpBonus?: number;
+      celebrations?: string[];
+      state: AthleteSnapshot;
+    };
+    setJourney(saved.state);
+    setPlayer(saved.state.player);
+    onPersistedLog?.({
+      log: saved.log,
+      celebrations: saved.celebrations,
+      state: saved.state,
+    });
+    const bonus = saved.xpBonus ?? 0;
+    onAnnounce?.(
+      `Verified ${saved.log.reps} ${saved.log.exerciseName} — ${saved.log.formScore ?? result.avgFormScore}% form, +${bonus} bonus XP.`,
+    );
+  }
 
   async function persistManualSet(input: {
     exerciseId: string;
@@ -1189,6 +1239,17 @@ export function Dashboard({
                   nodeId: selectedNode.id,
                   source: "form_checker",
                 },
+              );
+            }}
+            onLogVerifiedSet={(result) => {
+              void persistVerifiedVideoSet(result);
+            }}
+            onVerifiedCoach={(result) => {
+              const faultLine =
+                result.faults.length > 0 ? result.faults.join("; ") : "No major faults flagged.";
+              void runFormCoachLoop(
+                `Video verified breakdown: ${result.reps} ${result.exercise}, form ${result.avgFormScore}%. ${faultLine}`,
+                { mode: "doubt", nodeId: selectedNode.id },
               );
             }}
           />
