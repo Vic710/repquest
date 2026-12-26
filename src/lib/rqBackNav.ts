@@ -37,7 +37,6 @@ const DEFAULT_SCREEN: RqHistoryState = {
 let seq = 0;
 let listenersInstalled = false;
 let ignoringPopCount = 0;
-let suppressNextPush = false;
 let lastCommitted: RqHistoryState = DEFAULT_SCREEN;
 let lastPopStateStopped = false;
 
@@ -183,7 +182,6 @@ export function seedAppHistory(initial?: Partial<RqHistoryState>): void {
   };
   writeHistoryState("replace", next as RqHistoryState & Record<string, unknown>);
   lastCommitted = next;
-  suppressNextPush = true;
   notifyApp(next, "replace");
 }
 
@@ -215,14 +213,6 @@ export function commitAppScreen(
 
   if (snapshotKey(next) === snapshotKey(base) && !options?.replace) {
     return base;
-  }
-
-  if (suppressNextPush) {
-    suppressNextPush = false;
-    writeHistoryState("replace", next as RqHistoryState & Record<string, unknown>);
-    lastCommitted = next;
-    notifyApp(next, "replace");
-    return next;
   }
 
   if (options?.replace) {
@@ -307,7 +297,6 @@ export function resetRqBackNavForTests(): void {
   overlayStack.length = 0;
   overlayClosedByPop.clear();
   ignoringPopCount = 0;
-  suppressNextPush = false;
   seq = 0;
   lastCommitted = { ...DEFAULT_SCREEN };
   lastPopStateStopped = false;
