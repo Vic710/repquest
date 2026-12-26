@@ -24,6 +24,7 @@ import {
   publishCoachPipeline,
   type CoachPipelineState,
 } from "@/lib/coachPipelineBus";
+import { useAppScreenHistoryRestore, useCommitAppScreen } from "@/lib/useAppScreenHistory";
 import type { SoreMuscleGroup } from "@/lib/recovery";
 import { QuickSetupModal } from "@/components/QuickSetupModal";
 import { ProgressJourney } from "@/components/ProgressJourney";
@@ -213,6 +214,19 @@ export function Dashboard({
     [],
   );
   const [roadmapSubView, setRoadmapSubView] = useState<"web" | "list">("web");
+  const [skillsWebNode, setSkillsWebNode] = useState("pullup");
+  const commitScreen = useCommitAppScreen();
+
+  useAppScreenHistoryRestore((state) => {
+    if (state.rqSkillsMode) setRoadmapSubView(state.rqSkillsMode);
+    if (state.rqSkillsWebNode) setSkillsWebNode(state.rqSkillsWebNode);
+    if (state.rqSkillNode) setSelectedNodeId(state.rqSkillNode);
+    if (state.rqFormPanel) setFormPanelModePick(state.rqFormPanel);
+    if (state.rqFormMovement) {
+      if (onFormMovementPick) onFormMovementPick(state.rqFormMovement);
+      else setLocalFormMovementPick(state.rqFormMovement);
+    }
+  });
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [formCritique, setFormCritique] = useState<string | null>(null);
@@ -252,12 +266,18 @@ export function Dashboard({
   const [doubtCoachSeed, setDoubtCoachSeed] = useState<string | null>(null);
   const formMovementPick = controlledFormMovementPick ?? localFormMovementPick;
   const openFormChecker = useCallback(
-    (movement: FormMovementId) => {
+    (movement: FormMovementId, panel: "live" | "verify" = "live") => {
       if (onFormMovementPick) onFormMovementPick(movement);
       else setLocalFormMovementPick(movement);
+      setFormPanelModePick(panel);
       navigateTo("form");
+      commitScreen({
+        rqTab: "form",
+        rqFormMovement: movement,
+        rqFormPanel: panel,
+      });
     },
-    [navigateTo, onFormMovementPick],
+    [commitScreen, navigateTo, onFormMovementPick],
   );
   const [translatedCues, setTranslatedCues] = useState<string[] | null>(null);
   const translationCache = useRef<Record<string, string[]>>({});
@@ -479,8 +499,13 @@ export function Dashboard({
       setSelectedNodeId(node.id);
       setTutorialMovePick(entry.tutorialMove as TutorialMove);
       navigateTo("tutorial");
+      commitScreen({
+        rqTab: "tutorial",
+        rqSkillNode: node.id,
+        rqFormMovement: null,
+      });
     },
-    [navigateTo],
+    [commitScreen, navigateTo],
   );
 
   const handleRoadmapVerifyVideo = useCallback(
@@ -1835,13 +1860,41 @@ export function Dashboard({
               logs={progressLogSlices}
               masteredNodeIds={player.masteredNodeIds}
               selectedNodeId={selectedNodeId}
-              onSelectNode={setSelectedNodeId}
+              onSelectNode={(nodeId) => {
+                setSelectedNodeId(nodeId);
+                commitScreen({
+                  rqTab: "tree",
+                  rqSkillsMode: roadmapSubView,
+                  rqSkillsWebNode: skillsWebNode,
+                  rqSkillNode: nodeId,
+                });
+              }}
+              viewMode={roadmapSubView}
+              webNodeId={skillsWebNode}
+              onWebNodeSelect={(webId, skillId) => {
+                setSkillsWebNode(webId);
+                if (skillId) setSelectedNodeId(skillId);
+                commitScreen({
+                  rqTab: "tree",
+                  rqSkillsMode: "web",
+                  rqSkillsWebNode: webId,
+                  rqSkillNode: skillId ?? selectedNodeId,
+                });
+              }}
+              onViewModeChange={(mode) => {
+                setRoadmapSubView(mode);
+                commitScreen({
+                  rqTab: "tree",
+                  rqSkillsMode: mode,
+                  rqSkillsWebNode: skillsWebNode,
+                  rqSkillNode: selectedNodeId,
+                });
+              }}
               onPractice3D={handleRoadmapPractice3D}
               onVerifyVideo={handleRoadmapVerifyVideo}
               onAskCoach={handleRoadmapAskCoach}
               onQuickLogSet={persistManualSet}
               onBossSet={handleRoadmapBossSet}
-              onViewModeChange={setRoadmapSubView}
             />
 
             <div className="mt-5 rounded-3xl border border-white/8 bg-black/20 p-4">

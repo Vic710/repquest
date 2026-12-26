@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MicIcon, StopIcon, XIcon } from "@/components/Icons";
+import { MicIcon, StopIcon } from "@/components/Icons";
 import {
   EXCUSE_PRESET_CHIPS,
   activeSessionFromMicroQuest,
@@ -16,6 +16,8 @@ import { playTtsResponse, requestTts } from "@/lib/ttsClient";
 import type { LanguageCode, SttResponse } from "@/lib/types";
 import type { CoachPersona } from "@/lib/userProfile";
 import { triggerHaptic } from "@/lib/haptics";
+import { useOverlayBackNav } from "@/lib/useOverlayBackNav";
+import { OverlayBackButton } from "@/components/OverlayChrome";
 
 export function ExcuseDestroyerSheet({
   open,
@@ -43,6 +45,7 @@ export function ExcuseDestroyerSheet({
   const streamRef = useRef<MediaStream | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const lastSpokenRef = useRef<string | null>(null);
+  useOverlayBackNav(open, onClose, "excuse-destroyer");
 
   useEffect(() => {
     if (!open) {
@@ -204,13 +207,20 @@ export function ExcuseDestroyerSheet({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4">
+    <div
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4"
+      role="presentation"
+      onClick={onClose}
+    >
       <div
         className="max-h-[92vh] w-full max-w-lg overflow-y-auto overflow-x-hidden rounded-t-3xl border border-white/[0.08] bg-[#0A0B0E] p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-2xl sm:rounded-3xl"
         role="dialog"
+        aria-modal="true"
         aria-labelledby="excuse-destroyer-title"
+        onClick={(event) => event.stopPropagation()}
       >
-        <div className="mb-3 flex items-start justify-between gap-3">
+        <div className="sticky top-0 z-10 -mx-4 -mt-4 mb-3 flex items-start gap-2 border-b border-white/[0.08] bg-[#0A0B0E]/95 px-4 py-3 backdrop-blur-md">
+          <OverlayBackButton onClose={onClose} />
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
               Excuse Destroyer
@@ -219,14 +229,6 @@ export function ExcuseDestroyerSheet({
               What&apos;s the excuse today?
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08]"
-            aria-label="Close"
-          >
-            <XIcon size={18} />
-          </button>
         </div>
 
         <div className="flex flex-wrap gap-2">

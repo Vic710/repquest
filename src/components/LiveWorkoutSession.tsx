@@ -20,6 +20,8 @@ import {
 import type { FormMovementId } from "@/lib/pose";
 import { FORM_MOVEMENTS } from "@/lib/pose";
 import type { SetSource } from "@/lib/retention";
+import { useOverlayBackNav } from "@/lib/useOverlayBackNav";
+import { OverlayBackButton } from "@/components/OverlayChrome";
 import {
   adjustEntryValue,
   setEntryValue,
@@ -200,6 +202,7 @@ export function LiveWorkoutSession({
   onOpenForm?: (movement: FormMovementId) => void;
   onOpenVerify?: (movement: FormMovementId) => void;
 }) {
+  useOverlayBackNav(true, onEnd, "live-workout-session");
   const [workout, setWorkout] = useState<WorkoutSession>(
     () =>
       initialWorkout ??
@@ -449,7 +452,7 @@ export function LiveWorkoutSession({
 
   if (workout.phase === "complete") {
     return (
-      <SessionShell title={formatActiveWorkoutTitle(session.title)}>
+      <SessionShell title={formatActiveWorkoutTitle(session.title)} onBack={onEnd}>
         <section className="rq-card rounded-[28px] border border-white/[0.08] bg-[#12151C] p-5">
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C8F135]">
             Workout complete
@@ -493,7 +496,7 @@ export function LiveWorkoutSession({
   }
 
   return (
-    <SessionShell title={formatActiveWorkoutTitle(session.title)}>
+    <SessionShell title={formatActiveWorkoutTitle(session.title)} onBack={onEnd}>
       <header className="shrink-0 border-b border-white/[0.08] px-4 py-3">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
@@ -726,9 +729,11 @@ export function LiveWorkoutSession({
 
 function SessionShell({
   title,
+  onBack,
   children,
 }: {
   title: string;
+  onBack?: () => void;
   children: ReactNode;
 }) {
   return (
@@ -738,8 +743,9 @@ function SessionShell({
       aria-modal="true"
       aria-label={title}
     >
-      <div className="border-b border-white/[0.08] px-4 py-2">
-        <p className="truncate text-sm font-semibold text-[#F4F6F8]">{title}</p>
+      <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-white/[0.08] bg-[#0A0C10]/95 px-3 py-2 backdrop-blur-md">
+        {onBack ? <OverlayBackButton onClose={onBack} label="Leave workout" /> : null}
+        <p className="min-w-0 flex-1 truncate text-sm font-semibold text-[#F4F6F8]">{title}</p>
       </div>
       {children}
     </div>

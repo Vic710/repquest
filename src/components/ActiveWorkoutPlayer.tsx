@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { FlameIcon } from "@/components/Icons";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
+import { useOverlayBackNav } from "@/lib/useOverlayBackNav";
 import {
   REST_PRESETS,
   adjustRest,
@@ -405,6 +406,7 @@ function ResourceOverlay({
   onExit: () => void;
   children: ReactNode;
 }) {
+  useOverlayBackNav(true, onExit, "active-workout-player");
   return (
     <div
       className="fixed inset-0 z-[70] flex flex-col bg-[#0A0C10]"

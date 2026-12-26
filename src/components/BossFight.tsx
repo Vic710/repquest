@@ -20,6 +20,8 @@ import {
   type RepSnapshot,
 } from "@/lib/rep-counter";
 import { triggerHaptic } from "@/lib/haptics";
+import { useOverlayBackNav } from "@/lib/useOverlayBackNav";
+import { OverlayBackButton } from "@/components/OverlayChrome";
 import {
   VoiceCueThrottler,
   fetchBulbulAudio,
@@ -91,6 +93,7 @@ export function BossFight({
     state: AthleteSnapshot;
   }) => void;
 }) {
+  useOverlayBackNav(true, onClose, `boss-fight-${launch.exerciseId}`);
   const movement = launch.formMovementId;
   const exercise =
     FORM_MOVEMENTS.find((item) => item.id === movement)?.exercise ?? launch.exerciseName;
@@ -372,18 +375,12 @@ export function BossFight({
 
   return (
     <div className="fixed inset-0 z-[80] flex flex-col bg-[#0A0B0E] text-[#F4F6F8]">
-      <header className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-3">
+      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-white/[0.06] bg-[#0A0B0E]/95 px-4 py-3 backdrop-blur-md">
+        <OverlayBackButton onClose={onClose} label="Exit boss fight" />
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-widest text-[#94A0B4]">Skill boss</p>
           <h1 className="text-lg font-semibold">{boss.bossName}</h1>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-[44px] rounded-full border border-white/[0.12] px-4 text-xs font-semibold text-[#c5d0e0]"
-        >
-          Exit
-        </button>
       </header>
 
       <div className="mx-auto flex w-full max-w-[390px] flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">

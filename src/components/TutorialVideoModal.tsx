@@ -1,6 +1,8 @@
 "use client";
 
 import type { SkillTutorial } from "@/data/skill-tutorials";
+import { OverlayStickyHeader } from "@/components/OverlayChrome";
+import { useOverlayBackNav } from "@/lib/useOverlayBackNav";
 
 export function TutorialVideoModal({
   tutorial,
@@ -10,6 +12,7 @@ export function TutorialVideoModal({
   onClose: () => void;
 }) {
   const embedSrc = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(tutorial.videoId)}?rel=0`;
+  useOverlayBackNav(true, onClose, `tutorial-${tutorial.videoId}`);
 
   return (
     <div
@@ -24,24 +27,18 @@ export function TutorialVideoModal({
         aria-labelledby="tutorial-video-title"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] px-4 py-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C8F135]">
-              Form tutorial
-            </p>
-            <h2 id="tutorial-video-title" className="mt-1 text-base font-semibold leading-snug text-[#F4F6F8]">
-              {tutorial.title}
-            </h2>
-            <p className="mt-1 text-xs text-[#94A0B4]">{tutorial.creator}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-[44px] shrink-0 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-[#c5d0e0]"
-          >
-            Close
-          </button>
-        </div>
+        <OverlayStickyHeader
+          subtitle="Form tutorial"
+          title={
+            <>
+              <h2 id="tutorial-video-title" className="text-base font-semibold leading-snug">
+                {tutorial.title}
+              </h2>
+              <p className="mt-1 text-xs font-normal text-[#94A0B4]">{tutorial.creator}</p>
+            </>
+          }
+          onBack={onClose}
+        />
 
         <div className="overflow-y-auto p-4">
           <div className="aspect-video w-full overflow-hidden rounded-xl border border-white/[0.08] bg-black">

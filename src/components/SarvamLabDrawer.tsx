@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
-import { SlidersIcon, XIcon } from "@/components/Icons";
+import { useOverlayBackNav } from "@/lib/useOverlayBackNav";
+import { OverlayBackdrop, OverlayBackButton } from "@/components/OverlayChrome";
+import { SlidersIcon } from "@/components/Icons";
 import { ToolsDeveloperPanel } from "@/components/PipelineStrip";
 import { ClonedVoiceToggle } from "@/components/ClonedVoiceToggle";
 import { SarvamStudioPanel } from "@/components/SarvamStudioPanel";
@@ -25,14 +26,7 @@ export function SarvamLabDrawer({
   onStartWorkout?: (session: ActiveWorkoutSession) => void;
   onResetDemo?: () => void;
 }) {
-  useEffect(() => {
-    if (!open) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  useOverlayBackNav(open, onClose, "sarvam-lab-drawer");
 
   if (!open) return null;
 
@@ -40,12 +34,7 @@ export function SarvamLabDrawer({
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center overflow-hidden md:items-center md:p-4">
-      <button
-        type="button"
-        aria-label="Close Tools"
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-        onClick={onClose}
-      />
+      <OverlayBackdrop onClose={onClose} label="Close Tools" />
       <div
         role="dialog"
         aria-modal="true"
@@ -69,13 +58,7 @@ export function SarvamLabDrawer({
                 document.getElementById("voice-clone-studio")?.scrollIntoView({ behavior: "smooth" });
               }}
             />
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-white/10 text-[#94A0B4] focus-visible:ring-2 focus-visible:ring-[#C8F135]/40"
-            >
-              <XIcon size={18} />
-            </button>
+            <OverlayBackButton onClose={onClose} label="Close Tools" />
           </div>
         </div>
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3">

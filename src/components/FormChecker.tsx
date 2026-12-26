@@ -31,6 +31,7 @@ import {
   VideoVerifyPanel,
   type VideoVerifyResult,
 } from "@/components/VideoVerifyPanel";
+import { commitAppScreen } from "@/lib/rqBackNav";
 
 const WASM_ROOT = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm";
 const MODEL_URL =
@@ -120,6 +121,19 @@ export function FormChecker({
   const [report, setReport] = useState<FormReport | null>(null);
   const [movement, setMovement] = useState<FormMovementId>(initialMovement ?? "pull-up");
   const exercise = FORM_MOVEMENTS.find((item) => item.id === movement)?.exercise ?? "Pull-Up";
+
+  const switchPanelMode = useCallback(
+    (mode: "live" | "verify") => {
+      if (mode === panelMode) return;
+      setPanelMode(mode);
+      commitAppScreen({
+        rqTab: "form",
+        rqFormPanel: mode,
+        rqFormMovement: movement,
+      });
+    },
+    [movement, panelMode],
+  );
   const counterRef = useRef(new HysteresisRepCounter(configForExercise("Pull-Up")));
   const [reps, setReps] = useState<RepSnapshot>({
     phase: "TOP",
@@ -513,7 +527,7 @@ export function FormChecker({
       <div className="mb-3 flex flex-wrap gap-2">
         <button
           type="button"
-          onClick={() => setPanelMode("live")}
+          onClick={() => switchPanelMode("live")}
           className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-semibold ${
             panelMode === "live"
               ? "bg-[#C8F135] text-[#0A0C10]"
@@ -524,7 +538,7 @@ export function FormChecker({
         </button>
         <button
           type="button"
-          onClick={() => setPanelMode("verify")}
+          onClick={() => switchPanelMode("verify")}
           className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-semibold ${
             panelMode === "verify"
               ? "bg-[#C8F135] text-[#090c12]"

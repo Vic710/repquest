@@ -18,6 +18,8 @@ import type { SkillWebNodeState } from "@/lib/skillWeb";
 import type { SkillNode } from "@/lib/types";
 import { getTutorialForSkill, type SkillTutorial } from "@/data/skill-tutorials";
 import { TutorialVideoModal } from "@/components/TutorialVideoModal";
+import { commitAppScreen } from "@/lib/rqBackNav";
+import { useAppScreenHistoryRestore } from "@/lib/useAppScreenHistory";
 
 function statusLabel(status: SkillRoadmapStatus): string {
   if (status === "unlocked") return "Unlocked";
@@ -66,7 +68,10 @@ export function SkillRoadmapPanel({
   onAskCoach,
   onQuickLogSet,
   onBossSet,
+  viewMode,
   onViewModeChange,
+  webNodeId: webNodeIdControlled,
+  onWebNodeSelect,
 }: {
   entries: SkillRoadmapEntry[];
   logs: ProgressLogSlice[];
@@ -83,23 +88,30 @@ export function SkillRoadmapPanel({
     holdSeconds?: number | null;
   }) => Promise<void>;
   onBossSet?: (node: SkillWebNodeState, entry: SkillRoadmapEntry) => void;
+  viewMode?: "web" | "list";
   onViewModeChange?: (mode: "web" | "list") => void;
+  webNodeId?: string;
+  onWebNodeSelect?: (webNodeId: string, skillNodeId?: string) => void;
 }) {
-  const [view, setView] = useState<"web" | "list">("web");
-  const [webNodeId, setWebNodeId] = useState("pullup");
+  const [viewInternal, setViewInternal] = useState<"web" | "list">("web");
+  const [webNodeInternal, setWebNodeInternal] = useState("pullup");
+  const view = viewMode ?? viewInternal;
+  const webNodeId = webNodeIdControlled ?? webNodeInternal;
 
   useEffect(() => {
     const match = SKILL_WEB_NODES.find((node) => node.skillId === selectedNodeId);
-    if (match) setWebNodeId(match.id);
-  }, [selectedNodeId]);
+    if (match && webNodeIdControlled == null) setWebNodeInternal(match.id);
+  }, [selectedNodeId, webNodeIdControlled]);
 
-  useEffect(() => {
-    onViewModeChange?.(view);
-  }, [onViewModeChange, view]);
+  function setView(mode: "web" | "list") {
+    if (viewMode == null) setViewInternal(mode);
+    onViewModeChange?.(mode);
+  }
 
   function handleWebSelect(id: string) {
-    setWebNodeId(id);
+    if (webNodeIdControlled == null) setWebNodeInternal(id);
     const def = SKILL_WEB_NODES.find((node) => node.id === id);
+    onWebNodeSelect?.(id, def?.skillId);
     if (def?.skillId) onSelectNode(def.skillId);
   }
 
@@ -170,6 +182,22 @@ export function SkillRoadmapView({
   const [actionsOpenId, setActionsOpenId] = useState<string | null>(null);
   const [activeTutorial, setActiveTutorial] = useState<SkillTutorial | null>(null);
 
+  useAppScreenHistoryRestore((state) => {
+    if (state.rqSkillsListActions !== undefined) {
+      setActionsOpenId(state.rqSkillsListActions);
+    }
+  });
+
+  function toggleListActions(nodeId: string | null) {
+    setActionsOpenId(nodeId);
+    commitAppScreen({
+      rqTab: "tree",
+      rqSkillsMode: "list",
+      rqSkillsListActions: nodeId,
+      rqSkillNode: nodeId ?? selectedNodeId,
+    });
+  }
+
   return (
     <>
     <ol className="space-y-2">
@@ -192,7 +220,7 @@ export function SkillRoadmapView({
                 type="button"
                 onClick={() => {
                   onSelectNode(entry.nodeId);
-                  setActionsOpenId(actionsOpen ? null : entry.nodeId);
+                  toggleListActions(actionsOpen ? null : entry.nodeId);
                 }}
                 className="flex w-full flex-col gap-2 px-3 py-3 text-left hover:border-white/15"
               >
