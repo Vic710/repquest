@@ -3,7 +3,11 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FormChecker } from "@/components/FormChecker";
+import { OnboardingModal } from "@/components/OnboardingModal";
+import { ProgressJourney } from "@/components/ProgressJourney";
 import { moveForNode, type TutorialMove } from "@/components/TutorialViewer";
+import type { AthleteSnapshot } from "@/lib/athlete-state";
+import type { AthleteGoal, AthleteLevel, SetSource } from "@/lib/retention";
 import {
   CALISTHENICS_KB,
   TRACKS,
@@ -49,7 +53,7 @@ const TutorialViewer = dynamic(
   { ssr: false },
 );
 
-type AppView = "dashboard" | "form" | "tutorial" | "tree";
+type AppView = "dashboard" | "form" | "tutorial" | "tree" | "progress";
 
 type StageState = "idle" | "active" | "done" | "error" | "skipped";
 
@@ -111,6 +115,8 @@ export function Dashboard() {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [view, setView] = useState<AppView>("dashboard");
+  const [journey, setJourney] = useState<AthleteSnapshot | null>(null);
+  const [showOnboarding, setShowOnboarding] = useState(false);
   const [tutorialPlaying, setTutorialPlaying] = useState(true);
   const [tutorialSpeed, setTutorialSpeed] = useState(1);
   const [tutorialPhase, setTutorialPhase] = useState(0.25);
@@ -129,6 +135,18 @@ export function Dashboard() {
       setPlayer(loadPlayer());
       setHydrated(true);
     });
+    fetch("/api/state")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: AthleteSnapshot | null) => {
+        if (!cancelled && data?.player) {
+          setJourney(data);
+          setPlayer(data.player);
+          if (!data.profile.onboardingCompleted) {
+            setShowOnboarding(true);
+          }
+        }
+      })
+      .catch(() => undefined);
     fetch("/api/health")
       .then((response) => response.json())
       .then((data: { sarvamConfigured?: boolean }) => {
@@ -183,6 +201,14 @@ export function Dashboard() {
 
   function updateLanguage(language: LanguageCode) {
     setPlayer((current) => ({ ...current, language }));
+    void fetch("/api/onboarding", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        preferredLanguage: language,
+        onboardingCompleted: journey?.profile.onboardingCompleted ?? false,
+      }),
+    });
   }
 
   async function playBase64(audioBase64: string) {
@@ -215,6 +241,7 @@ export function Dashboard() {
       mode?: "set" | "doubt" | "auto";
       nodeId?: string;
       sttMs?: number;
+      source?: SetSource;
     },
   ) {
     setBusy(true);
@@ -244,6 +271,13 @@ export function Dashboard() {
       }
       const coachData = (await coachResponse.json()) as CoachResponse;
       setCoach(coachData);
+      if (coachData.kind === "doubt") {
+        void fetch("/api/events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ eventType: "doubt_asked", metadata: { text } }),
+        });
+      }
       setPipeline((current) => ({
         ...current,
         coach: "done",
@@ -253,6 +287,28 @@ export function Dashboard() {
 
       if (coachData.kind === "set") {
         setPlayer((current) => applySetLog(current, coachData, text));
+        const source: SetSource = options?.source ?? (options?.skipStt ? "quick_chip" : "voice");
+        const persisted = await fetch("/api/logs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            exerciseName: coachData.exercise,
+            exerciseId: coachData.matchedNodeId,
+            reps: coachData.reps,
+            sets: coachData.sets,
+            holdSeconds: coachData.holdSeconds,
+            source,
+            transcript: text,
+            coachCue: coachData.coachCue,
+            languageCode: player.language,
+            unlockedNext: coachData.unlockedNext,
+          }),
+        });
+        if (persisted.ok) {
+          const saved = (await persisted.json()) as { state: AthleteSnapshot };
+          setJourney(saved.state);
+          setPlayer(saved.state.player);
+        }
       }
 
       const ttsResponse = await fetch("/api/tts", {
@@ -395,6 +451,14 @@ export function Dashboard() {
       selectedNode.regression,
       mobilityFor(selectedNode),
     ].join("\n");
+    void fetch("/api/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        eventType: "translation_used",
+        metadata: { nodeId: selectedNode.id, language: player.language },
+      }),
+    });
     const response = await fetch("/api/translate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -478,12 +542,22 @@ export function Dashboard() {
             ["form", "Form Checker"],
             ["tutorial", "3D Tutorial"],
             ["tree", "Skill Tree / RAG"],
+            ["progress", "Progress & Journey"],
           ] as const
         ).map(([id, label]) => (
           <button
             key={id}
             type="button"
-            onClick={() => setView(id)}
+            onClick={() => {
+              setView(id);
+              if (id === "tutorial") {
+                void fetch("/api/events", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ eventType: "tutorial_viewed" }),
+                });
+              }
+            }}
             className={`rounded-full px-4 py-2 text-sm font-semibold ${
               view === id ? "bg-[#b8ff2c] text-[#090c12]" : "border border-white/10 bg-white/5"
             }`}
@@ -511,15 +585,35 @@ export function Dashboard() {
             <input
               type="checkbox"
               checked={player.streakFreeze}
-              onChange={(event) =>
-                setPlayer((current) => ({ ...current, streakFreeze: event.target.checked }))
-              }
+              onChange={(event) => {
+                const enabled = event.target.checked;
+                setPlayer((current) => ({ ...current, streakFreeze: enabled }));
+                void fetch("/api/onboarding", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    streakFreezes: enabled ? 1 : 0,
+                    onboardingCompleted: journey?.profile.onboardingCompleted ?? false,
+                  }),
+                })
+                  .then((response) => (response.ok ? response.json() : null))
+                  .then((data: AthleteSnapshot | null) => {
+                    if (data) setJourney(data);
+                  });
+              }}
             />
             Streak freeze
           </label>
           <p className="text-xs text-[#93a0b5]">
             PR log · {player.loggedSets[0] ? `${player.loggedSets[0].exercise} ${player.loggedSets[0].reps || player.loggedSets[0].holdSeconds}` : "No sets yet"}
           </p>
+          <button
+            type="button"
+            onClick={() => setShowOnboarding(true)}
+            className="rounded-full border border-[#b8ff2c]/40 px-3 py-1 text-xs font-semibold text-[#b8ff2c]"
+          >
+            Goal & Plan
+          </button>
         </section>
         {sarvamConfigured === false ? (
           <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
@@ -536,21 +630,50 @@ export function Dashboard() {
             playing={playing}
             error={error}
             onReplay={replayAudio}
-            onAnalyze={(telemetry) =>
+            onAnalyze={(telemetry, details) => {
+              void fetch("/api/form-checks", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  exerciseName: details.exercise,
+                  formScore: details.formScore,
+                  repsDetected: details.reps,
+                  phase: details.phase,
+                  telemetryJson: telemetry,
+                }),
+              });
               void runCoachLoop(`Form check telemetry: ${telemetry}`, {
                 skipStt: true,
                 mode: "doubt",
                 nodeId: selectedNode.id,
-              })
-            }
-            onLogSet={(reps, exercise, formScore) =>
+              });
+            }}
+            onLogSet={(reps, exercise, formScore) => {
+              void fetch("/api/form-checks", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  exerciseName: exercise,
+                  formScore,
+                  repsDetected: reps,
+                  phase: "TOP",
+                  telemetryJson: `${exercise} form score ${formScore}`,
+                }),
+              });
               void runCoachLoop(
                 `Completed ${reps} ${exercise} reps with form score ${formScore}`,
-                { skipStt: true, mode: "set", nodeId: selectedNode.id },
-              )
-            }
+                {
+                  skipStt: true,
+                  mode: "set",
+                  nodeId: selectedNode.id,
+                  source: "form_checker",
+                },
+              );
+            }}
           />
         ) : null}
+
+        {view === "progress" ? <ProgressJourney snapshot={journey} /> : null}
 
         {view === "tutorial" ? (
           <section className="rq-card rounded-[28px] p-5">
@@ -932,12 +1055,54 @@ export function Dashboard() {
         </section>
       </main>
 
+      {showOnboarding ? (
+        <OnboardingModal
+          language={player.language}
+          onClose={() => {
+            setShowOnboarding(false);
+            void fetch("/api/onboarding", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ onboardingCompleted: true }),
+            });
+          }}
+          onSave={(input: {
+            goal: AthleteGoal;
+            level: AthleteLevel;
+            preferredLanguage: LanguageCode;
+            dailyTargetSets: number;
+          }) => {
+            void fetch("/api/onboarding", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ...input, onboardingCompleted: true }),
+            })
+              .then((response) => (response.ok ? response.json() : null))
+              .then((data: AthleteSnapshot | null) => {
+                if (data?.player) {
+                  setJourney(data);
+                  setPlayer(data.player);
+                }
+                setShowOnboarding(false);
+              });
+          }}
+        />
+      ) : null}
+
       <footer className="mx-auto flex max-w-7xl items-center justify-between px-4 pb-8 text-sm text-[#93a0b5]">
         <p>Saaras v4 · Sarvam 105B · Bulbul v4-flash · Mayura Translate</p>
         <button
           type="button"
           onClick={() => {
-            setPlayer(resetPlayer());
+            resetPlayer();
+            void fetch("/api/state")
+              .then((response) => (response.ok ? response.json() : null))
+              .then((data: AthleteSnapshot | null) => {
+                if (data?.player) {
+                  setJourney(data);
+                  setPlayer(data.player);
+                }
+              });
             setCoach(null);
             setTranscript("");
             setPipeline(IDLE_PIPELINE);

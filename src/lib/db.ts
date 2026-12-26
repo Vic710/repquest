@@ -1,0 +1,496 @@
+import fs from "node:fs";
+import path from "node:path";
+import Database from "better-sqlite3";
+import {
+  DEFAULT_CURRENT_NODES,
+  DEFAULT_MASTERED_NODES,
+} from "@/data/calisthenics-kb";
+import { SCHEMA_SQL } from "@/lib/dbSchema";
+import { rankForXp } from "@/lib/retention";
+import type { LanguageCode } from "@/lib/types";
+import type {
+  AthleteGoal,
+  AthleteLevel,
+  SetSource,
+  SkillProgressStatus,
+  UsageEventType,
+} from "@/lib/retention";
+
+export interface AthleteProfile {
+  userId: string;
+  displayName: string;
+  goal: AthleteGoal;
+  level: AthleteLevel;
+  preferredLanguage: LanguageCode;
+  dailyTargetSets: number;
+  weeklyDaysTarget: number;
+  xp: number;
+  rank: string;
+  currentStreak: number;
+  longestStreak: number;
+  streakFreezes: number;
+  onboardingCompleted: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SetLogRecord {
+  id: string;
+  userId: string;
+  exerciseId: string;
+  exerciseName: string;
+  reps: number;
+  sets: number;
+  holdSeconds: number | null;
+  rpe: number | null;
+  xpEarned: number;
+  source: SetSource;
+  transcript: string;
+  coachCue: string;
+  languageCode: string;
+  isNewPr: boolean;
+  loggedAt: string;
+}
+
+export interface FormCheckRecord {
+  id: string;
+  userId: string;
+  exerciseName: string;
+  formScore: number;
+  repsDetected: number;
+  phase: string;
+  telemetryJson: string;
+  sarvamCritique: string;
+  createdAt: string;
+}
+
+export interface SkillProgressRecord {
+  userId: string;
+  nodeId: string;
+  status: SkillProgressStatus;
+  bestReps: number;
+  bestHoldSeconds: number;
+  unlockedAt: string | null;
+  masteredAt: string | null;
+}
+
+export interface UsageEventRecord {
+  id: string;
+  userId: string;
+  eventType: UsageEventType;
+  metadataJson: string;
+  createdAt: string;
+}
+
+const globalStore = globalThis as unknown as {
+  repquestDb?: Database.Database;
+  repquestDbPath?: string;
+};
+
+export function resolveDataDir(): string {
+  const preferred =
+    process.env.REPQUEST_DATA_DIR?.trim() ||
+    path.join(process.cwd(), ".repquest-data");
+  if (canWrite(preferred)) {
+    return preferred;
+  }
+  const fallback = path.join("/tmp", "repquest-data");
+  fs.mkdirSync(fallback, { recursive: true });
+  return fallback;
+}
+
+function canWrite(dir: string): boolean {
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.accessSync(dir, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function getDb(): Database.Database {
+  const dbPath = path.join(resolveDataDir(), "repquest.db");
+  if (globalStore.repquestDb && globalStore.repquestDbPath === dbPath) {
+    return globalStore.repquestDb;
+  }
+  globalStore.repquestDb?.close();
+  const db = new Database(dbPath);
+  db.pragma("journal_mode = WAL");
+  db.pragma("foreign_keys = ON");
+  db.exec(SCHEMA_SQL);
+  globalStore.repquestDb = db;
+  globalStore.repquestDbPath = dbPath;
+  return db;
+}
+
+export function resetDbForTests(): void {
+  globalStore.repquestDb?.close();
+  globalStore.repquestDb = undefined;
+  globalStore.repquestDbPath = undefined;
+}
+
+function nowIso(): string {
+  return new Date().toISOString();
+}
+
+function newId(): string {
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+export function ensureProfile(userId: string): AthleteProfile {
+  const existing = getProfile(userId);
+  if (existing) {
+    return existing;
+  }
+  const createdAt = nowIso();
+  const xp = 980;
+  getDb()
+    .prepare(
+      `INSERT INTO athlete_profiles (
+        user_id, display_name, goal, level, preferred_language, daily_target_sets,
+        weekly_days_target, xp, rank, current_streak, longest_streak, streak_freezes,
+        onboarding_completed, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      userId,
+      "Athlete",
+      "first_pullup",
+      "beginner",
+      "en-IN",
+      3,
+      4,
+      xp,
+      rankForXp(xp),
+      1,
+      1,
+      0,
+      0,
+      createdAt,
+      createdAt,
+    );
+
+  const insertSkill = getDb().prepare(
+    `INSERT OR IGNORE INTO skill_progress (
+      user_id, node_id, status, best_reps, best_hold_seconds, unlocked_at, mastered_at
+    ) VALUES (?, ?, ?, 0, 0, ?, ?)`,
+  );
+  for (const nodeId of DEFAULT_MASTERED_NODES) {
+    insertSkill.run(userId, nodeId, "mastered", createdAt, createdAt);
+  }
+  for (const nodeId of Object.values(DEFAULT_CURRENT_NODES)) {
+    insertSkill.run(userId, nodeId, "unlocked", createdAt, null);
+  }
+  return getProfile(userId)!;
+}
+
+export function getProfile(userId: string): AthleteProfile | null {
+  const row = getDb()
+    .prepare(`SELECT * FROM athlete_profiles WHERE user_id = ?`)
+    .get(userId) as Record<string, unknown> | undefined;
+  return row ? mapProfile(row) : null;
+}
+
+export function updateProfile(
+  userId: string,
+  patch: Partial<
+    Pick<
+      AthleteProfile,
+      | "displayName"
+      | "goal"
+      | "level"
+      | "preferredLanguage"
+      | "dailyTargetSets"
+      | "weeklyDaysTarget"
+      | "xp"
+      | "rank"
+      | "currentStreak"
+      | "longestStreak"
+      | "streakFreezes"
+      | "onboardingCompleted"
+    >
+  >,
+): AthleteProfile {
+  const current = ensureProfile(userId);
+  const next = { ...current, ...patch, updatedAt: nowIso() };
+  getDb()
+    .prepare(
+      `UPDATE athlete_profiles SET
+        display_name = ?, goal = ?, level = ?, preferred_language = ?,
+        daily_target_sets = ?, weekly_days_target = ?, xp = ?, rank = ?,
+        current_streak = ?, longest_streak = ?, streak_freezes = ?,
+        onboarding_completed = ?, updated_at = ?
+      WHERE user_id = ?`,
+    )
+    .run(
+      next.displayName,
+      next.goal,
+      next.level,
+      next.preferredLanguage,
+      next.dailyTargetSets,
+      next.weeklyDaysTarget,
+      next.xp,
+      next.rank,
+      next.currentStreak,
+      next.longestStreak,
+      next.streakFreezes,
+      next.onboardingCompleted ? 1 : 0,
+      next.updatedAt,
+      userId,
+    );
+  return getProfile(userId)!;
+}
+
+export function insertSetLog(
+  input: Omit<SetLogRecord, "id" | "loggedAt"> & { loggedAt?: string },
+): SetLogRecord {
+  const record: SetLogRecord = {
+    ...input,
+    id: newId(),
+    loggedAt: input.loggedAt ?? nowIso(),
+  };
+  getDb()
+    .prepare(
+      `INSERT INTO set_logs (
+        id, user_id, exercise_id, exercise_name, reps, sets, hold_seconds, rpe,
+        xp_earned, source, transcript, coach_cue, language_code, is_new_pr, logged_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      record.id,
+      record.userId,
+      record.exerciseId,
+      record.exerciseName,
+      record.reps,
+      record.sets,
+      record.holdSeconds,
+      record.rpe,
+      record.xpEarned,
+      record.source,
+      record.transcript,
+      record.coachCue,
+      record.languageCode,
+      record.isNewPr ? 1 : 0,
+      record.loggedAt,
+    );
+  return record;
+}
+
+export function listSetLogs(userId: string, limit = 80): SetLogRecord[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT * FROM set_logs WHERE user_id = ? ORDER BY logged_at DESC LIMIT ?`,
+    )
+    .all(userId, limit) as Record<string, unknown>[];
+  return rows.map(mapSetLog);
+}
+
+export function listExerciseLogs(
+  userId: string,
+  exerciseName: string,
+): SetLogRecord[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT * FROM set_logs WHERE user_id = ? AND exercise_name = ? ORDER BY logged_at DESC`,
+    )
+    .all(userId, exerciseName) as Record<string, unknown>[];
+  return rows.map(mapSetLog);
+}
+
+export function insertFormCheck(
+  input: Omit<FormCheckRecord, "id" | "createdAt"> & { createdAt?: string },
+): FormCheckRecord {
+  const record: FormCheckRecord = {
+    ...input,
+    id: newId(),
+    createdAt: input.createdAt ?? nowIso(),
+  };
+  getDb()
+    .prepare(
+      `INSERT INTO form_checks (
+        id, user_id, exercise_name, form_score, reps_detected, phase,
+        telemetry_json, sarvam_critique, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      record.id,
+      record.userId,
+      record.exerciseName,
+      record.formScore,
+      record.repsDetected,
+      record.phase,
+      record.telemetryJson,
+      record.sarvamCritique,
+      record.createdAt,
+    );
+  return record;
+}
+
+export function listFormChecks(userId: string, limit = 40): FormCheckRecord[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT * FROM form_checks WHERE user_id = ? ORDER BY created_at DESC LIMIT ?`,
+    )
+    .all(userId, limit) as Record<string, unknown>[];
+  return rows.map(mapFormCheck);
+}
+
+export function upsertSkillProgress(
+  userId: string,
+  nodeId: string,
+  status: SkillProgressStatus,
+  best?: { reps?: number; holdSeconds?: number },
+): SkillProgressRecord {
+  ensureProfile(userId);
+  const existing = getDb()
+    .prepare(`SELECT * FROM skill_progress WHERE user_id = ? AND node_id = ?`)
+    .get(userId, nodeId) as Record<string, unknown> | undefined;
+  const stamp = nowIso();
+  const bestReps = Math.max(Number(existing?.best_reps ?? 0), best?.reps ?? 0);
+  const bestHold = Math.max(
+    Number(existing?.best_hold_seconds ?? 0),
+    best?.holdSeconds ?? 0,
+  );
+  const unlockedAt =
+    status === "locked"
+      ? null
+      : ((existing?.unlocked_at as string | null) ?? stamp);
+  const masteredAt =
+    status === "mastered"
+      ? ((existing?.mastered_at as string | null) ?? stamp)
+      : null;
+  getDb()
+    .prepare(
+      `INSERT INTO skill_progress (
+        user_id, node_id, status, best_reps, best_hold_seconds, unlocked_at, mastered_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(user_id, node_id) DO UPDATE SET
+        status = excluded.status,
+        best_reps = excluded.best_reps,
+        best_hold_seconds = excluded.best_hold_seconds,
+        unlocked_at = excluded.unlocked_at,
+        mastered_at = excluded.mastered_at`,
+    )
+    .run(userId, nodeId, status, bestReps, bestHold, unlockedAt, masteredAt);
+  return listSkillProgress(userId).find((entry) => entry.nodeId === nodeId)!;
+}
+
+export function listSkillProgress(userId: string): SkillProgressRecord[] {
+  const rows = getDb()
+    .prepare(`SELECT * FROM skill_progress WHERE user_id = ?`)
+    .all(userId) as Record<string, unknown>[];
+  return rows.map(mapSkill);
+}
+
+export function insertUsageEvent(
+  userId: string,
+  eventType: UsageEventType,
+  metadata: Record<string, unknown> = {},
+): UsageEventRecord {
+  const record: UsageEventRecord = {
+    id: newId(),
+    userId,
+    eventType,
+    metadataJson: JSON.stringify(metadata),
+    createdAt: nowIso(),
+  };
+  getDb()
+    .prepare(
+      `INSERT INTO usage_events (id, user_id, event_type, metadata_json, created_at)
+       VALUES (?, ?, ?, ?, ?)`,
+    )
+    .run(
+      record.id,
+      record.userId,
+      record.eventType,
+      record.metadataJson,
+      record.createdAt,
+    );
+  return record;
+}
+
+export function listUsageEvents(userId: string): UsageEventRecord[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT * FROM usage_events WHERE user_id = ? ORDER BY created_at DESC`,
+    )
+    .all(userId) as Record<string, unknown>[];
+  return rows.map(mapEvent);
+}
+
+function mapProfile(row: Record<string, unknown>): AthleteProfile {
+  return {
+    userId: String(row.user_id),
+    displayName: String(row.display_name),
+    goal: row.goal as AthleteGoal,
+    level: row.level as AthleteLevel,
+    preferredLanguage: row.preferred_language as LanguageCode,
+    dailyTargetSets: Number(row.daily_target_sets),
+    weeklyDaysTarget: Number(row.weekly_days_target),
+    xp: Number(row.xp),
+    rank: String(row.rank),
+    currentStreak: Number(row.current_streak),
+    longestStreak: Number(row.longest_streak),
+    streakFreezes: Number(row.streak_freezes),
+    onboardingCompleted: Number(row.onboarding_completed) === 1,
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at),
+  };
+}
+
+function mapSetLog(row: Record<string, unknown>): SetLogRecord {
+  return {
+    id: String(row.id),
+    userId: String(row.user_id),
+    exerciseId: String(row.exercise_id),
+    exerciseName: String(row.exercise_name),
+    reps: Number(row.reps),
+    sets: Number(row.sets),
+    holdSeconds: row.hold_seconds == null ? null : Number(row.hold_seconds),
+    rpe: row.rpe == null ? null : Number(row.rpe),
+    xpEarned: Number(row.xp_earned),
+    source: row.source as SetSource,
+    transcript: String(row.transcript),
+    coachCue: String(row.coach_cue),
+    languageCode: String(row.language_code),
+    isNewPr: Number(row.is_new_pr) === 1,
+    loggedAt: String(row.logged_at),
+  };
+}
+
+function mapFormCheck(row: Record<string, unknown>): FormCheckRecord {
+  return {
+    id: String(row.id),
+    userId: String(row.user_id),
+    exerciseName: String(row.exercise_name),
+    formScore: Number(row.form_score),
+    repsDetected: Number(row.reps_detected),
+    phase: String(row.phase),
+    telemetryJson: String(row.telemetry_json),
+    sarvamCritique: String(row.sarvam_critique),
+    createdAt: String(row.created_at),
+  };
+}
+
+function mapSkill(row: Record<string, unknown>): SkillProgressRecord {
+  return {
+    userId: String(row.user_id),
+    nodeId: String(row.node_id),
+    status: row.status as SkillProgressStatus,
+    bestReps: Number(row.best_reps),
+    bestHoldSeconds: Number(row.best_hold_seconds),
+    unlockedAt: row.unlocked_at == null ? null : String(row.unlocked_at),
+    masteredAt: row.mastered_at == null ? null : String(row.mastered_at),
+  };
+}
+
+function mapEvent(row: Record<string, unknown>): UsageEventRecord {
+  return {
+    id: String(row.id),
+    userId: String(row.user_id),
+    eventType: row.event_type as UsageEventType,
+    metadataJson: String(row.metadata_json),
+    createdAt: String(row.created_at),
+  };
+}

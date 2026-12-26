@@ -40,7 +40,10 @@ interface FormCheckerProps {
   audioReady: boolean;
   playing: boolean;
   error: string | null;
-  onAnalyze: (telemetry: string) => void;
+  onAnalyze: (
+    telemetry: string,
+    details: { formScore: number; reps: number; phase: string; exercise: string },
+  ) => void;
   onLogSet: (reps: number, exercise: string, formScore: number) => void;
   onReplay: () => void;
 }
@@ -328,7 +331,14 @@ export function FormChecker({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => onAnalyze(report.summary)}
+                onClick={() =>
+                  onAnalyze(report.summary, {
+                    formScore: reps.formScore,
+                    reps: reps.reps,
+                    phase: reps.phase,
+                    exercise,
+                  })
+                }
                 className="mt-2 rounded-2xl bg-white px-4 py-2 text-sm font-bold text-[#090c12] disabled:opacity-50"
               >
                 Speak form correction

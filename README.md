@@ -46,7 +46,7 @@ Browser (MediaRecorder / quick chips / text)
  POST /api/tts  ──►  Bulbul v4-flash  (fallback bulbul:v3)
         │ base64 WAV
         ▼
- Auto-play "Spoken by Sarvam Bulbul" + XP / skill-tree update (localStorage)
+ Auto-play "Spoken by Sarvam Bulbul" + XP / skill-tree update (SQLite + localStorage cache)
 
  POST /api/translate ──► Mayura v1 (fallback sarvam-translate:v1)
         │ translated skill-tree cues, cached in the browser
@@ -59,6 +59,8 @@ Knowledge base tracks: **Pull**, **Push**, **Legs**, **Core**, and **Skills** (h
 The **Form Checker** tab uses MediaPipe `PoseLandmarker` for webcam and uploads, plus instant demo poses. A hysteresis rep counter tracks TOP / ECCENTRIC / BOTTOM / CONCENTRIC, scores body-line form, and can auto-log the set. Measured joint angles go to Sarvam 105B and Bulbul for a spoken correction. The **3D Tutorial** tab animates the selected skill-tree movement with Three.js.
 
 The skill tree now follows the 35-skill prerequisite DAG from Sm3th/Calisthenics_Skill_Tree, while keeping RepQuest unlock benchmarks, cues, and XP. Ask Coach RAG searches that tree plus 191 body-only exercises from yuhonas/free-exercise-db.
+
+Athlete progress is stored server-side in SQLite (`better-sqlite3`, WAL) under `.repquest-data/repquest.db`, or `/tmp/repquest-data` if the working directory is read-only. Every query is scoped to the signed-in `userId` (`local-athlete` in local development). `GET /api/state` hydrates the dashboard, and the **Progress & Journey** tab shows the 30-day heatmap, PRs, form-check history, and usage stats.
 
 ## Local setup
 
