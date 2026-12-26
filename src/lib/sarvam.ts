@@ -195,7 +195,7 @@ export function jsonError(error: unknown): Response {
   }
   if (error instanceof SarvamApiError) {
     return Response.json(
-      { error: "Sarvam request failed", details: error.details },
+      { error: "Sarvam request failed" },
       { status: error.status >= 400 && error.status < 600 ? error.status : 502 },
     );
   }

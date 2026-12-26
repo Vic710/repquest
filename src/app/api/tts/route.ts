@@ -1,8 +1,11 @@
 import { isLanguageCode } from "@/lib/languages";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { jsonError, synthesizeSpeech } from "@/lib/sarvam";
 
 export async function POST(request: Request) {
   const started = Date.now();
+  const limited = enforceRateLimit(request, "tts");
+  if (limited) return limited;
 
   try {
     const body = (await request.json()) as {
@@ -12,6 +15,12 @@ export async function POST(request: Request) {
     const text = body.text?.trim() ?? "";
     if (!text) {
       return Response.json({ error: "text is required" }, { status: 400 });
+    }
+    if (text.length > 400) {
+      return Response.json(
+        { error: "Spoken cues must stay under 400 characters." },
+        { status: 400 },
+      );
     }
 
     const languageCode = isLanguageCode(body.language_code ?? "")
