@@ -47,9 +47,24 @@ export interface ActiveWorkoutMachineState {
 export const DEFAULT_REST_SEC = 60;
 export const REST_PRESETS = [45, 60, 90, 120] as const;
 
+function titleForPlanDay(day: PlanDay): string {
+  const withoutDaySuffix = day.focusTitle.replace(/\s*·\s*Day\s*\d+\s*$/i, "").trim();
+  return `Day ${day.dayNumber} · ${withoutDaySuffix}`;
+}
+
+export function formatActiveWorkoutTitle(title: string): string {
+  const dayLead = title.match(/^(Day\s*\d+)\s*·\s*(.+)$/i);
+  if (!dayLead) return title;
+  const [, dayLabel, rest] = dayLead;
+  if (new RegExp(`\\b${dayLabel.replace(/\s+/g, "\\s*")}\\b`, "i").test(rest)) {
+    return `${dayLabel} · ${rest.replace(/\s*·\s*Day\s*\d+\s*$/i, "").trim()}`;
+  }
+  return title;
+}
+
 export function sessionFromPlanDay(day: PlanDay, languageCode: LanguageCode): ActiveWorkoutSession {
   return {
-    title: `Day ${day.dayNumber} · ${day.focusTitle}`,
+    title: titleForPlanDay(day),
     languageCode,
     logSource: "guided",
     exercises: day.exercises.map((exercise) => fromPrescribed(exercise)),

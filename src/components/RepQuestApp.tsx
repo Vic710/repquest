@@ -20,6 +20,7 @@ import { WorkoutBuilderCard } from "@/components/WorkoutBuilderCard";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import { isLanguageCode } from "@/lib/languages";
 import type { LanguageCode } from "@/lib/types";
+import type { FormMovementId } from "@/lib/pose";
 import type { CelebrationKind } from "@/lib/habit";
 import { isAthleteLevel, isResolutionGoal } from "@/lib/workoutPlans";
 
@@ -43,6 +44,7 @@ export function RepQuestApp() {
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [sarvamLabOpen, setSarvamLabOpen] = useState(false);
   const [activeSession, setActiveSession] = useState<ActiveWorkoutSession | null>(null);
+  const [formMovementPick, setFormMovementPick] = useState<FormMovementId | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -286,6 +288,9 @@ export function RepQuestApp() {
           onPersistedLog={notePersistedLog}
           onAnnounce={setAnnounce}
           onOpenSarvamLab={() => setSarvamLabOpen(true)}
+          onChangeView={openView}
+          formMovementPick={formMovementPick}
+          onFormMovementPick={setFormMovementPick}
         />
       )}
 

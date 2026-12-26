@@ -237,6 +237,15 @@ export function Exercise3DViewer({ move, title, onOpenFormChecker }: Exercise3DV
         >
           {playing ? "Pause" : "Play"}
         </button>
+        {formId && onOpenFormChecker ? (
+          <button
+            type="button"
+            onClick={() => onOpenFormChecker(formId)}
+            className="min-h-[44px] shrink-0 rounded-full bg-[#b8ff2c] px-4 py-2 text-xs font-bold text-[#090c12]"
+          >
+            Check my form →
+          </button>
+        ) : null}
       </div>
       <div className="mt-3">
         <TutorialViewer
@@ -261,15 +270,6 @@ export function Exercise3DViewer({ move, title, onOpenFormChecker }: Exercise3DV
         className="mt-3 h-11 w-full max-w-full"
         aria-label="Scrub animation phase"
       />
-      {formId && onOpenFormChecker ? (
-        <button
-          type="button"
-          onClick={() => onOpenFormChecker(formId)}
-          className="mt-3 min-h-[48px] w-full max-w-full rounded-2xl bg-[#b8ff2c] px-4 py-3 text-sm font-bold text-[#090c12]"
-        >
-          Check my form on this move →
-        </button>
-      ) : null}
     </div>
   );
 }
