@@ -95,7 +95,7 @@ export function RepQuestApp() {
   }
 
   async function undoLog(logId: string) {
-    const response = await fetch(`/api/logs?id=${encodeURIComponent(logId)}`, {
+    const response = await fetch(`/api/logs/${encodeURIComponent(logId)}`, {
       method: "DELETE",
     });
     if (!response.ok) return;

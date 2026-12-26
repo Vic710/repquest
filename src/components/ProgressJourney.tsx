@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { HabitSettingsCard } from "@/components/HabitSettingsCard";
+import { ProgressAnalytics } from "@/components/ProgressAnalytics";
 import { WeeklyCoachAndFlex } from "@/components/WeeklyCoachAndFlex";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import {
@@ -75,6 +76,8 @@ export function ProgressJourney({
 
   return (
     <section className="space-y-4">
+      <ProgressAnalytics snapshot={snapshot} onDeleteLog={onDeleteLog} />
+
       <div className="rq-card rounded-[28px] p-5">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -189,48 +192,26 @@ export function ProgressJourney({
         </article>
       </div>
 
-      <article className="rq-card rounded-[28px] p-5">
-        <p className="text-xs uppercase tracking-[0.2em] text-[#b8ff2c]">History feed</p>
-        <ul className="mt-3 space-y-2">
-          {snapshot.recentLogs.length === 0 && snapshot.formHistory.length === 0 ? (
-            <li className="text-sm text-[#93a0b5]">No sets or form checks yet.</li>
-          ) : null}
-          {snapshot.recentLogs.map((log) => (
-            <li key={log.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/5 px-3 py-2 text-sm">
-              <span>
-                {log.exerciseName} · {log.holdSeconds ? `${log.holdSeconds}s` : `${log.reps} reps`} · +{log.xpEarned} XP
-              </span>
-              <span className="flex items-center gap-2 text-xs">
-                {log.isNewPr ? (
-                  <span className="rounded-full bg-[#b8ff2c] px-2 py-0.5 font-bold text-[#090c12]">PR</span>
-                ) : null}
-                <span className="rounded-full bg-white/10 px-2 py-0.5">{log.source}</span>
-                <span className="text-[#93a0b5]">{log.loggedAt.slice(0, 16).replace("T", " ")}</span>
-                {onDeleteLog ? (
-                  <button
-                    type="button"
-                    onClick={() => onDeleteLog(log.id)}
-                    className="min-h-[40px] rounded-full border border-white/10 px-2 py-1 text-xs text-[#93a0b5] focus-visible:ring-2 focus-visible:ring-emerald-400"
-                    aria-label={`Delete ${log.exerciseName} set`}
-                  >
-                    Delete
-                  </button>
-                ) : null}
-              </span>
-            </li>
-          ))}
-          {snapshot.formHistory.slice(0, 6).map((check) => (
-            <li key={check.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/5 px-3 py-2 text-sm">
-              <span>
-                Form check · {check.exerciseName} · {check.formScore}
-              </span>
-              <span className="text-xs text-[#93a0b5]">
-                {check.createdAt.slice(0, 16).replace("T", " ")}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </article>
+      {snapshot.formHistory.length > 0 ? (
+        <article className="rq-card rounded-[28px] p-5">
+          <p className="text-xs uppercase tracking-[0.2em] text-[#b8ff2c]">Form checks</p>
+          <ul className="mt-3 space-y-2">
+            {snapshot.formHistory.slice(0, 6).map((check) => (
+              <li
+                key={check.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/5 px-3 py-2 text-sm"
+              >
+                <span>
+                  {check.exerciseName} · score {check.formScore}
+                </span>
+                <span className="text-xs text-[#93a0b5]">
+                  {check.createdAt.slice(0, 16).replace("T", " ")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </article>
+      ) : null}
     </section>
   );
 }

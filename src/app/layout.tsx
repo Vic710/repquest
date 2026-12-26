@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bebas_Neue, Outfit } from "next/font/google";
+import { OfflineIndicator } from "@/components/OfflineIndicator";
 import { PwaRegister } from "@/components/PwaRegister";
 import "./globals.css";
 
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
   title: "RepQuest — Duolingo for Calisthenics",
   description:
     "Daily calisthenics quests, a skill tree, and a Sarvam AI voice coach that hears your set and speaks the next cue.",
-  manifest: "/manifest.json",
+  manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full overflow-x-hidden">
         <PwaRegister />
+        <OfflineIndicator />
         {children}
       </body>
     </html>
