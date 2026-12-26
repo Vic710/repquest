@@ -427,7 +427,7 @@ export function GuidedWorkoutMode({
           <span className="text-xs font-semibold uppercase tracking-wider text-[#94A0B4]">
             Customize plan
           </span>
-          <span className="truncate text-sm text-[#c5d0e0]">{customizeSummary}</span>
+          <span className="hidden truncate text-sm text-[#c5d0e0] sm:inline">{customizeSummary}</span>
         </button>
         {customizeOpen ? (
           <div className="grid gap-3 border-t border-white/10 px-4 pb-4 pt-3 md:grid-cols-3">
