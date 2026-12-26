@@ -292,6 +292,44 @@ function formatPillarCountsReadable(counts: PillarCounts): string {
   );
 }
 
+const WEEKLY_BRIEF_PLACEHOLDERS = new Set([
+  "...",
+  "…",
+  "tbd",
+  "n/a",
+  "na",
+  "none",
+  "todo",
+  "placeholder",
+]);
+
+/** Rejects empty, stub, or schema-echo placeholder weekly brief fields. */
+export function isValidWeeklyBriefField(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  if (trimmed.length < 15) return false;
+  if (/^\.{2,}$/.test(trimmed)) return false;
+  const lower = trimmed.toLowerCase();
+  if (WEEKLY_BRIEF_PLACEHOLDERS.has(lower)) return false;
+  if (lower === trimmed && trimmed.length <= 3) return false;
+  return true;
+}
+
+export function weeklyBriefFromJsonFields(raw: Record<string, unknown> | null): WeeklyBrief | null {
+  if (!raw) return null;
+  const win = String(raw.win ?? "").trim();
+  const balance = String(raw.balance ?? "").trim();
+  const nextFocus = String(raw.nextFocus ?? raw.next_focus ?? "").trim();
+  if (
+    !isValidWeeklyBriefField(win) ||
+    !isValidWeeklyBriefField(balance) ||
+    !isValidWeeklyBriefField(nextFocus)
+  ) {
+    return null;
+  }
+  return { win, balance, nextFocus };
+}
+
 export function buildWeeklyBriefCoachPrompt(
   recap: WeeklyRecap,
   language: LanguageCode,

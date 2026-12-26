@@ -15,7 +15,8 @@ import {
 import type { SkillNode, SkillTrack } from "@/lib/types";
 
 export const SKILL_WEB_WIDTH = 1000;
-export const SKILL_WEB_HEIGHT = 760;
+/** Extra bottom padding so low nodes (e.g. V-Sit) labels are not clipped. */
+export const SKILL_WEB_HEIGHT = 800;
 
 export type SkillWebBranch = SkillTrack | "foundation";
 
