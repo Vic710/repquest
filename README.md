@@ -56,7 +56,9 @@ The Sarvam API key stays on the server (`process.env.SARVAM_API_KEY`). Browser c
 
 Knowledge base tracks: **Pull**, **Push**, **Legs**, **Core**, and **Skills** (handstand, L-sit, muscle-up, front lever, pistol squat), with Recommended Routine / Overcoming Gravity / Hybrid Calisthenics unlocks such as `3×8` clean reps or a `3×30s` hold.
 
-The **Form Checker** tab uses MediaPipe `PoseLandmarker` for webcam and uploads, plus instant demo poses. Measured joint angles go to Sarvam 105B and Bulbul for a spoken correction. The **3D Tutorial** tab animates the selected skill-tree movement with Three.js.
+The **Form Checker** tab uses MediaPipe `PoseLandmarker` for webcam and uploads, plus instant demo poses. A hysteresis rep counter tracks TOP / ECCENTRIC / BOTTOM / CONCENTRIC, scores body-line form, and can auto-log the set. Measured joint angles go to Sarvam 105B and Bulbul for a spoken correction. The **3D Tutorial** tab animates the selected skill-tree movement with Three.js.
+
+The skill tree now follows the 35-skill prerequisite DAG from Sm3th/Calisthenics_Skill_Tree, while keeping RepQuest unlock benchmarks, cues, and XP. Ask Coach RAG searches that tree plus 191 body-only exercises from yuhonas/free-exercise-db.
 
 ## Local setup
 
@@ -117,6 +119,15 @@ Hands-free path: **Tap to Speak** records with `MediaRecorder`, then runs STT �
 | `/api/translate` | `POST` | `https://api.sarvam.ai/translate` |
 
 All Sarvam calls send `api-subscription-key`.
+
+## Open-source attributions
+
+- [Sm3th/Calisthenics_Skill_Tree](https://github.com/Sm3th/Calisthenics_Skill_Tree) — MIT. 35-skill prerequisite DAG.
+- [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) — Unlicense. Body-only exercise text corpus in `src/data/bodyweight-corpus.json` (no images).
+- [montasim/repstate](https://github.com/montasim/repstate) — MIT. Hysteresis rep-counter state machine.
+- [Cao-unix/AI-Trainer](https://github.com/Cao-unix/AI-Trainer) — MIT. Body-line and lockout form heuristics.
+
+Refresh the exercise corpus with `npm run data:corpus`.
 
 ## Stack
 

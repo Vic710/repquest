@@ -1,9 +1,13 @@
+import corpus from "@/data/bodyweight-corpus.json";
 import {
   CALISTHENICS_KB,
   getNode,
   kbAsGroundingText,
 } from "@/data/calisthenics-kb";
-import type { SkillNode } from "@/lib/types";
+import { SKILL_TREE, getSkill } from "@/data/skill-tree";
+import type { BodyweightExercise, SkillNode } from "@/lib/types";
+
+export const BODYWEIGHT_CORPUS = corpus as BodyweightExercise[];
 
 const STOP_WORDS = new Set([
   "the",
@@ -87,7 +91,7 @@ export function retrieveNodes(query: string, limit = 3, pinnedId?: string): Skil
     .sort((a, b) => b.score - a.score);
 
   const picked: SkillNode[] = [];
-  const pinned = pinnedId ? getNode(pinnedId) : undefined;
+  const pinned = pinnedId ? getSkill(pinnedId) ?? getNode(pinnedId) : undefined;
   if (pinned) {
     picked.push(pinned);
   }
@@ -112,12 +116,100 @@ export function retrieveNodes(query: string, limit = 3, pinnedId?: string): Skil
   return picked.slice(0, limit);
 }
 
+function corpusText(exercise: BodyweightExercise): string {
+  return [
+    exercise.name,
+    exercise.level,
+    exercise.category,
+    ...exercise.primaryMuscles,
+    ...exercise.secondaryMuscles,
+    ...exercise.instructions,
+  ].join(" ");
+}
+
+function bm25Score(queryTokens: string[], document: string, avgLen: number): number {
+  const docTokens = tokenize(document);
+  if (docTokens.length === 0 || queryTokens.length === 0) return 0;
+  const tf = new Map<string, number>();
+  for (const token of docTokens) {
+    tf.set(token, (tf.get(token) ?? 0) + 1);
+  }
+  const k1 = 1.2;
+  const b = 0.75;
+  let score = 0;
+  for (const token of queryTokens) {
+    const freq = tf.get(token) ?? 0;
+    if (!freq) continue;
+    const idf = Math.log(1 + 1 / (1 + freq));
+    score +=
+      idf *
+      ((freq * (k1 + 1)) /
+        (freq + k1 * (1 - b + b * (docTokens.length / Math.max(avgLen, 1)))));
+  }
+  return score;
+}
+
+export function retrieveCorpus(query: string, limit = 3): BodyweightExercise[] {
+  const tokens = tokenize(query);
+  const avgLen =
+    BODYWEIGHT_CORPUS.reduce((sum, exercise) => sum + tokenize(corpusText(exercise)).length, 0) /
+    Math.max(BODYWEIGHT_CORPUS.length, 1);
+  return BODYWEIGHT_CORPUS.map((exercise) => ({
+    exercise,
+    score:
+      bm25Score(tokens, corpusText(exercise), avgLen) +
+      (tokens.some((token) => exercise.name.toLowerCase().includes(token)) ? 2 : 0),
+  }))
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((entry) => entry.exercise);
+}
+
+export function searchLibrary(query: string, muscle = "", level = ""): BodyweightExercise[] {
+  const tokens = tokenize(query);
+  return BODYWEIGHT_CORPUS.filter((exercise) => {
+    const haystack = corpusText(exercise).toLowerCase();
+    const matchesQuery = tokens.length === 0 || tokens.every((token) => haystack.includes(token));
+    const matchesMuscle =
+      !muscle ||
+      exercise.primaryMuscles.includes(muscle) ||
+      exercise.secondaryMuscles.includes(muscle);
+    const matchesLevel = !level || exercise.level === level;
+    return matchesQuery && matchesMuscle && matchesLevel;
+  }).slice(0, 40);
+}
+
 export function retrieveGrounding(query: string, pinnedId?: string): {
   nodes: SkillNode[];
   context: string;
+  sourceIds: string[];
 } {
   const nodes = retrieveNodes(query, 3, pinnedId);
-  return { nodes, context: kbAsGroundingText(nodes) };
+  const treeHits = SKILL_TREE.filter((node) =>
+    tokenize(query).some((token) =>
+      `${node.name} ${node.aliases.join(" ")}`.toLowerCase().includes(token),
+    ),
+  ).slice(0, 2);
+  const exercises = retrieveCorpus(query, 3);
+  const merged = [...nodes];
+  for (const node of treeHits) {
+    if (!merged.some((item) => item.id === node.id)) merged.push(node);
+  }
+  const corpusContext = exercises
+    .map(
+      (exercise) =>
+        `EXERCISE ${exercise.id} | ${exercise.name} | ${exercise.level} | ${exercise.primaryMuscles.join(", ")}\n${exercise.instructions.join(" ")}`,
+    )
+    .join("\n\n");
+  return {
+    nodes: merged.slice(0, 4),
+    context: `${kbAsGroundingText(merged.slice(0, 4))}\n\n${corpusContext}`.trim(),
+    sourceIds: [
+      ...merged.slice(0, 4).map((node) => node.id),
+      ...exercises.map((exercise) => exercise.id),
+    ],
+  };
 }
 
 const DOUBT_HINTS = [

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { detectCoachMode, retrieveNodes } from "@/lib/rag";
+import {
+  BODYWEIGHT_CORPUS,
+  detectCoachMode,
+  retrieveCorpus,
+  retrieveGrounding,
+  retrieveNodes,
+  searchLibrary,
+} from "@/lib/rag";
 
 describe("retrieveNodes", () => {
   it("matches a Hinglish pull-up set log to the pull-up node", () => {
@@ -15,6 +22,30 @@ describe("retrieveNodes", () => {
   it("pins a selected skill-tree node for doubt solving", () => {
     const nodes = retrieveNodes("How should my shoulders feel?", 3, "core-lsit");
     expect(nodes[0]?.id).toBe("core-lsit");
+  });
+});
+
+describe("bodyweight RAG", () => {
+  it("loads the 191 body-only exercises", () => {
+    expect(BODYWEIGHT_CORPUS).toHaveLength(191);
+  });
+
+  it("retrieves pull-up corpus hits for a pull-up question", () => {
+    const hits = retrieveCorpus("pullups");
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.some((hit) => /pull/i.test(`${hit.name} ${hit.instructions.join(" ")}`))).toBe(true);
+  });
+
+  it("filters the library by muscle and difficulty", () => {
+    const hits = searchLibrary("", "abdominals", "beginner");
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.every((hit) => hit.level === "beginner")).toBe(true);
+  });
+
+  it("cites both skill-tree and corpus sources in grounding", () => {
+    const grounding = retrieveGrounding("How do I fix a sagging push up?");
+    expect(grounding.sourceIds.length).toBeGreaterThan(0);
+    expect(grounding.context.length).toBeGreaterThan(20);
   });
 });
 

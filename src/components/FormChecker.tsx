@@ -7,6 +7,12 @@ import {
   type FormReport,
   type Landmark,
 } from "@/lib/pose";
+import {
+  HysteresisRepCounter,
+  bodyLineScore,
+  configForExercise,
+  type RepSnapshot,
+} from "@/lib/rep-counter";
 
 const WASM_ROOT = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm";
 const MODEL_URL =
@@ -30,9 +36,10 @@ const CONNECTIONS: [number, number][] = [
 interface FormCheckerProps {
   busy: boolean;
   onAnalyze: (telemetry: string) => void;
+  onLogSet: (reps: number, exercise: string, formScore: number) => void;
 }
 
-export function FormChecker({ busy, onAnalyze }: FormCheckerProps) {
+export function FormChecker({ busy, onAnalyze, onLogSet }: FormCheckerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const landmarkerRef = useRef<{
@@ -44,6 +51,15 @@ export function FormChecker({ busy, onAnalyze }: FormCheckerProps) {
   const [status, setStatus] = useState("Load a demo pose, webcam, or upload.");
   const [report, setReport] = useState<FormReport | null>(null);
   const [exercise, setExercise] = useState("Pull-Up");
+  const counterRef = useRef(new HysteresisRepCounter(configForExercise("Pull-Up")));
+  const [reps, setReps] = useState<RepSnapshot>({
+    phase: "TOP",
+    reps: 0,
+    angle: null,
+    formScore: 100,
+  });
+  const [live, setLive] = useState(false);
+  const tickRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -100,6 +116,18 @@ export function FormChecker({ busy, onAnalyze }: FormCheckerProps) {
     }
     const nextReport = analyzeForm(landmarks, nextExercise);
     setReport(nextReport);
+    const line = bodyLineScore(
+      landmarks[11]?.y ?? 0.3,
+      landmarks[23]?.y ?? 0.5,
+      landmarks[27]?.y ?? 0.8,
+    );
+    const angle = nextExercise.toLowerCase().includes("pull")
+      ? nextReport.angles.elbow
+      : nextReport.angles.knee < 150
+        ? nextReport.angles.knee
+        : nextReport.angles.elbow;
+    tickRef.current += 180;
+    setReps(counterRef.current.step(angle, tickRef.current, Math.round((line + 100) / 2)));
     ctx.fillStyle = "#f4f7fb";
     ctx.font = "14px sans-serif";
     ctx.fillText(`Elbow ${nextReport.angles.elbow}°`, 16, 24);
@@ -114,7 +142,8 @@ export function FormChecker({ busy, onAnalyze }: FormCheckerProps) {
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
-        setStatus("Webcam live. Capture a frame to score the pose.");
+        setLive(true);
+        setStatus("Webcam live. Reps count automatically from pose angles.");
       }
     } catch {
       setStatus("Camera permission is needed for live form checks.");
@@ -136,6 +165,18 @@ export function FormChecker({ busy, onAnalyze }: FormCheckerProps) {
     }
     draw(landmarks, exercise);
   }
+
+  useEffect(() => {
+    if (!live) return;
+    const timer = window.setInterval(() => {
+      const video = videoRef.current;
+      const landmarker = landmarkerRef.current;
+      if (!video || !landmarker) return;
+      const landmarks = landmarker.detect(video).landmarks[0];
+      if (landmarks) draw(landmarks, exercise);
+    }, 180);
+    return () => window.clearInterval(timer);
+  }, [live, exercise]);
 
   async function onUpload(file: File) {
     const url = URL.createObjectURL(file);
@@ -181,7 +222,9 @@ export function FormChecker({ busy, onAnalyze }: FormCheckerProps) {
             type="button"
             onClick={() => {
               setExercise(pose.exercise);
+              counterRef.current = new HysteresisRepCounter(configForExercise(pose.exercise));
               draw(pose.landmarks, pose.exercise);
+              setReps((current) => ({ ...current, reps: Math.max(current.reps, 1) }));
               setStatus(`${pose.label} loaded from the instant demo set.`);
             }}
             className="rounded-full border border-[#b8ff2c]/25 bg-[#b8ff2c]/10 px-3 py-2 text-xs text-[#eaffb0]"
@@ -217,6 +260,20 @@ export function FormChecker({ busy, onAnalyze }: FormCheckerProps) {
               />
             </label>
           </div>
+          <div className="grid grid-cols-3 gap-2 text-center text-xs">
+            <div className="rounded-2xl bg-white/5 px-2 py-3">
+              <p className="text-[#93a0b5]">Reps</p>
+              <p className="text-2xl font-semibold">{reps.reps}</p>
+            </div>
+            <div className="rounded-2xl bg-white/5 px-2 py-3">
+              <p className="text-[#93a0b5]">Form</p>
+              <p className="text-2xl font-semibold">{reps.formScore}</p>
+            </div>
+            <div className="rounded-2xl bg-white/5 px-2 py-3">
+              <p className="text-[#93a0b5]">Phase</p>
+              <p className="text-sm font-semibold">{reps.phase}</p>
+            </div>
+          </div>
           {report ? (
             <div className="rounded-2xl bg-white/5 p-4 text-sm leading-6">
               <p className="font-semibold text-[#b8ff2c]">Measured telemetry</p>
@@ -228,6 +285,14 @@ export function FormChecker({ busy, onAnalyze }: FormCheckerProps) {
                 className="mt-3 rounded-2xl bg-white px-4 py-2 text-sm font-bold text-[#090c12] disabled:opacity-50"
               >
                 Speak form correction
+              </button>
+              <button
+                type="button"
+                disabled={busy || reps.reps < 1}
+                onClick={() => onLogSet(reps.reps, exercise, reps.formScore)}
+                className="mt-2 w-full rounded-2xl bg-[#b8ff2c] px-4 py-2 text-sm font-bold text-[#090c12] disabled:opacity-50"
+              >
+                Auto-Log Set to Quest
               </button>
             </div>
           ) : (

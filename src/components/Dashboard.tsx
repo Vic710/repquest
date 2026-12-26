@@ -9,15 +9,21 @@ import {
   TRACKS,
   getNode,
   mobilityFor,
-  nodesForTrack,
 } from "@/data/calisthenics-kb";
+import {
+  SKILL_TREE_CURRENT,
+  getSkill,
+  skillStatus,
+  skillsForTrack,
+} from "@/data/skill-tree";
+import { searchLibrary } from "@/lib/rag";
+import type { BodyweightExercise } from "@/lib/types";
 import { LANGUAGES } from "@/lib/languages";
 import {
   DEFAULT_PLAYER,
   applySetLog,
   levelFromXp,
   loadPlayer,
-  nodeStatus,
   RANK_LADDER,
   rankTitle,
   resetPlayer,
@@ -93,7 +99,7 @@ export function Dashboard() {
   const [hydrated, setHydrated] = useState(false);
   const [sarvamConfigured, setSarvamConfigured] = useState<boolean | null>(null);
   const [track, setTrack] = useState<SkillTrack>("pull");
-  const [selectedNodeId, setSelectedNodeId] = useState("pull-ups");
+  const [selectedNodeId, setSelectedNodeId] = useState("pullup");
   const [draft, setDraft] = useState("");
   const [doubt, setDoubt] = useState("");
   const [recording, setRecording] = useState(false);
@@ -164,8 +170,16 @@ export function Dashboard() {
   const nextUnlock = questNode.nextNodeId
     ? getNode(questNode.nextNodeId)?.name
     : "Track complete";
-  const selectedNode = getNode(selectedNodeId) ?? questNode;
-  const trackNodes = useMemo(() => nodesForTrack(track), [track]);
+  const selectedNode = getSkill(selectedNodeId) ?? getNode(selectedNodeId) ?? questNode;
+  const trackNodes = useMemo(() => skillsForTrack(track), [track]);
+  const [libraryQuery, setLibraryQuery] = useState("");
+  const [libraryMuscle, setLibraryMuscle] = useState("");
+  const [libraryLevel, setLibraryLevel] = useState("");
+  const [libraryPick, setLibraryPick] = useState<BodyweightExercise | null>(null);
+  const libraryHits = useMemo(
+    () => searchLibrary(libraryQuery, libraryMuscle, libraryLevel),
+    [libraryQuery, libraryMuscle, libraryLevel],
+  );
 
   function updateLanguage(language: LanguageCode) {
     setPlayer((current) => ({ ...current, language }));
@@ -523,6 +537,12 @@ export function Dashboard() {
                 nodeId: selectedNode.id,
               })
             }
+            onLogSet={(reps, exercise, formScore) =>
+              void runCoachLoop(
+                `Completed ${reps} ${exercise} reps with form score ${formScore}`,
+                { skipStt: true, mode: "set", nodeId: selectedNode.id },
+              )
+            }
           />
         ) : null}
 
@@ -740,7 +760,7 @@ export function Dashboard() {
                   type="button"
                   onClick={() => {
                     setTrack(item.id);
-                    setSelectedNodeId(player.currentNodeByTrack[item.id]);
+                    setSelectedNodeId(SKILL_TREE_CURRENT[item.id]);
                   }}
                   className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                     track === item.id
@@ -757,7 +777,7 @@ export function Dashboard() {
           <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
             <ol className="space-y-3">
               {trackNodes.map((node, index) => {
-                const status = nodeStatus(player, track, node.id);
+                const status = skillStatus(node, player.masteredNodeIds);
                 return (
                   <li key={node.id}>
                     <button
@@ -783,6 +803,15 @@ export function Dashboard() {
                       <span className="flex-1">
                         <span className="block font-semibold">{node.name}</span>
                         <span className="block text-xs text-[#93a0b5]">{node.unlockBenchmark}</span>
+                        {(node.prerequisites ?? []).length ? (
+                          <span className="mt-1 flex flex-wrap gap-1">
+                            {(node.prerequisites ?? []).map((id) => (
+                              <span key={id} className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-[#c5d0e0]">
+                                needs {getSkill(id)?.shortName ?? id}
+                              </span>
+                            ))}
+                          </span>
+                        ) : null}
                       </span>
                       <StatusBadge status={status} />
                     </button>
@@ -790,6 +819,88 @@ export function Dashboard() {
                 );
               })}
             </ol>
+
+            <div className="mt-5 rounded-3xl border border-white/8 bg-black/20 p-4">
+              <p className="text-xs uppercase tracking-[0.2em] text-[#b8ff2c]">Exercise Library</p>
+              <div className="mt-3 grid gap-2 md:grid-cols-3">
+                <input
+                  value={libraryQuery}
+                  onChange={(event) => setLibraryQuery(event.target.value)}
+                  placeholder="Search name or muscle"
+                  className="rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm"
+                />
+                <input
+                  value={libraryMuscle}
+                  onChange={(event) => setLibraryMuscle(event.target.value)}
+                  placeholder="Muscle, e.g. abdominals"
+                  className="rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm"
+                />
+                <select
+                  value={libraryLevel}
+                  onChange={(event) => setLibraryLevel(event.target.value)}
+                  className="rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm"
+                >
+                  <option value="">Any level</option>
+                  <option value="beginner">Beginner</option>
+                  <option value="intermediate">Intermediate</option>
+                  <option value="expert">Expert</option>
+                </select>
+              </div>
+              <div className="mt-3 grid max-h-56 gap-2 overflow-auto md:grid-cols-2">
+                {libraryHits.map((exercise) => (
+                  <button
+                    key={exercise.id}
+                    type="button"
+                    onClick={() => setLibraryPick(exercise)}
+                    className="rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-left text-sm"
+                  >
+                    <span className="font-semibold">{exercise.name}</span>
+                    <span className="block text-xs text-[#93a0b5]">
+                      {exercise.level} · {exercise.primaryMuscles.join(", ")}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {libraryPick ? (
+                <div className="mt-3 rounded-2xl bg-white/5 p-3 text-sm leading-6">
+                  <p className="font-semibold">{libraryPick.name}</p>
+                  <p className="text-[#c5d0e0]">{libraryPick.instructions.slice(0, 3).join(" ")}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="rounded-full border border-[#b8ff2c]/40 px-3 py-1 text-xs text-[#b8ff2c]"
+                      onClick={() => {
+                        setSelectedNodeId(selectedNode.id);
+                        void fetch("/api/translate", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            input: libraryPick.instructions.join(" ").slice(0, 900),
+                            target_language_code: player.language === "en-IN" ? "hi-IN" : player.language,
+                          }),
+                        })
+                          .then((response) => response.json())
+                          .then((data: TranslateResponse) => setTranslatedCues([data.translatedText]));
+                      }}
+                    >
+                      Translate instructions
+                    </button>
+                    <button
+                      type="button"
+                      className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#090c12]"
+                      onClick={() =>
+                        void runCoachLoop(
+                          `Give a regression and form fix for ${libraryPick.name}. ${libraryPick.instructions[0] ?? ""}`,
+                          { skipStt: true, mode: "doubt" },
+                        )
+                      }
+                    >
+                      Ask Sarvam 105B
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
 
             <NodeDetail
               node={selectedNode}

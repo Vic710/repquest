@@ -29,7 +29,18 @@ export interface SkillNode {
   commonMistakes: string[];
   regression: string;
   mobilityPrep?: string;
+  prerequisites?: string[];
   nextNodeId: string | null;
+}
+
+export interface BodyweightExercise {
+  id: string;
+  name: string;
+  level: string;
+  category: string;
+  primaryMuscles: string[];
+  secondaryMuscles: string[];
+  instructions: string[];
 }
 
 export interface LanguageOption {
