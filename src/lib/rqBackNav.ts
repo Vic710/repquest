@@ -1,0 +1,284 @@
+"use client";
+
+import type { FormMovementId } from "@/lib/pose";
+
+export type AppView = "dashboard" | "form" | "tutorial" | "tree" | "plan" | "progress";
+
+export interface RqHistoryState {
+  rqSeq: number;
+  rqTab: AppView;
+  rqSkillsMode?: "web" | "list";
+  rqSkillsWebNode?: string;
+  rqSkillNode?: string;
+  rqSkillsListActions?: string | null;
+  rqFormPanel?: "live" | "verify";
+  rqFormMovement?: FormMovementId | null;
+  rqPlanDay?: number;
+  rqPlanCustomize?: boolean;
+  rqOverlayId?: string;
+}
+
+type OverlayEntry = {
+  id: string;
+  onClose: () => void;
+};
+
+type AppHistoryListener = (state: RqHistoryState | null, reason: "pop" | "push" | "replace") => void;
+
+const DEFAULT_SCREEN: RqHistoryState = {
+  rqSeq: 0,
+  rqTab: "dashboard",
+  rqSkillsMode: "web",
+  rqSkillsWebNode: "pullup",
+  rqSkillNode: "pullup",
+  rqSkillsListActions: null,
+};
+
+let seq = 0;
+let listenersInstalled = false;
+let ignoringPopCount = 0;
+let suppressNextPush = false;
+let lastCommitted: RqHistoryState = DEFAULT_SCREEN;
+
+const overlayStack: OverlayEntry[] = [];
+const overlayClosedByPop = new Set<string>();
+const appListeners = new Set<AppHistoryListener>();
+
+function isBrowser(): boolean {
+  return typeof window !== "undefined" && typeof window.history !== "undefined";
+}
+
+function readPayload(raw: unknown): RqHistoryState | null {
+  if (!raw || typeof raw !== "object") return null;
+  const record = raw as Partial<RqHistoryState>;
+  if (typeof record.rqTab !== "string") return null;
+  return {
+    ...DEFAULT_SCREEN,
+    ...record,
+    rqTab: record.rqTab as AppView,
+  };
+}
+
+function readCurrentPayload(): RqHistoryState {
+  if (!isBrowser()) return lastCommitted;
+  return readPayload(window.history.state) ?? lastCommitted;
+}
+
+function snapshotKey(state: RqHistoryState): string {
+  const { rqOverlayId: _overlay, rqSeq: _seq, ...screen } = state;
+  return JSON.stringify(screen);
+}
+
+function notifyApp(state: RqHistoryState | null, reason: "pop" | "push" | "replace") {
+  for (const listener of appListeners) {
+    listener(state, reason);
+  }
+}
+
+function popOverlayFromStack(byPopstate: boolean): boolean {
+  const entry = overlayStack.pop();
+  if (!entry) return false;
+  if (byPopstate) {
+    overlayClosedByPop.add(entry.id);
+  }
+  try {
+    entry.onClose();
+  } catch {
+    // Caller may throw if unmounted — still treat as closed.
+  }
+  return true;
+}
+
+function onPopState(event: PopStateEvent) {
+  if (!isBrowser()) return;
+
+  if (ignoringPopCount > 0) {
+    ignoringPopCount -= 1;
+    const payload = readPayload(event.state) ?? readCurrentPayload();
+    lastCommitted = payload;
+    notifyApp(payload, "pop");
+    return;
+  }
+
+  const hadOverlay = overlayStack.length > 0;
+  if (hadOverlay) {
+    popOverlayFromStack(true);
+  }
+
+  const payload = readPayload(event.state) ?? readCurrentPayload();
+  lastCommitted = payload;
+  notifyApp(payload, "pop");
+}
+
+function onKeyDown(event: KeyboardEvent) {
+  if (event.key !== "Escape" || overlayStack.length === 0) return;
+  const target = event.target as HTMLElement | null;
+  const tag = target?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
+    return;
+  }
+  event.preventDefault();
+  const top = overlayStack[overlayStack.length - 1];
+  if (!top) return;
+  closeOverlayById(top.id);
+}
+
+export function ensureRqBackNavListeners(): void {
+  if (!isBrowser() || listenersInstalled) return;
+  window.addEventListener("popstate", onPopState);
+  window.addEventListener("keydown", onKeyDown);
+  listenersInstalled = true;
+}
+
+export function seedAppHistory(initial?: Partial<RqHistoryState>): void {
+  if (!isBrowser()) return;
+  ensureRqBackNavListeners();
+  const next: RqHistoryState = {
+    ...DEFAULT_SCREEN,
+    ...readCurrentPayload(),
+    ...initial,
+    rqSeq: ++seq,
+  };
+  window.history.replaceState(next, "");
+  lastCommitted = next;
+  suppressNextPush = true;
+  notifyApp(next, "replace");
+}
+
+export function subscribeAppHistory(listener: AppHistoryListener): () => void {
+  ensureRqBackNavListeners();
+  appListeners.add(listener);
+  return () => {
+    appListeners.delete(listener);
+  };
+}
+
+export function commitAppScreen(
+  patch: Partial<RqHistoryState>,
+  options?: { replace?: boolean },
+): RqHistoryState {
+  if (!isBrowser()) {
+    lastCommitted = { ...lastCommitted, ...patch, rqSeq: lastCommitted.rqSeq + 1 };
+    return lastCommitted;
+  }
+  ensureRqBackNavListeners();
+
+  const base = readCurrentPayload();
+  const next: RqHistoryState = {
+    ...base,
+    ...patch,
+    rqSeq: ++seq,
+  };
+  delete next.rqOverlayId;
+
+  if (snapshotKey(next) === snapshotKey(base) && !options?.replace) {
+    return base;
+  }
+
+  if (suppressNextPush) {
+    suppressNextPush = false;
+    window.history.replaceState(next, "");
+    lastCommitted = next;
+    notifyApp(next, "replace");
+    return next;
+  }
+
+  if (options?.replace) {
+    window.history.replaceState(next, "");
+    lastCommitted = next;
+    notifyApp(next, "replace");
+    return next;
+  }
+
+  window.history.pushState(next, "");
+  lastCommitted = next;
+  notifyApp(next, "push");
+  return next;
+}
+
+export function navigateAppTab(nextTab: AppView): void {
+  const current = readCurrentPayload();
+  if (current.rqTab === nextTab) return;
+  commitAppScreen({ rqTab: nextTab });
+}
+
+export function registerOverlayOpen(id: string, onClose: () => void): void {
+  if (!isBrowser()) return;
+  ensureRqBackNavListeners();
+
+  const existing = overlayStack.findIndex((entry) => entry.id === id);
+  if (existing >= 0) {
+    overlayStack.splice(existing, 1);
+  }
+
+  const base = readCurrentPayload();
+  const depth = overlayStack.length;
+  const state: RqHistoryState = {
+    ...base,
+    rqSeq: ++seq,
+    rqOverlayId: id,
+  };
+  window.history.pushState(state, "");
+  lastCommitted = state;
+  overlayStack.push({ id, onClose });
+}
+
+export function registerOverlayClose(id: string): void {
+  if (!isBrowser()) return;
+
+  if (overlayClosedByPop.has(id)) {
+    overlayClosedByPop.delete(id);
+    const idx = overlayStack.findIndex((entry) => entry.id === id);
+    if (idx >= 0) overlayStack.splice(idx, 1);
+    return;
+  }
+
+  const idx = overlayStack.findIndex((entry) => entry.id === id);
+  if (idx < 0) return;
+  overlayStack.splice(idx, 1);
+
+  const state = window.history.state as RqHistoryState | null;
+  if (state?.rqOverlayId === id) {
+    ignoringPopCount += 1;
+    window.history.back();
+  }
+}
+
+export function closeOverlayById(id: string): void {
+  const entry = overlayStack.find((item) => item.id === id);
+  if (!entry) return;
+  try {
+    entry.onClose();
+  } catch {
+    // ignore
+  }
+}
+
+export function getOverlayStackDepthForTests(): number {
+  return overlayStack.length;
+}
+
+export function resetRqBackNavForTests(): void {
+  overlayStack.length = 0;
+  overlayClosedByPop.clear();
+  ignoringPopCount = 0;
+  suppressNextPush = false;
+  seq = 0;
+  lastCommitted = { ...DEFAULT_SCREEN };
+  appListeners.clear();
+  if (isBrowser() && listenersInstalled) {
+    window.removeEventListener("popstate", onPopState);
+    window.removeEventListener("keydown", onKeyDown);
+    listenersInstalled = false;
+  }
+}
+
+export function simulatePopStateForTests(state: unknown): void {
+  const event = new Event("popstate") as PopStateEvent;
+  Object.defineProperty(event, "state", { value: state });
+  onPopState(event);
+}
+
+export function getIgnoringPopCountForTests(): number {
+  return ignoringPopCount;
+}

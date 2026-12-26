@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { OverlayBackButton } from "@/components/OverlayChrome";
+import { useOverlayBackNav } from "@/lib/useOverlayBackNav";
 import {
   COACH_PERSONA_LABELS,
   COACH_PERSONAS,
@@ -48,17 +50,26 @@ export function QuickSetupModal({
   const [equipment, setEquipment] = useState<EquipmentOption>(initial?.equipment ?? "none");
   const [lang, setLang] = useState<LanguageCode>(initial?.language ?? language);
 
+  const dismiss = () => onSkip();
+  useOverlayBackNav(true, dismiss, "quick-setup-modal");
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 px-3 pb-4 sm:items-center sm:px-4">
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 px-3 pb-4 sm:items-center sm:px-4"
+      role="presentation"
+      onClick={dismiss}
+    >
       <div
         className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-[28px] border border-white/10 bg-[#10151f] shadow-2xl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-setup-title"
+        onClick={(event) => event.stopPropagation()}
       >
         <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
+            <OverlayBackButton onClose={dismiss} />
+            <div className="min-w-0 flex-1">
               <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">3-tap setup</p>
               <h2
                 id="quick-setup-title"

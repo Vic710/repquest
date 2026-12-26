@@ -23,6 +23,8 @@ import {
 } from "@/lib/workoutPlans";
 import type { SoreMuscleGroup } from "@/lib/recovery";
 import { triggerHaptic } from "@/lib/haptics";
+import { commitAppScreen } from "@/lib/rqBackNav";
+import { useAppScreenHistoryRestore } from "@/lib/useAppScreenHistory";
 
 const LANGUAGE_OPTIONS = [
   { code: "en-IN", label: "EN" },
@@ -203,6 +205,26 @@ export function GuidedWorkoutMode({
   const [busySet, setBusySet] = useState<string | null>(null);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useAppScreenHistoryRestore((state) => {
+    if (state.rqPlanDay && state.rqPlanDay !== selectedDay) {
+      setSelectedDay(state.rqPlanDay);
+    }
+    if (typeof state.rqPlanCustomize === "boolean") {
+      setCustomizeOpen(state.rqPlanCustomize);
+    }
+  });
+
+  const pickPlanDay = useCallback((dayNumber: number) => {
+    if (dayNumber === selectedDay) return;
+    setSelectedDay(dayNumber);
+    commitAppScreen({ rqTab: "plan", rqPlanDay: dayNumber });
+  }, [selectedDay]);
+
+  const setCustomizeOpenTracked = useCallback((open: boolean) => {
+    setCustomizeOpen(open);
+    commitAppScreen({ rqTab: "plan", rqPlanDay: selectedDay, rqPlanCustomize: open });
+  }, [selectedDay]);
   const cueLock = useRef(false);
 
   const currentSession = sessionId(selectedGoal, selectedLevel, selectedDay);
@@ -399,7 +421,7 @@ export function GuidedWorkoutMode({
               <button
                 key={planDay.dayNumber}
                 type="button"
-                onClick={() => setSelectedDay(planDay.dayNumber)}
+                onClick={() => pickPlanDay(planDay.dayNumber)}
                 className={`h-10 min-w-10 rounded-xl border text-xs font-semibold ${
                   done && active
                     ? "border-[#C8F135] bg-[#C8F135] text-[#0A0C10] ring-2 ring-[#C8F135]/50"
@@ -423,7 +445,7 @@ export function GuidedWorkoutMode({
       <div className="mt-4 overflow-hidden rounded-2xl border border-white/10 bg-black/20">
         <button
           type="button"
-          onClick={() => setCustomizeOpen((open) => !open)}
+          onClick={() => setCustomizeOpenTracked(!customizeOpen)}
           className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 py-3 text-left"
           aria-expanded={customizeOpen}
         >

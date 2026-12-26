@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bebas_Neue, Outfit } from "next/font/google";
 import { OfflineIndicator } from "@/components/OfflineIndicator";
 import { PwaRegister } from "@/components/PwaRegister";
+import { TactileFeedback } from "@/components/TactileFeedback";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -61,6 +62,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full overflow-x-hidden">
         <PwaRegister />
+        <TactileFeedback />
         <OfflineIndicator />
         {children}
       </body>

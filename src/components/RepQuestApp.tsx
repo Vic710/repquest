@@ -38,8 +38,9 @@ import type { LanguageCode } from "@/lib/types";
 import type { FormMovementId } from "@/lib/pose";
 import type { CelebrationKind } from "@/lib/habit";
 import { isAthleteLevel, isResolutionGoal } from "@/lib/workoutPlans";
-
-type AppView = "dashboard" | "form" | "tutorial" | "tree" | "plan" | "progress";
+import { commitAppScreen, type AppView } from "@/lib/rqBackNav";
+import { useAppScreenHistoryRestore, useSeedAppHistory } from "@/lib/useAppScreenHistory";
+import { useOverlayBackNav } from "@/lib/useOverlayBackNav";
 
 const NAV: { id: AppView; label: string }[] = [
   { id: "dashboard", label: "Dashboard" },
@@ -51,6 +52,7 @@ const NAV: { id: AppView; label: string }[] = [
 ];
 
 export function RepQuestApp() {
+  useSeedAppHistory({ rqTab: "dashboard" });
   const [view, setView] = useState<AppView>("dashboard");
   const [journey, setJourney] = useState<AthleteSnapshot | null>(null);
   const [undo, setUndo] = useState<UndoToastState | null>(null);
@@ -66,6 +68,15 @@ export function RepQuestApp() {
   const [formMovementPick, setFormMovementPick] = useState<FormMovementId | null>(null);
   const [bossFight, setBossFight] = useState<BossFightLaunch | null>(null);
   const devResetRef = useRef<(() => void) | null>(null);
+  const restoringRef = useRef(false);
+
+  useAppScreenHistoryRestore((state, reason) => {
+    restoringRef.current = reason === "pop";
+    setView(state.rqTab);
+    restoringRef.current = false;
+  });
+
+  useOverlayBackNav(showShortcuts, () => setShowShortcuts(false), "keyboard-shortcuts");
 
   useEffect(() => {
     try {
@@ -196,12 +207,6 @@ export function RepQuestApp() {
       } else if (event.key === "m" || event.key === "M") {
         setView("dashboard");
         window.dispatchEvent(new Event("repquest:toggle-mic"));
-      } else if (event.key === "Escape") {
-        setShowShortcuts(false);
-        setSarvamLabOpen(false);
-        setActiveSession(null);
-        setBossFight(null);
-        window.dispatchEvent(new Event("repquest:escape"));
       } else if (event.key === "?") {
         setShowShortcuts((value) => !value);
       }
@@ -219,7 +224,9 @@ export function RepQuestApp() {
   }, []);
 
   function openView(next: AppView) {
+    if (next === view) return;
     setView(next);
+    commitAppScreen({ rqTab: next });
     if (next === "tutorial") {
       void fetch("/api/events", {
         method: "POST",

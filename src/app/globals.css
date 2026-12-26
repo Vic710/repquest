@@ -39,11 +39,72 @@ body {
 button,
 [role="button"],
 a,
-summary {
+summary,
+input,
+select {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+[role="button"] {
+  transition:
+    transform 55ms ease-out,
+    filter 55ms ease-out,
+    box-shadow 55ms ease-out,
+    background-color 55ms ease-out;
+}
+
+button:active:not(:disabled),
+[role="button"]:active:not([aria-disabled="true"]) {
+  transform: scale(0.955);
+  filter: brightness(0.94);
+}
+
+button:focus-visible,
+[role="button"]:focus-visible,
+a:focus-visible {
+  outline: 2px solid #c8f135;
+  outline-offset: 2px;
+}
+
+
+button,
+[role="button"],
+.rq-pressable {
+  position: relative;
+  overflow: hidden;
+}
+
+.rq-ripple {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(200, 241, 53, 0.45) 0%, rgba(200, 241, 53, 0) 68%);
+  transform: scale(0);
+  animation: rq-ripple 420ms ease-out forwards;
+}
+
+.rq-btn-primary .rq-ripple {
+  background: radial-gradient(circle, rgba(10, 12, 16, 0.28) 0%, rgba(10, 12, 16, 0) 70%);
+}
+
+@keyframes rq-ripple {
+  from {
+    transform: scale(0);
+    opacity: 0.85;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.rq-just-pressed {
+  box-shadow: 0 0 0 2px rgba(200, 241, 53, 0.35);
 }
 
 input[type="range"] {
@@ -145,12 +206,22 @@ body {
 }
 
 .rq-btn-primary {
-  background: var(--accent);
+  background: linear-gradient(180deg, #d4f85a 0%, #c8f135 55%, #b8db2f 100%);
   color: var(--bg);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.35) inset,
+    0 8px 24px rgba(200, 241, 53, 0.22);
 }
 
 .rq-btn-primary:disabled {
   opacity: 0.5;
+}
+
+.rq-btn-primary:active:not(:disabled) {
+  background: #aed420;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.35) inset,
+    0 2px 10px rgba(200, 241, 53, 0.18);
 }
 
 .rq-btn-secondary {
@@ -161,6 +232,11 @@ body {
 
 .rq-btn-secondary:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.11);
+}
+
+.rq-btn-secondary:active:not(:disabled) {
+  background: rgba(200, 241, 53, 0.14);
+  border-color: rgba(200, 241, 53, 0.35);
 }
 
 .tabular-nums {

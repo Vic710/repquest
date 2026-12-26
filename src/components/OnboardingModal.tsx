@@ -5,6 +5,8 @@ import { LANGUAGES } from "@/lib/languages";
 import { onboardingFormFromProfile } from "@/lib/onboarding-form";
 import type { AthleteGoal, AthleteLevel } from "@/lib/retention";
 import type { LanguageCode } from "@/lib/types";
+import { OverlayBackButton } from "@/components/OverlayChrome";
+import { useOverlayBackNav } from "@/lib/useOverlayBackNav";
 
 const GOALS: { id: AthleteGoal; label: string }[] = [
   { id: "first_pullup", label: "First strict pull-up" },
@@ -42,12 +44,25 @@ export function OnboardingModal({ language, profile, onClose, onSave }: Onboardi
   const [level, setLevel] = useState<AthleteLevel>(initial.level);
   const [preferredLanguage, setPreferredLanguage] = useState<LanguageCode>(initial.preferredLanguage);
   const [dailyTargetSets, setDailyTargetSets] = useState(initial.dailyTargetSets);
+  useOverlayBackNav(true, onClose, "onboarding-modal");
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 px-4">
-      <div className="w-full max-w-lg rounded-[28px] border border-white/10 bg-[#10151f] p-5 shadow-2xl">
-        <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">30-second setup</p>
-        <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl">Your 2027 calisthenics plan</h2>
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 px-4"
+      role="presentation"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg rounded-[28px] border border-white/10 bg-[#10151f] p-5 shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="mb-3 flex items-center gap-2">
+          <OverlayBackButton onClose={onClose} />
+          <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">30-second setup</p>
+        </div>
+        <h2 className="font-[family-name:var(--font-bebas)] text-4xl">Your 2027 calisthenics plan</h2>
         <p className="mt-2 text-sm text-[#94A0B4]">
           Pick a goal, level, language, and daily set target. You can change this anytime.
         </p>
