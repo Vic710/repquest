@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   const unauthorized = await requireSignedInCaller(request);
   if (unauthorized) return unauthorized;
 
-  const limited = enforceRateLimit("workout-builder");
+  const limited = enforceRateLimit(request, "workout-builder");
   if (limited) return limited;
 
   try {

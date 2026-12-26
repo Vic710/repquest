@@ -1,11 +1,17 @@
+import { LIMITS, validateScanUpload } from "@/lib/inputValidation";
 import { isLanguageCode } from "@/lib/languages";
 import { guardSarvamRoute } from "@/lib/sarvamGuard";
+import { safeUnexpectedErrorResponse } from "@/lib/security";
+import { SarvamConfigError, jsonError } from "@/lib/sarvam";
 import { sampleScanWorkout, scanWorkoutDocument } from "@/lib/sarvamLab";
 
-const MAX_SCAN_BYTES = 8_000_000;
-
 export async function POST(request: Request) {
-  const blocked = await guardSarvamRoute(request, "sarvam-scan-workout", MAX_SCAN_BYTES);
+  const blocked = await guardSarvamRoute(
+    request,
+    "sarvam-scan-workout",
+    LIMITS.scanBytes,
+    "heavy",
+  );
   if (blocked) return blocked;
 
   const contentType = request.headers.get("content-type") ?? "";
@@ -29,13 +35,14 @@ export async function POST(request: Request) {
     if (!(file instanceof Blob) || file.size === 0) {
       return Response.json({ error: "A PDF or image file is required." }, { status: 400 });
     }
-    if (file.size > MAX_SCAN_BYTES) {
-      return Response.json({ error: "Keep workout scans under 8MB." }, { status: 413 });
-    }
     const filename = file instanceof File && file.name ? file.name : "workout.jpg";
+    const invalidScan = validateScanUpload(file, filename, LIMITS.scanBytes);
+    if (invalidScan) return invalidScan;
     return Response.json(await scanWorkoutDocument({ file, filename, language }));
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Workout scan failed";
-    return Response.json({ error: message }, { status: 502 });
+    if (error instanceof SarvamConfigError) {
+      return jsonError(error);
+    }
+    return safeUnexpectedErrorResponse();
   }
 }

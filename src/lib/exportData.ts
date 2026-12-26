@@ -44,8 +44,13 @@ export function buildWorkoutExport(
   };
 }
 
+const CSV_FORMULA_PREFIX = /^[=+\-@\t\r]/;
+
 export function csvEscape(value: unknown): string {
-  const text = value == null ? "" : String(value);
+  let text = value == null ? "" : String(value);
+  if (CSV_FORMULA_PREFIX.test(text)) {
+    text = `'${text}`;
+  }
   if (/[",\n\r]/.test(text)) {
     return `"${text.replace(/"/g, '""')}"`;
   }

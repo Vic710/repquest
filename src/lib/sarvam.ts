@@ -251,7 +251,7 @@ export async function translateText(options: {
 export function jsonError(error: unknown): Response {
   if (error instanceof SarvamConfigError) {
     return Response.json(
-      { error: "Sarvam is not configured. Set SARVAM_API_KEY on the server." },
+      { error: "Sarvam is not configured on the server." },
       { status: 503 },
     );
   }

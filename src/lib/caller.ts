@@ -44,3 +44,29 @@ function localAthleteId(request: Request): string {
   }
   return "local-athlete";
 }
+
+/** Sliding-window rate limit key: verified header user, else first proxy IP. */
+export function callerKeyFromRequest(request: Request): string {
+  const headerId = request.headers.get("x-repquest-user")?.trim() ?? "";
+  if (/^[a-zA-Z0-9._:-]{1,64}$/.test(headerId)) {
+    return `user:${headerId}`;
+  }
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const ip = forwarded || request.headers.get("x-real-ip")?.trim() || "local";
+  return `ip:${ip.slice(0, 128)}`;
+}
+
+export async function requireVerifiedCaller(
+  request: Request,
+): Promise<Response | null> {
+  return requireSignedInCaller(request);
+}
+
+/** Enforce verified caller before SQLite writes or Sarvam calls. */
+export async function requireMutatingCaller(
+  request: Request,
+): Promise<string | Response> {
+  const blocked = await requireSignedInCaller(request);
+  if (blocked) return blocked;
+  return requireAthleteId(request);
+}

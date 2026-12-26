@@ -116,6 +116,33 @@ describe("workout data export", () => {
     expect(csvEscape(null)).toBe("");
   });
 
+  it("neutralizes CSV formula injection in exported logs", () => {
+    const data = snapshot({
+      recentLogs: [
+        {
+          id: "1",
+          userId: "local-athlete",
+          exerciseId: "push-standard",
+          exerciseName: "Push-Ups",
+          reps: 10,
+          sets: 1,
+          holdSeconds: null,
+          rpe: null,
+          xpEarned: 25,
+          source: "manual",
+          transcript: "=CMD|'/c calc'",
+          coachCue: "+extra",
+          languageCode: "en-IN",
+          isNewPr: false,
+          loggedAt: "2026-12-26T00:00:00.000Z",
+        },
+      ],
+    });
+    const csv = workoutLogsToCsv(data);
+    expect(csv).toContain("'=CMD");
+    expect(csv).toContain("'+extra");
+  });
+
   it("serializes the full profile snapshot as JSON", () => {
     const payload = buildWorkoutExport(snapshot(), "2026-12-26T12:00:00.000Z");
     expect(payload.profile.displayName).toBe("Asha");

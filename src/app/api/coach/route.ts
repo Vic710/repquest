@@ -66,9 +66,6 @@ export async function POST(request: Request) {
   const unauthorized = await requireSignedInCaller(request);
   if (unauthorized) return unauthorized;
 
-  const limited = enforceRateLimit("coach");
-  if (limited) return limited;
-
   try {
     const raw = await readLimitedBytes(request, 8_192);
     if (raw instanceof Response) return raw;
@@ -85,8 +82,10 @@ export async function POST(request: Request) {
     }
 
     const athleteId = await requireAthleteId(request);
-    const storedProfile =
-      athleteId instanceof Response ? null : ensureUserProfile(athleteId);
+    if (athleteId instanceof Response) return athleteId;
+    const limited = enforceRateLimit(request, "coach", "standard", athleteId);
+    if (limited) return limited;
+    const storedProfile = ensureUserProfile(athleteId);
     const bodyPersona = (body as { coachPersona?: unknown }).coachPersona;
     const persona = isCoachPersona(bodyPersona)
       ? bodyPersona
