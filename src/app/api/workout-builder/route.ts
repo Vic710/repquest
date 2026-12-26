@@ -7,6 +7,7 @@ import type { LanguageCode } from "@/lib/types";
 import {
   fallbackWorkout,
   normalizeWorkoutPlan,
+  workoutBuilderLevelRules,
   WORKOUT_DURATIONS,
   WORKOUT_EQUIPMENT,
   WORKOUT_FOCUS,
@@ -49,6 +50,8 @@ export async function POST(request: Request) {
       : "en-IN";
     const fallback = fallbackWorkout({ equipment, durationMin, focus, level });
 
+    const guard = { level, focus, equipment };
+
     if (!isSarvamConfigured()) {
       return Response.json(fallback);
     }
@@ -63,6 +66,7 @@ export async function POST(request: Request) {
           content: [
             "You are RepQuest, building a short bodyweight workout.",
             "Use only the grounded fallback exercises unless a safer regression is required.",
+            workoutBuilderLevelRules(level),
             "Return ONLY JSON with keys: title, warmupNote, exercises, coachIntro.",
             "exercises is an array of { name, sets, repsOrSeconds, restSec, cue }.",
             languageInstruction(language),
@@ -78,7 +82,7 @@ export async function POST(request: Request) {
     });
 
     return Response.json(
-      normalizeWorkoutPlan(extractJsonObject(content), fallback, "sarvam-105b-conversations"),
+      normalizeWorkoutPlan(extractJsonObject(content), fallback, "sarvam-105b-conversations", guard),
     );
   } catch (error) {
     return jsonError(error);

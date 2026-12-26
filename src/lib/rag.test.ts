@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   BODYWEIGHT_CORPUS,
   detectCoachMode,
+  formatRagSourceLabels,
+  resolveRagSourceLabel,
   retrieveCorpus,
   retrieveGrounding,
   retrieveNodes,
@@ -67,5 +69,21 @@ describe("detectCoachMode", () => {
 
   it("treats a form question as a doubt", () => {
     expect(detectCoachMode("Why do my pull-ups turn into kips?")).toBe("doubt");
+  });
+});
+
+describe("formatRagSourceLabels", () => {
+  it("maps skill and corpus ids to readable titles", () => {
+    expect(resolveRagSourceLabel("pull-ups")).toBe("Clean Pull-Ups");
+    expect(resolveRagSourceLabel("Flat_Bench_Leg_Pull-In")).toBeTruthy();
+  });
+
+  it("deduplicates and caps source labels", () => {
+    const labels = formatRagSourceLabels(
+      ["pull-ups", "pull-ups", "Flat_Bench_Leg_Pull-In", "Leg_Pull-In", "Side_Wrist_Pull"],
+      3,
+    );
+    expect(labels).toHaveLength(3);
+    expect(labels[0]).toBe("Clean Pull-Ups");
   });
 });

@@ -207,7 +207,7 @@ export function RepQuestApp() {
   }
 
   return (
-    <div className="rq-grid min-h-screen overflow-x-hidden pb-24 md:pb-8">
+    <div className="rq-grid min-h-screen overflow-x-hidden max-md:pb-[calc(108px+env(safe-area-inset-bottom,0px))] md:pb-8">
       <nav className="mx-auto hidden max-w-7xl flex-wrap gap-2 px-4 pt-2 md:flex">
         {NAV.map((item) => (
           <button

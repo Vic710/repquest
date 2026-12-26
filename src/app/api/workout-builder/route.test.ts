@@ -99,6 +99,66 @@ describe("POST /api/workout-builder", () => {
     expect(data.title).toContain("pull");
   });
 
+  it("strips one-arm pull-up from beginner Sarvam JSON via guardrails", async () => {
+    process.env.SARVAM_API_KEY = "test-key";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  title: "20-min pull session",
+                  warmupNote: "Easy hangs first.",
+                  coachIntro: "Keep it honest.",
+                  exercises: [
+                    {
+                      name: "One-Arm Pull-Up",
+                      sets: 3,
+                      repsOrSeconds: "10",
+                      restSec: 60,
+                      cue: "Too advanced.",
+                    },
+                    {
+                      name: "Muscle-Up",
+                      sets: 3,
+                      repsOrSeconds: "5",
+                      restSec: 90,
+                      cue: "Also too advanced.",
+                    },
+                  ],
+                }),
+              },
+            },
+          ],
+        }),
+      ),
+    );
+
+    const response = await POST(
+      new Request("http://localhost/api/workout-builder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          equipment: "pullup-bar",
+          durationMin: 20,
+          focus: "pull",
+          level: "beginner",
+          language: "en-IN",
+        }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    const data = (await response.json()) as {
+      exercises: { name: string }[];
+    };
+    for (const exercise of data.exercises) {
+      expect(exercise.name).not.toMatch(/one-arm pull/i);
+      expect(exercise.name).not.toMatch(/muscle[- ]up/i);
+    }
+  });
+
   it("returns 401 in production when the caller is not verified", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("CURSOR_APP_ID", "app_test");

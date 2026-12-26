@@ -30,6 +30,7 @@ import {
 import { searchLibrary } from "@/lib/rag";
 import type { BodyweightExercise } from "@/lib/types";
 import { LANGUAGES, isLanguageCode } from "@/lib/languages";
+import { formatRagSourceLabels } from "@/lib/rag";
 import {
   DEFAULT_PLAYER,
   applySetLog,
@@ -1014,20 +1015,13 @@ export function Dashboard({
           <p className="text-xs text-[#93a0b5]">
             PR log · {player.loggedSets[0] ? `${player.loggedSets[0].exercise} ${player.loggedSets[0].reps || player.loggedSets[0].holdSeconds}` : "No sets yet"}
           </p>
-          <div className="flex flex-wrap items-center gap-2">
-            {onOpenSarvamLab ? (
-              <button type="button" onClick={onOpenSarvamLab} className={SARVAM_LAB_BUTTON_CLASS}>
-                Sarvam Lab (8)
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => setShowOnboarding(true)}
-              className="min-h-[44px] rounded-full border border-[#b8ff2c]/40 px-3 py-1 text-xs font-semibold text-[#b8ff2c]"
-            >
-              Goal & Plan
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowOnboarding(true)}
+            className="min-h-[44px] rounded-full border border-[#b8ff2c]/40 px-3 py-1 text-xs font-semibold text-[#b8ff2c]"
+          >
+            Goal & Plan
+          </button>
         </section>
         {view === "dashboard" ? (
           <NextActionStrip
@@ -1391,7 +1385,7 @@ export function Dashboard({
                 <p>{coachReplyText ?? (doubtResult?.answer ?? coach.coachCue)}</p>
                 {coach.ragNodeIds?.length ? (
                   <p className="mt-1 text-xs text-emerald-200">
-                    Sources · {coach.ragNodeIds.join(", ")}
+                    Sources · {formatRagSourceLabels(coach.ragNodeIds).join(", ")}
                   </p>
                 ) : null}
               </div>
@@ -1825,7 +1819,9 @@ function NodeDetail({
           </ul>
         ) : null}
         {ragNodeIds.length ? (
-          <p className="text-xs text-[#93a0b5]">Retrieved nodes · {ragNodeIds.join(", ")}</p>
+          <p className="text-xs text-[#93a0b5]">
+            Retrieved nodes · {formatRagSourceLabels(ragNodeIds).join(", ")}
+          </p>
         ) : null}
       </form>
     </aside>
