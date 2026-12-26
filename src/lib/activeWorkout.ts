@@ -276,6 +276,23 @@ export function advanceAfterRest(
   };
 }
 
+export function buildSetCompleteCue(xpEarned: number, languageCode: LanguageCode): string {
+  switch (languageCode) {
+    case "hi-IN":
+      return `Badiya set! Plus ${xpEarned} XP — saans lo, agla set strong.`;
+    case "mr-IN":
+      return `चांगला सेट! प्लस ${xpEarned} XP — श्वास घ्या, पुढचा सेट मजबूत.`;
+    case "ta-IN":
+      return `நல்ல செட்! பிளஸ் ${xpEarned} XP — மூச்சு எடுத்து, அடுத்த செட் வலுவாக.`;
+    case "te-IN":
+      return `బాగుంది! ప్లస్ ${xpEarned} XP — ఊపిరి తీసుకుని, తదుపరి సెట్ బలంగా.`;
+    case "bn-IN":
+      return `দারুণ সেট! প্লাস ${xpEarned} XP — শ্বাস নাও, পরের সেটটা শক্তিশালী.`;
+    default:
+      return `Strong set. Plus ${xpEarned} XP — breathe, recover, next one counts.`;
+  }
+}
+
 export function buildHypeCue(
   exercise: ActiveWorkoutExercise,
   reps: number,

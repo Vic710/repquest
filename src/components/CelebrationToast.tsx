@@ -40,7 +40,7 @@ export function CelebrationToast({
   if (kinds.length === 0) return null;
 
   return (
-    <div className="pointer-events-none fixed left-1/2 top-16 z-50 flex w-[min(100%,22rem)] -translate-x-1/2 justify-center px-4 sm:top-20">
+    <div className="pointer-events-none fixed bottom-24 left-1/2 z-50 flex w-[min(100%,22rem)] -translate-x-1/2 justify-center px-4 sm:bottom-auto sm:top-28">
       <div className="relative w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#12151C]/95 px-3 py-2 text-center text-xs font-semibold text-[#F4F6F8] shadow-2xl sm:text-sm sm:py-2.5">
         {kinds.map((kind) => (
           <p key={kind} className="inline-flex items-center justify-center gap-1">

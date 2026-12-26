@@ -24,6 +24,7 @@ export function TodaysSessionCard({
   onStartRecovery,
   onRecoveryQuickComplete,
   onAnnounce,
+  onOpenExcuseDestroyer,
 }: {
   setsToday: number;
   dailyTargetSets: number;
@@ -38,20 +39,24 @@ export function TodaysSessionCard({
   onStartRecovery?: (session: ActiveWorkoutSession) => void;
   onRecoveryQuickComplete?: (group: SoreMuscleGroup) => Promise<void>;
   onAnnounce?: (message: string) => void;
+  onOpenExcuseDestroyer?: () => void;
 }) {
   const today = todayDateKey();
   const challenge = dailyChallengeForDate(today);
   const challengeDone = isDailyChallengeComplete(challengeCompletedDate, today);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
 
+  const setsLine =
+    dailyTargetSets > 0 && setsToday >= dailyTargetSets
+      ? `${setsToday} ${pluralUnit(setsToday, "set")} · goal met`
+      : `${setsToday}/${dailyTargetSets} ${pluralUnit(setsToday, "set")} logged`;
+
   return (
     <section className="rq-card rounded-2xl p-4">
       <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
         Today&apos;s session
       </p>
-      <p className="mt-1 tabular-nums text-sm text-[#94A0B4]">
-        {setsToday}/{dailyTargetSets} {pluralUnit(setsToday, "set")} logged
-      </p>
+      <p className="mt-1 tabular-nums text-sm text-[#94A0B4]">{setsLine}</p>
       <button
         type="button"
         onClick={onQuickLog}
@@ -87,6 +92,15 @@ export function TodaysSessionCard({
           >
             <HeartPulseIcon size={16} />
             5-min recovery
+          </button>
+        ) : null}
+        {onOpenExcuseDestroyer ? (
+          <button
+            type="button"
+            onClick={onOpenExcuseDestroyer}
+            className="rq-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-xs font-medium"
+          >
+            Not today?
           </button>
         ) : null}
       </div>

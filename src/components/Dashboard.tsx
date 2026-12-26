@@ -15,8 +15,14 @@ import {
   TrophyIcon,
 } from "@/components/Icons";
 import { SkillRoadmapPanel } from "@/components/SkillRoadmapView";
+import { ExcuseDestroyerSheet } from "@/components/ExcuseDestroyerSheet";
 import { TodaysSessionCard } from "@/components/TodaysSessionCard";
 import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
+import {
+  IDLE_COACH_PIPELINE,
+  publishCoachPipeline,
+  type CoachPipelineState,
+} from "@/lib/coachPipelineBus";
 import type { SoreMuscleGroup } from "@/lib/recovery";
 import { QuickSetupModal } from "@/components/QuickSetupModal";
 import { ProgressJourney } from "@/components/ProgressJourney";
@@ -83,18 +89,6 @@ const Exercise3DViewerLazy = dynamic(
 
 type AppView = "dashboard" | "form" | "tutorial" | "tree" | "progress";
 
-type StageState = "idle" | "active" | "done" | "error" | "skipped";
-
-interface PipelineState {
-  stt: StageState;
-  coach: StageState;
-  tts: StageState;
-  sttMs?: number;
-  coachMs?: number;
-  ttsMs?: number;
-  ttsModel?: string;
-}
-
 const MANUAL_EXERCISES = [
   { id: "pull-ups", name: "Pull-Ups", hold: false },
   { id: "push-standard", name: "Push-Ups", hold: false },
@@ -109,12 +103,6 @@ const QUICK_SETS = [
   "Completed 3x10 diamond push-ups clean",
   "L-sit hold 20 seconds, hip flexors cramping",
 ];
-
-const IDLE_PIPELINE: PipelineState = {
-  stt: "idle",
-  coach: "idle",
-  tts: "idle",
-};
 
 function pickMimeType(): string {
   const candidates = [
@@ -160,6 +148,7 @@ export function Dashboard({
   onFormMovementPick,
   onStartWorkout,
   onLaunchBossFight,
+  devResetRef,
 }: {
   view?: AppView;
   hideNav?: boolean;
@@ -177,6 +166,7 @@ export function Dashboard({
   onFormMovementPick?: (movement: FormMovementId) => void;
   onStartWorkout?: (session: ActiveWorkoutSession) => void;
   onLaunchBossFight?: (launch: import("@/components/BossFight").BossFightLaunch) => void;
+  devResetRef?: React.MutableRefObject<(() => void) | null>;
 } = {}) {
   const [player, setPlayer] = useState<PlayerState>(DEFAULT_PLAYER);
   const [hydrated, setHydrated] = useState(false);
@@ -194,7 +184,18 @@ export function Dashboard({
   const [coachScriptRoman, setCoachScriptRoman] = useState(true);
   const [lidBusy, setLidBusy] = useState(false);
   const [scriptBusy, setScriptBusy] = useState(false);
-  const [pipeline, setPipeline] = useState<PipelineState>(IDLE_PIPELINE);
+  const [pipeline, setPipelineState] = useState<CoachPipelineState>(IDLE_COACH_PIPELINE);
+  const setPipeline = useCallback(
+    (update: CoachPipelineState | ((prev: CoachPipelineState) => CoachPipelineState)) => {
+      setPipelineState((prev) => {
+        const next = typeof update === "function" ? update(prev) : update;
+        publishCoachPipeline(next);
+        return next;
+      });
+    },
+    [],
+  );
+  const [roadmapSubView, setRoadmapSubView] = useState<"web" | "list">("web");
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [formCritique, setFormCritique] = useState<string | null>(null);
@@ -227,6 +228,7 @@ export function Dashboard({
   const [showQuickSetup, setShowQuickSetup] = useState(false);
   const [quickSetupSaving, setQuickSetupSaving] = useState(false);
   const [profileToast, setProfileToast] = useState<string | null>(null);
+  const [excuseDestroyerOpen, setExcuseDestroyerOpen] = useState(false);
   const [tutorialMovePick, setTutorialMovePick] = useState<TutorialMove | null>(null);
   const [localFormMovementPick, setLocalFormMovementPick] = useState<FormMovementId | null>(null);
   const [formPanelModePick, setFormPanelModePick] = useState<"live" | "verify" | null>(null);
@@ -325,6 +327,29 @@ export function Dashboard({
       cancelled = true;
     };
   }, [snapshot]);
+
+  useEffect(() => {
+    if (!devResetRef) return;
+    const resetDemo = () => {
+      resetPlayer();
+      void fetch("/api/state")
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data: AthleteSnapshot | null) => {
+          if (data?.player) {
+            setJourney(data);
+            setPlayer(data.player);
+          }
+        });
+      setCoach(null);
+      setTranscript("");
+      setPipeline(IDLE_COACH_PIPELINE);
+      setError(null);
+    };
+    devResetRef.current = resetDemo;
+    return () => {
+      devResetRef.current = null;
+    };
+  }, [devResetRef, setJourney, setPipeline]);
 
   useEffect(() => {
     if (hydrated) {
@@ -1116,6 +1141,11 @@ export function Dashboard({
             </div>
           </div>
         ) : null}
+        {view === "dashboard" ? (
+          <p className="mx-auto max-w-7xl border-t border-white/[0.06] px-4 py-2 text-center text-sm text-[#c5d0e0] md:text-left">
+            Voice-first calisthenics coach in Hinglish & 6 Indic languages.
+          </p>
+        ) : null}
       </header>
 
       <nav className={`mx-auto flex max-w-7xl flex-wrap gap-2 px-4 pt-2 ${hideNav ? "hidden" : ""}`}>
@@ -1254,8 +1284,20 @@ export function Dashboard({
               await saveUserProfile({ action: "completeRecovery", soreGroup: group });
             }}
             onAnnounce={onAnnounce}
+            onOpenExcuseDestroyer={() => setExcuseDestroyerOpen(true)}
           />
         ) : null}
+
+        <ExcuseDestroyerSheet
+          open={excuseDestroyerOpen}
+          onClose={() => setExcuseDestroyerOpen(false)}
+          languageCode={player.language}
+          coachPersona={journey?.userProfile?.coachPersona ?? "encouraging"}
+          onStartMicroQuest={(session) => {
+            setExcuseDestroyerOpen(false);
+            onStartWorkout?.(session);
+          }}
+        />
 
         {sarvamConfigured === false ? (
           <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
@@ -1527,8 +1569,6 @@ export function Dashboard({
                 </button>
               </div>
             </form>
-
-            <PipelineStrip pipeline={pipeline} />
           </article>
 
           <article className="rq-card rounded-[28px] p-4 md:p-3 lg:col-span-7">
@@ -1637,9 +1677,6 @@ export function Dashboard({
         </section>
 
 
-        <div className={view === "tree" ? "" : "hidden"} id="skill-doubt-solver">
-          <DoubtSolverPanel language={player.language} initialQuestion={doubtCoachSeed} />
-        </div>
         <section className={`rq-card rounded-[28px] p-6 ${view === "tree" ? "" : "hidden"}`}>
           <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div>
@@ -1648,25 +1685,27 @@ export function Dashboard({
               </p>
               <h2 className="mt-1 text-lg font-semibold text-[#F4F6F8]">Progression path</h2>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {TRACKS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setTrack(item.id);
-                    setSelectedNodeId(SKILL_TREE_CURRENT[item.id]);
-                  }}
-                  className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                    track === item.id
-                      ? "bg-[#C8F135] text-[#0A0C10]"
-                      : "border border-white/10 bg-white/5 text-[#c5d0e0]"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+            {roadmapSubView === "list" ? (
+              <div className="flex flex-wrap gap-2">
+                {TRACKS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setTrack(item.id);
+                      setSelectedNodeId(SKILL_TREE_CURRENT[item.id]);
+                    }}
+                    className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                      track === item.id
+                        ? "bg-[#C8F135] text-[#0A0C10]"
+                        : "border border-white/10 bg-white/5 text-[#c5d0e0]"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
 
           <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
@@ -1681,6 +1720,7 @@ export function Dashboard({
               onAskCoach={handleRoadmapAskCoach}
               onQuickLogSet={persistManualSet}
               onBossSet={handleRoadmapBossSet}
+              onViewModeChange={setRoadmapSubView}
             />
 
             <div className="mt-5 rounded-3xl border border-white/8 bg-black/20 p-4">
@@ -1785,6 +1825,10 @@ export function Dashboard({
             />
           </div>
         </section>
+
+        <div className={view === "tree" ? "" : "hidden"} id="skill-doubt-solver">
+          <DoubtSolverPanel language={player.language} initialQuestion={doubtCoachSeed} />
+        </div>
       </main>
 
       {showQuickSetup ? (
@@ -1805,31 +1849,6 @@ export function Dashboard({
           }}
         />
       ) : null}
-
-      <footer className="mx-auto flex max-w-7xl flex-col gap-2 px-4 pb-24 text-sm text-[#94A0B4] md:flex-row md:items-center md:justify-between md:pb-8">
-        <p>Saaras v4 · Sarvam 105B · Bulbul v4-flash · Mayura Translate</p>
-        <button
-          type="button"
-          onClick={() => {
-            resetPlayer();
-            void fetch("/api/state")
-              .then((response) => (response.ok ? response.json() : null))
-              .then((data: AthleteSnapshot | null) => {
-                if (data?.player) {
-                  setJourney(data);
-                  setPlayer(data.player);
-                }
-              });
-            setCoach(null);
-            setTranscript("");
-            setPipeline(IDLE_PIPELINE);
-            setError(null);
-          }}
-          className="rounded-full border border-white/10 px-4 py-2 text-xs font-semibold text-white hover:border-[#C8F135]"
-        >
-          Reset Demo
-        </button>
-      </footer>
     </div>
   );
 }
@@ -1865,39 +1884,6 @@ function Stat({ label, value }: { label: string; value: string }) {
     <div className="rounded-2xl bg-white/5 px-3 py-3">
       <p className="text-[10px] uppercase tracking-wider text-[#94A0B4]">{label}</p>
       <p className="mt-1 text-lg font-semibold">{value}</p>
-    </div>
-  );
-}
-
-function PipelineStrip({ pipeline }: { pipeline: PipelineState }) {
-  const stages = [
-    { key: "stt", label: "1. Saaras v4 STT", state: pipeline.stt, ms: pipeline.sttMs },
-    { key: "coach", label: "2. Sarvam 105B Coach", state: pipeline.coach, ms: pipeline.coachMs },
-    { key: "tts", label: "3. Bulbul v4-flash Voice", state: pipeline.tts, ms: pipeline.ttsMs },
-  ] as const;
-
-  return (
-            <div className="mt-3 grid gap-2 md:grid-cols-3">
-      {stages.map((stage) => (
-        <div
-          key={stage.key}
-          className={`rounded-2xl border px-3 py-3 text-xs ${
-            stage.state === "done"
-              ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-200"
-              : stage.state === "active"
-                ? "border-[#C8F135]/50 bg-[#C8F135]/10 text-[#eaffb0]"
-                : stage.state === "error"
-                  ? "border-red-400/40 bg-red-500/10 text-red-200"
-                  : "border-white/10 bg-white/5 text-[#94A0B4]"
-          }`}
-        >
-          <p className="font-semibold">{stage.label}</p>
-          <p className="mt-1 uppercase tracking-wider">
-            {stage.state}
-            {stage.ms ? ` · ${stage.ms} ms` : ""}
-          </p>
-        </div>
-      ))}
     </div>
   );
 }

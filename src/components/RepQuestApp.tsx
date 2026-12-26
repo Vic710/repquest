@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CelebrationToast } from "@/components/CelebrationToast";
 import { Dashboard, SARVAM_LAB_BUTTON_CLASS } from "@/components/Dashboard";
 import {
@@ -65,6 +65,7 @@ export function RepQuestApp() {
   );
   const [formMovementPick, setFormMovementPick] = useState<FormMovementId | null>(null);
   const [bossFight, setBossFight] = useState<BossFightLaunch | null>(null);
+  const devResetRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     try {
@@ -331,21 +332,6 @@ export function RepQuestApp() {
               </button>
             </div>
           ) : null}
-          <ProgramsLibrary
-            languageCode={planLanguage}
-            onStartDay={launchActiveWorkout}
-          />
-          <WarmupCollapsibleCard languageCode={planLanguage} />
-          <WorkoutBuilderCard
-            language={journey?.profile.preferredLanguage ?? "en-IN"}
-            level={level && isAthleteLevel(level) ? level : "beginner"}
-            onLogged={notePersistedLog}
-            onStartWorkout={(plan) =>
-              launchActiveWorkout(
-                sessionFromBuilderPlan(plan.title, plan.exercises, planLanguage),
-              )
-            }
-          />
           <GuidedWorkoutMode
             key={`${goal ?? "first_pullup"}-${level ?? "beginner"}-${journey?.profile.preferredLanguage ?? "en-IN"}`}
             goal={goal && isResolutionGoal(goal) ? goal : "first_pullup"}
@@ -375,6 +361,21 @@ export function RepQuestApp() {
             }}
             onRecoveryAnnounce={setAnnounce}
           />
+          <ProgramsLibrary
+            languageCode={planLanguage}
+            onStartDay={launchActiveWorkout}
+          />
+          <WarmupCollapsibleCard languageCode={planLanguage} />
+          <WorkoutBuilderCard
+            language={journey?.profile.preferredLanguage ?? "en-IN"}
+            level={level && isAthleteLevel(level) ? level : "beginner"}
+            onLogged={notePersistedLog}
+            onStartWorkout={(plan) =>
+              launchActiveWorkout(
+                sessionFromBuilderPlan(plan.title, plan.exercises, planLanguage),
+              )
+            }
+          />
         </main>
       ) : (
         <Dashboard
@@ -390,6 +391,7 @@ export function RepQuestApp() {
           formMovementPick={formMovementPick}
           onFormMovementPick={setFormMovementPick}
           onLaunchBossFight={setBossFight}
+          devResetRef={devResetRef}
         />
       )}
 
@@ -408,6 +410,7 @@ export function RepQuestApp() {
         onClose={() => setSarvamLabOpen(false)}
         onRefreshState={applyServerState}
         onStartWorkout={launchActiveWorkout}
+        onResetDemo={() => devResetRef.current?.()}
       />
       {activeSession ? (
         <LiveWorkoutSession

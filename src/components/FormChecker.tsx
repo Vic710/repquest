@@ -317,6 +317,7 @@ export function FormChecker({
       setHoldSeconds(0);
     }
     setLiveDemo(true);
+    setLiveVoice(true);
     voiceThrottlerRef.current.reset();
     setLiveCue(null);
     setStatus("Demo mode — live pose tracking & rep counter");
