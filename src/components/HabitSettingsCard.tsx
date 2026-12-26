@@ -16,18 +16,41 @@ const GOAL_TITLES: Record<string, string> = {
   daily_consistency: "daily consistency",
 };
 
-export function HabitSettingsCard() {
+export function HabitSettingsCard({
+  streak: streakProp,
+  todaySets: todaySetsProp,
+  freezeCount: freezeCountProp,
+  goal,
+}: {
+  streak?: number;
+  todaySets?: number;
+  freezeCount?: number;
+  goal?: string;
+} = {}) {
   const [timeHHMM, setTimeHHMM] = useState("18:00");
   const [durationMin, setDurationMin] = useState(30);
   const [goalTitle, setGoalTitle] = useState("calisthenics");
-  const [streak, setStreak] = useState(0);
-  const [setsToday, setSetsToday] = useState(0);
-  const [freezeCount, setFreezeCount] = useState(0);
+  const [streak, setStreak] = useState(streakProp ?? 0);
+  const [setsToday, setSetsToday] = useState(todaySetsProp ?? 0);
+  const [freezeCount, setFreezeCount] = useState(freezeCountProp ?? 0);
   const [notifyOn, setNotifyOn] = useState(false);
   const [status, setStatus] = useState("Set a daily time, then add it to your calendar.");
   const prompt = getComebackPrompt({ streak, setsToday, freezeCount });
 
+  const hydratedFromParent =
+    streakProp !== undefined &&
+    todaySetsProp !== undefined &&
+    freezeCountProp !== undefined &&
+    goal !== undefined;
+
   useEffect(() => {
+    if (hydratedFromParent) {
+      setStreak(streakProp);
+      setSetsToday(todaySetsProp);
+      setFreezeCount(freezeCountProp);
+      setGoalTitle(GOAL_TITLES[goal] ?? "calisthenics");
+      return;
+    }
     let cancelled = false;
     fetch("/api/state")
       .then((response) => (response.ok ? response.json() : null))
@@ -42,7 +65,13 @@ export function HabitSettingsCard() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [
+    freezeCountProp,
+    goal,
+    hydratedFromParent,
+    streakProp,
+    todaySetsProp,
+  ]);
 
   function downloadCalendar() {
     const ics = generateHabitIcs({

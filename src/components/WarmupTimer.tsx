@@ -33,8 +33,10 @@ async function readError(response: Response): Promise<string> {
 
 export function WarmupTimer({
   languageCode,
+  embedded = false,
 }: {
   languageCode?: LanguageCode;
+  embedded?: boolean;
 } = {}) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [routineId, setRoutineId] = useState<WarmupRoutineId>("push-wrist");
@@ -71,6 +73,12 @@ export function WarmupTimer({
     return () => {
       cancelled = true;
     };
+  }, [languageCode]);
+
+  useEffect(() => {
+    if (languageCode) {
+      setLanguage(languageCode);
+    }
   }, [languageCode]);
 
   const speakCue = useCallback(
@@ -182,17 +190,25 @@ export function WarmupTimer({
     }
   }
 
-  return (
-    <section className="rq-card w-full overflow-x-hidden rounded-[28px] p-4 text-[#f4f7fb]">
-      <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">3-minute warm-up</p>
-      <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none">
-        Joint mobility timer
-      </h2>
-      <p className="mt-2 text-sm text-[#93a0b5]">
-        Prep wrists, shoulders, hips, and trunk before the first working set.
-      </p>
+  const shell = embedded
+    ? "w-full overflow-x-hidden text-[#f4f7fb]"
+    : "rq-card w-full overflow-x-hidden rounded-[28px] p-4 text-[#f4f7fb]";
 
-      <div className="mt-3 grid gap-2">
+  return (
+    <section className={shell}>
+      {!embedded ? (
+        <>
+          <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">3-minute warm-up</p>
+          <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none">
+            Joint mobility timer
+          </h2>
+          <p className="mt-2 text-sm text-[#93a0b5]">
+            Prep wrists, shoulders, hips, and trunk before the first working set.
+          </p>
+        </>
+      ) : null}
+
+      <div className={embedded ? "grid gap-2" : "mt-3 grid gap-2"}>
         {WARMUP_ROUTINES.map((entry) => (
           <button
             key={entry.id}

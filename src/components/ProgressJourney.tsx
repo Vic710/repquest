@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { HabitSettingsCard } from "@/components/HabitSettingsCard";
 import { WeeklyCoachAndFlex } from "@/components/WeeklyCoachAndFlex";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import {
@@ -67,6 +68,7 @@ export function ProgressJourney({
     setExportStatus("Profile snapshot exported as JSON.");
   }
 
+  const todaySetCount = snapshot.todaySets.reduce((sum, log) => sum + log.sets, 0);
   const maxSets = Math.max(1, ...snapshot.heatmap.map((day) => day.sets));
   const xpPoints = snapshot.heatmap.map((day) => day.xp);
   const formPoints = [...snapshot.formHistory].reverse().map((entry) => entry.formScore);
@@ -136,6 +138,13 @@ export function ProgressJourney({
           </p>
         ) : null}
       </article>
+
+      <HabitSettingsCard
+        streak={snapshot.profile.currentStreak}
+        todaySets={todaySetCount}
+        freezeCount={snapshot.profile.streakFreezes}
+        goal={snapshot.profile.goal}
+      />
 
       <WeeklyCoachAndFlex
         key={coachLanguage}
