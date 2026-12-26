@@ -166,6 +166,18 @@ export function retrieveCorpus(query: string, limit = 3): BodyweightExercise[] {
     .map((entry) => entry.exercise);
 }
 
+function nameRank(query: string, name: string): number {
+  const q = query.trim().toLowerCase();
+  const n = name.toLowerCase();
+  if (!q) return 0;
+  if (n === q) return 100;
+  if (n.startsWith(q) || n.split(/[^a-z0-9]+/).includes(q)) return 80;
+  if (n.includes(q)) return 60;
+  const tokens = tokenize(query);
+  if (tokens.length > 0 && tokens.every((token) => n.includes(token))) return 40;
+  return 0;
+}
+
 export function searchLibrary(query: string, muscle = "", level = ""): BodyweightExercise[] {
   const tokens = tokenize(query);
   return BODYWEIGHT_CORPUS.filter((exercise) => {
@@ -177,7 +189,9 @@ export function searchLibrary(query: string, muscle = "", level = ""): Bodyweigh
       exercise.secondaryMuscles.includes(muscle);
     const matchesLevel = !level || exercise.level === level;
     return matchesQuery && matchesMuscle && matchesLevel;
-  }).slice(0, 40);
+  })
+    .sort((a, b) => nameRank(query, b.name) - nameRank(query, a.name) || a.name.localeCompare(b.name))
+    .slice(0, 40);
 }
 
 export function retrieveGrounding(query: string, pinnedId?: string): {

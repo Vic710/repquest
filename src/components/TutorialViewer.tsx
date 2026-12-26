@@ -39,7 +39,7 @@ function Figure({ move, playing, speed, phase, highlight }: TutorialViewerProps)
   const pose = useMemo(() => poseFor(move, phase), [move, phase]);
 
   return (
-    <group ref={group} position={[0, pose.rootY, 0]}>
+    <group ref={group} position={[0, pose.rootY - 0.18, 0]} scale={1.34}>
       <mesh position={[0, 1.35, 0]}>
         <sphereGeometry args={[0.16, 24, 24]} />
         <meshStandardMaterial color="#f4f7fb" />
@@ -77,7 +77,7 @@ function poseFor(move: TutorialMove, phase: number) {
   const wave = Math.sin(phase * Math.PI);
   switch (move) {
     case "pull-up":
-      return { rootY: 0.2 + wave * 0.45, arm: 0.2 + wave * 1.4, leg: 0.1 };
+      return { rootY: 0.16 + wave * 0.16, arm: 0.2 + wave * 1.4, leg: 0.1 };
     case "push-up":
       return { rootY: 0.15, arm: 0.4 + wave * 0.8, leg: 1.4 };
     case "dip":
@@ -85,7 +85,7 @@ function poseFor(move: TutorialMove, phase: number) {
     case "l-sit":
       return { rootY: 0.25, arm: 0.1, leg: 1.5 };
     case "handstand":
-      return { rootY: 0.9, arm: 3.0, leg: 3.0 };
+      return { rootY: 0.15, arm: 3.0, leg: 3.0 };
     case "pistol":
       return { rootY: 0.2, arm: 0.8, leg: 0.2 + wave * 1.2 };
   }
@@ -93,13 +93,21 @@ function poseFor(move: TutorialMove, phase: number) {
 
 export function TutorialViewer(props: TutorialViewerProps) {
   return (
-    <Canvas camera={{ position: [2.4, 1.6, 2.8], fov: 42 }} className="h-[360px] w-full rounded-3xl bg-[#0b1018]">
-      <ambientLight intensity={0.7} />
-      <directionalLight position={[3, 5, 2]} intensity={1.4} />
-      <Figure {...props} />
-      <Grid args={[8, 8]} cellColor="#1f2937" sectionColor="#b8ff2c" fadeDistance={12} />
-      <OrbitControls enablePan={false} />
-    </Canvas>
+    <div
+      className="relative w-full overflow-hidden rounded-xl bg-[#0b1018]"
+      style={{ height: 380, width: "100%" }}
+    >
+      <Canvas
+        camera={{ position: [1.25, 1.38, 2.7], fov: 40 }}
+        style={{ width: "100%", height: "100%", display: "block" }}
+      >
+        <ambientLight intensity={0.7} />
+        <directionalLight position={[3, 5, 2]} intensity={1.4} />
+        <Figure {...props} />
+        <Grid args={[8, 8]} cellColor="#1f2937" sectionColor="#b8ff2c" fadeDistance={12} />
+        <OrbitControls enablePan={false} target={[0, 1.18, 0]} />
+      </Canvas>
+    </div>
   );
 }
 

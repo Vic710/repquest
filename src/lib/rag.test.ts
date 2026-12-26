@@ -36,6 +36,17 @@ describe("bodyweight RAG", () => {
     expect(hits.some((hit) => /pull/i.test(`${hit.name} ${hit.instructions.join(" ")}`))).toBe(true);
   });
 
+  it("ranks exact exercise names ahead of loose description matches", () => {
+    const hits = searchLibrary("dip");
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits[0]?.name.toLowerCase()).toMatch(/dip/);
+    const firstLoose = hits.findIndex((hit) => !/dip/i.test(hit.name));
+    const lastNamed = hits.reduce((last, hit, index) => (/dip/i.test(hit.name) ? index : last), -1);
+    if (firstLoose !== -1) {
+      expect(lastNamed).toBeLessThan(firstLoose);
+    }
+  });
+
   it("filters the library by muscle and difficulty", () => {
     const hits = searchLibrary("", "abdominals", "beginner");
     expect(hits.length).toBeGreaterThan(0);
