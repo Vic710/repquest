@@ -1,4 +1,4 @@
-import { getNode } from "@/data/calisthenics-kb";
+import { getSkill } from "@/data/skill-tree";
 import { requireSignedInCaller } from "@/lib/caller";
 import { isLanguageCode, languageInstruction } from "@/lib/languages";
 import {
@@ -69,9 +69,9 @@ export async function POST(request: Request) {
       ? (body.language_code as LanguageCode)
       : "en-IN";
     const mode = detectCoachMode(text, body.mode ?? "auto");
-    const { nodes, context } = retrieveGrounding(text, body.nodeId);
-    const primary = (body.nodeId && getNode(body.nodeId)) || nodes[0];
-    const ragNodeIds = nodes.map((node) => node.id);
+    const { nodes, context, sourceIds } = retrieveGrounding(text, body.nodeId);
+    const primary = (body.nodeId && getSkill(body.nodeId)) || nodes[0];
+    const ragNodeIds = sourceIds;
 
     if (mode === "doubt") {
       const modelUsed = "sarvam-105b";
