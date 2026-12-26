@@ -29,7 +29,7 @@ import {
 } from "@/data/skill-tree";
 import { searchLibrary } from "@/lib/rag";
 import type { BodyweightExercise } from "@/lib/types";
-import { LANGUAGES } from "@/lib/languages";
+import { LANGUAGES, isLanguageCode } from "@/lib/languages";
 import {
   DEFAULT_PLAYER,
   applySetLog,
@@ -114,6 +114,18 @@ async function readError(response: Response): Promise<string> {
   }
 }
 
+const TRANSLITERATE_LANGUAGES: LanguageCode[] = [
+  "en-IN",
+  "hi-IN",
+  "mr-IN",
+  "ta-IN",
+  "te-IN",
+  "bn-IN",
+];
+
+export const SARVAM_LAB_BUTTON_CLASS =
+  "min-h-[44px] shrink-0 rounded-full border border-fuchsia-400/50 bg-fuchsia-400/10 px-3 py-1 text-xs font-bold text-fuchsia-100 shadow-[0_0_18px_rgba(217,70,239,0.22)] focus-visible:ring-2 focus-visible:ring-fuchsia-400";
+
 export function Dashboard({
   view: controlledView,
   hideNav = false,
@@ -121,6 +133,7 @@ export function Dashboard({
   onSnapshot,
   onPersistedLog,
   onAnnounce,
+  onOpenSarvamLab,
 }: {
   view?: AppView;
   hideNav?: boolean;
@@ -132,6 +145,7 @@ export function Dashboard({
     state: AthleteSnapshot;
   }) => void;
   onAnnounce?: (message: string) => void;
+  onOpenSarvamLab?: () => void;
 } = {}) {
   const [player, setPlayer] = useState<PlayerState>(DEFAULT_PLAYER);
   const [hydrated, setHydrated] = useState(false);
@@ -145,6 +159,10 @@ export function Dashboard({
   const [error, setError] = useState<string | null>(null);
   const [transcript, setTranscript] = useState("");
   const [coach, setCoach] = useState<CoachResponse | null>(null);
+  const [coachReplyText, setCoachReplyText] = useState<string | null>(null);
+  const [coachScriptRoman, setCoachScriptRoman] = useState(true);
+  const [lidBusy, setLidBusy] = useState(false);
+  const [scriptBusy, setScriptBusy] = useState(false);
   const [pipeline, setPipeline] = useState<PipelineState>(IDLE_PIPELINE);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -699,6 +717,78 @@ export function Dashboard({
 
   const setResult = coach?.kind === "set" ? (coach as CoachSetResult) : null;
   const doubtResult = coach?.kind === "doubt" ? (coach as CoachDoubtResult) : null;
+
+  useEffect(() => {
+    if (!coach) {
+      setCoachReplyText(null);
+      setCoachScriptRoman(true);
+      return;
+    }
+    const base = coach.kind === "doubt" ? coach.answer : coach.coachCue;
+    setCoachReplyText(base);
+    setCoachScriptRoman(player.language === "en-IN");
+  }, [coach]);
+
+  async function autoDetectLanguage() {
+    const sample = draft.trim() || transcript.trim();
+    if (!sample) {
+      setError("Type a line or speak a set first, then tap Auto-Detect.");
+      return;
+    }
+    setLidBusy(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/sarvam/lid", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ input: sample }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      const data = (await response.json()) as {
+        language_code: string;
+        script_code: string;
+      };
+      if (isLanguageCode(data.language_code)) {
+        updateLanguage(data.language_code);
+        onAnnounce?.(`Language auto-set to ${data.language_code} (${data.script_code}).`);
+      }
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Language detection failed");
+    } finally {
+      setLidBusy(false);
+    }
+  }
+
+  async function toggleCoachScript() {
+    const base = coachReplyText ?? (coach ? (coach.kind === "doubt" ? coach.answer : coach.coachCue) : "");
+    if (!base.trim()) return;
+    if (!TRANSLITERATE_LANGUAGES.includes(player.language)) return;
+
+    setScriptBusy(true);
+    setError(null);
+    try {
+      const lang = player.language;
+      const target = coachScriptRoman ? (lang === "en-IN" ? "hi-IN" : lang) : "en-IN";
+      const source = coachScriptRoman ? "en-IN" : lang === "en-IN" ? "hi-IN" : lang;
+      const response = await fetch("/api/sarvam/transliterate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          input: base,
+          source_language_code: source,
+          target_language_code: target,
+        }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      const data = (await response.json()) as { transliterated_text: string };
+      setCoachReplyText(data.transliterated_text);
+      setCoachScriptRoman((value) => !value);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Transliteration failed");
+    } finally {
+      setScriptBusy(false);
+    }
+  }
   const loggedSets = setResult ? setResult.questDelta || setResult.sets || 1 : 0;
   const tutorialMove: TutorialMove =
     tutorialMovePick ?? moveForNode(selectedNode.id, selectedNode.track);
@@ -811,7 +901,17 @@ export function Dashboard({
             </div>
           </div>
 
-          <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#93a0b5]">
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenSarvamLab ? (
+              <button
+                type="button"
+                onClick={onOpenSarvamLab}
+                className={SARVAM_LAB_BUTTON_CLASS}
+              >
+                Sarvam Lab (8)
+              </button>
+            ) : null}
+            <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#93a0b5]">
             Language
             <select
               value={player.language}
@@ -825,6 +925,7 @@ export function Dashboard({
               ))}
             </select>
           </label>
+          </div>
         </div>
       </header>
 
@@ -913,13 +1014,20 @@ export function Dashboard({
           <p className="text-xs text-[#93a0b5]">
             PR log · {player.loggedSets[0] ? `${player.loggedSets[0].exercise} ${player.loggedSets[0].reps || player.loggedSets[0].holdSeconds}` : "No sets yet"}
           </p>
-          <button
-            type="button"
-            onClick={() => setShowOnboarding(true)}
-            className="min-h-[44px] rounded-full border border-[#b8ff2c]/40 px-3 py-1 text-xs font-semibold text-[#b8ff2c]"
-          >
-            Goal & Plan
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenSarvamLab ? (
+              <button type="button" onClick={onOpenSarvamLab} className={SARVAM_LAB_BUTTON_CLASS}>
+                Sarvam Lab (8)
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setShowOnboarding(true)}
+              className="min-h-[44px] rounded-full border border-[#b8ff2c]/40 px-3 py-1 text-xs font-semibold text-[#b8ff2c]"
+            >
+              Goal & Plan
+            </button>
+          </div>
         </section>
         {view === "dashboard" ? (
           <NextActionStrip
@@ -1177,7 +1285,7 @@ export function Dashboard({
             </div>
 
             <form
-              className="mt-2 flex flex-col gap-2 sm:flex-row"
+              className="mt-2 flex flex-col gap-2"
               onSubmit={(event) => {
                 event.preventDefault();
                 if (draft.trim()) {
@@ -1185,19 +1293,29 @@ export function Dashboard({
                 }
               }}
             >
-              <input
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                placeholder='Type a set: "aaj 8 pull ups kiye…"'
-                className="flex-1 rounded-2xl border border-white/10 bg-[#0b1018] px-4 py-2 text-sm outline-none focus:border-[#b8ff2c]"
-              />
-              <button
-                type="submit"
-                disabled={busy || !draft.trim()}
-                className="min-h-[48px] w-full whitespace-nowrap rounded-2xl bg-[#b8ff2c] px-4 py-2 text-sm font-bold text-[#090c12] focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-50 md:w-auto"
-              >
-                Log set
-              </button>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <input
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  placeholder='Type a set: "aaj 8 pull ups kiye…"'
+                  className="min-h-[44px] flex-1 rounded-2xl border border-white/10 bg-[#0b1018] px-4 py-2 text-base outline-none focus:border-[#b8ff2c]"
+                />
+                <button
+                  type="button"
+                  disabled={lidBusy}
+                  onClick={() => void autoDetectLanguage()}
+                  className="min-h-[44px] shrink-0 rounded-full border border-sky-400/40 bg-sky-400/10 px-3 text-xs font-bold text-sky-100 focus-visible:ring-2 focus-visible:ring-sky-400 disabled:opacity-50"
+                >
+                  {lidBusy ? "Detecting…" : "Auto-Detect"}
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy || !draft.trim()}
+                  className="min-h-[44px] w-full whitespace-nowrap rounded-2xl bg-[#b8ff2c] px-4 py-2 text-sm font-bold text-[#090c12] focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-50 sm:w-auto"
+                >
+                  Log set
+                </button>
+              </div>
             </form>
 
             <PipelineStrip pipeline={pipeline} />
@@ -1256,8 +1374,21 @@ export function Dashboard({
 
             {coach ? (
               <div className="mt-2 rounded-2xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-2 text-sm leading-6 text-emerald-50">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[10px] uppercase tracking-[0.2em] text-emerald-200">Coach reply</p>
+                  {TRANSLITERATE_LANGUAGES.includes(player.language) ? (
+                    <button
+                      type="button"
+                      disabled={scriptBusy}
+                      onClick={() => void toggleCoachScript()}
+                      className="min-h-[44px] rounded-full border border-emerald-300/40 px-3 text-xs font-bold text-emerald-100 focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-50"
+                    >
+                      {coachScriptRoman ? "Roman ↔ Native" : "Native ↔ Roman"}
+                    </button>
+                  ) : null}
+                </div>
                 {setResult?.formNote ? <p className="mb-1 text-emerald-200">{setResult.formNote}</p> : null}
-                <p>{doubtResult?.answer ?? coach.coachCue}</p>
+                <p>{coachReplyText ?? (doubtResult?.answer ?? coach.coachCue)}</p>
                 {coach.ragNodeIds?.length ? (
                   <p className="mt-1 text-xs text-emerald-200">
                     Sources · {coach.ragNodeIds.join(", ")}

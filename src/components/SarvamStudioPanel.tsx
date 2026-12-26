@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { AthleteSnapshot } from "@/lib/athlete-state";
 import { LANGUAGES, isLanguageCode } from "@/lib/languages";
 import type { LanguageCode } from "@/lib/types";
 
@@ -31,11 +32,17 @@ async function readError(response: Response): Promise<string> {
   }
 }
 
-export function SarvamStudioPanel() {
+export function SarvamStudioPanel({
+  languageCode: languageCodeProp,
+  onRefreshState,
+}: {
+  languageCode?: LanguageCode;
+  onRefreshState?: (state: AthleteSnapshot) => void;
+} = {}) {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [language, setLanguage] = useState<LanguageCode>("hi-IN");
+  const [language, setLanguage] = useState<LanguageCode>(languageCodeProp ?? "hi-IN");
   const [lidInput, setLidInput] = useState("Bhai, kipping band karo");
   const [lidResult, setLidResult] = useState("");
   const [scriptText, setScriptText] = useState("Bhai, kipping band karo");
@@ -54,6 +61,10 @@ export function SarvamStudioPanel() {
   const [status, setStatus] = useState("Pick a Sarvam tool and try it.");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (languageCodeProp) setLanguage(languageCodeProp);
+  }, [languageCodeProp]);
 
   async function runLid() {
     setBusy(true);
@@ -241,6 +252,7 @@ export function SarvamStudioPanel() {
     setBusy(true);
     setError(null);
     try {
+      let latestState: AthleteSnapshot | null = null;
       for (const exercise of scan.exercises) {
         const response = await fetch("/api/logs", {
           method: "POST",
@@ -255,6 +267,11 @@ export function SarvamStudioPanel() {
           }),
         });
         if (!response.ok) throw new Error(await readError(response));
+        const payload = (await response.json()) as { state: AthleteSnapshot };
+        latestState = payload.state;
+      }
+      if (latestState) {
+        onRefreshState?.(latestState);
       }
       setStatus(`Logged ${scan.exercises.length} extracted exercises to SQLite.`);
     } catch (caught) {
