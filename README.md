@@ -1,2 +1,118 @@
-# repquest
-RepQuest — Duolingo for calisthenics powered by Sarvam AI (Saaras STT, Sarvam 105B, Bulbul TTS). Built for Sarvam Year-End Hackathon 2026.
+# RepQuest
+
+**Duolingo for calisthenics.** Daily quests, a progression skill tree, a curated bodyweight knowledge base, and a real-time Sarvam AI voice coach that hears your set in English, Hinglish, or Indic languages, logs reps and XP, and speaks the next cue.
+
+Built for the **Sarvam Year-End Hackathon 2026** — Track: *Hit the Gym*. Checkpoint 2 is a Next.js vertical slice that runs Saaras STT, Sarvam 105B, and Bulbul TTS end-to-end.
+
+## Sarvam products used
+
+| Stage | Product | Model | Role |
+| --- | --- | --- | --- |
+| 1 | **Saaras** speech-to-text | `saaras:v4` | Hears the set (`mode: codemix`) in English / Hinglish / Indic speech |
+| 2 | **Sarvam 105B** | `sarvam-105b-conversations` | Fast set parsing, XP, and a spoken coaching cue |
+| 2b | **Sarvam 105B** | `sarvam-105b` | Grounded form / progression doubt solving over the local KB |
+| 3 | **Bulbul** text-to-speech | `bulbul:v4-flash` | Speaks the cue (`speaker: shubh_enhi_ads`, fallback `bulbul:v3` / `shubh`) |
+
+Deprecated models such as `sarvam-m` are not used.
+
+## Supported Indian languages
+
+The header switcher covers six codes used across STT, coach replies, and TTS:
+
+- `en-IN` — English / Hinglish
+- `hi-IN` — Hindi
+- `mr-IN` — Marathi
+- `ta-IN` — Tamil
+- `te-IN` — Telugu
+- `bn-IN` — Bengali
+
+Hinglish set logs such as *"Aaj 8 pull ups kiye, last 2 mein kipping hui"* are first-class input.
+
+## Architecture
+
+```text
+Browser (MediaRecorder / quick chips / text)
+        │
+        ▼
+ POST /api/stt  ──►  Saaras v4  (multipart, saaras:v4, codemix)
+        │ transcript
+        ▼
+ POST /api/coach ──►  RAG over src/data/calisthenics-kb.ts
+        │              ├─ set log  → sarvam-105b-conversations
+        │              └─ doubt    → sarvam-105b
+        │ structured JSON + coachCue
+        ▼
+ POST /api/tts  ──►  Bulbul v4-flash  (fallback bulbul:v3)
+        │ base64 WAV
+        ▼
+ Auto-play "Spoken by Sarvam Bulbul" + XP / skill-tree update (localStorage)
+```
+
+The Sarvam API key stays on the server (`process.env.SARVAM_API_KEY`). Browser code only talks to `/api/stt`, `/api/coach`, `/api/tts`, and `/api/health`.
+
+Knowledge base tracks: **Pull**, **Push**, **Legs**, **Core**, and **Skills** (handstand, L-sit, muscle-up), with Recommended Routine / Overcoming Gravity-style unlocks such as `3×8` clean reps or a `3×30s` hold.
+
+## Local setup
+
+1. Install dependencies:
+
+```bash
+npm install
+```
+
+2. Copy the example env file and add your Sarvam key:
+
+```bash
+cp .env.example .env.local
+```
+
+```bash
+SARVAM_API_KEY=your_sarvam_api_key_here
+```
+
+Get a key from [Sarvam AI](https://dashboard.sarvam.ai/). Never commit `.env.local`.
+
+3. Start the app:
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+4. Optional checks:
+
+```bash
+npm run typecheck
+npm test
+npm run build
+```
+
+`GET /api/health` returns `{ "ok": true, "sarvamConfigured": true }` when the key is loaded.
+
+## Demo loop (15 seconds)
+
+1. Confirm the rank pill reads **Iron Initiate · Lv. 3** and the Pull quest is **3×8 Clean Pull-Ups**.
+2. Tap a quick chip, for example **Aaj 8 pull ups kiye, last 2 mein kipping hui**.
+3. Watch the pipeline light up: Saaras (skipped for chips) → Sarvam 105B → Bulbul, with live latency.
+4. XP badge, coaching cue, and Bulbul playback land on the same card.
+5. Open a skill-tree node and ask a form doubt to exercise RAG + `sarvam-105b`.
+
+Hands-free path: **Tap to Speak** records with `MediaRecorder`, then runs STT → coach → TTS automatically.
+
+## API routes
+
+| Route | Method | Upstream |
+| --- | --- | --- |
+| `/api/health` | `GET` | Local config check |
+| `/api/stt` | `POST` | `https://api.sarvam.ai/speech-to-text` |
+| `/api/coach` | `POST` | `https://api.sarvam.ai/v2/chat/completions` |
+| `/api/tts` | `POST` | `https://api.sarvam.ai/text-to-speech` |
+
+All Sarvam calls send `api-subscription-key`.
+
+## Stack
+
+- Next.js App Router, TypeScript, Tailwind CSS
+- Local persistence for streak, XP, logged sets, and unlocked nodes
+- Vitest coverage for RAG retrieval, set parsing, progress, health, coach, and TTS fallback
