@@ -1,3 +1,6 @@
+import type { AthleteGoal } from "@/lib/retention";
+import type { SkillNode, SkillTrack } from "@/lib/types";
+
 export interface HabitIcsInput {
   timeHHMM: string;
   goalTitle: string;
@@ -5,10 +8,21 @@ export interface HabitIcsInput {
   now?: Date;
 }
 
+export interface RescueMicroAction {
+  exerciseId: string;
+  exerciseName: string;
+  reps: number;
+  holdSeconds: number | null;
+  phrase: string;
+}
+
 export interface ComebackPromptInput {
   streak: number;
   setsToday: number;
   freezeCount: number;
+  now?: Date;
+  goal?: AthleteGoal | string | null;
+  questNode?: SkillNode | null;
 }
 
 export interface ComebackPrompt {
@@ -16,9 +30,93 @@ export interface ComebackPrompt {
   title: string;
   message: string;
   actionLabel: string | null;
+  rescueAction: RescueMicroAction | null;
 }
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+const RESCUE_POOL: RescueMicroAction[] = [
+  {
+    exerciseId: "push-standard",
+    exerciseName: "Push-Ups",
+    reps: 10,
+    holdSeconds: null,
+    phrase: "10 push-ups",
+  },
+  {
+    exerciseId: "pull-scapular",
+    exerciseName: "Scapular Pull-Ups",
+    reps: 8,
+    holdSeconds: null,
+    phrase: "8 scapular pulls",
+  },
+  {
+    exerciseId: "core-plank",
+    exerciseName: "Hollow Plank",
+    reps: 0,
+    holdSeconds: 20,
+    phrase: "20s hollow plank",
+  },
+  {
+    exerciseId: "legs-squat",
+    exerciseName: "Air Squats",
+    reps: 12,
+    holdSeconds: null,
+    phrase: "12 air squats",
+  },
+  {
+    exerciseId: "core-hollow",
+    exerciseName: "Hollow Body Hold",
+    reps: 0,
+    holdSeconds: 15,
+    phrase: "15s dead hang–style hollow hold",
+  },
+  {
+    exerciseId: "pull-negatives",
+    exerciseName: "Negative Pull-Ups",
+    reps: 3,
+    holdSeconds: null,
+    phrase: "3 controlled negatives",
+  },
+];
+
+export function goalToQuestTrack(goal: AthleteGoal | string | null | undefined): SkillTrack {
+  switch (goal) {
+    case "first_pullup":
+      return "pull";
+    case "muscle_up":
+    case "handstand":
+      return "skills";
+    case "daily_consistency":
+    default:
+      return "pull";
+  }
+}
+
+export function adaptiveQuestFromNode(node: SkillNode): RescueMicroAction {
+  const hold = node.targetHoldSeconds ?? null;
+  const reps = hold ? 0 : Math.max(1, node.targetReps ?? 5);
+  const value = hold ?? reps;
+  const unit = hold ? `${value}s` : `${value} reps`;
+  return {
+    exerciseId: node.id,
+    exerciseName: node.name,
+    reps: hold ? 0 : value,
+    holdSeconds: hold,
+    phrase: `${node.shortName ?? node.name} · ${unit}`,
+  };
+}
+
+export function pickRescueMicroAction(input: {
+  streak: number;
+  now?: Date;
+}): RescueMicroAction {
+  const now = input.now ?? new Date();
+  const hour = now.getHours();
+  const bucket = hour < 11 ? 0 : hour < 17 ? 1 : hour < 22 ? 2 : 3;
+  const index = Math.abs((bucket * 7 + now.getDate() + input.streak) % RESCUE_POOL.length);
+  return RESCUE_POOL[index]!;
+}
 
 export function isValidHabitTime(timeHHMM: string): boolean {
   return TIME_PATTERN.test(timeHHMM);
@@ -97,10 +195,18 @@ export function generateHabitIcs(input: HabitIcsInput): string {
   return `${lines.map(foldIcsLine).join("\r\n")}\r\n`;
 }
 
+function primaryRescueAction(input: ComebackPromptInput): RescueMicroAction {
+  if (input.questNode) {
+    return adaptiveQuestFromNode(input.questNode);
+  }
+  return pickRescueMicroAction({ streak: input.streak, now: input.now });
+}
+
 export function getComebackPrompt(input: ComebackPromptInput): ComebackPrompt {
   const streak = Math.max(0, Math.round(input.streak) || 0);
   const setsToday = Math.max(0, Math.round(input.setsToday) || 0);
   const freezeCount = Math.max(0, Math.round(input.freezeCount) || 0);
+  const rescue = primaryRescueAction(input);
 
   if (setsToday > 0) {
     return {
@@ -111,6 +217,7 @@ export function getComebackPrompt(input: ComebackPromptInput): ComebackPrompt {
           ? `You already logged today. ${streak}-day streak is safe — stop on a clean set.`
           : "You already logged today. Come back tomorrow and keep the chain alive.",
       actionLabel: null,
+      rescueAction: null,
     };
   }
 
@@ -118,8 +225,9 @@ export function getComebackPrompt(input: ComebackPromptInput): ComebackPrompt {
     return {
       kind: "start",
       title: "Start a No-Zero Day",
-      message: "No-Zero-Day Rescue: 10 push-ups right now starts the streak without guilt.",
-      actionLabel: "Do 10 push-ups",
+      message: `No-Zero-Day Rescue: ${rescue.phrase} right now starts the streak without guilt.`,
+      actionLabel: `Do ${rescue.phrase}`,
+      rescueAction: rescue,
     };
   }
 
@@ -127,16 +235,18 @@ export function getComebackPrompt(input: ComebackPromptInput): ComebackPrompt {
     return {
       kind: "freeze",
       title: "Freeze Shield is armed",
-      message: `No-Zero-Day Rescue: 10 push-ups right now protects your ${streak}-day streak. A Freeze Shield is ready if today slips.`,
-      actionLabel: "Do 10 push-ups",
+      message: `No-Zero-Day Rescue: ${rescue.phrase} right now protects your ${streak}-day streak. A Freeze Shield is ready if today slips.`,
+      actionLabel: `Do ${rescue.phrase}`,
+      rescueAction: rescue,
     };
   }
 
   return {
     kind: "rescue",
     title: "No-Zero-Day Rescue",
-    message: `No-Zero-Day Rescue: 10 push-ups right now protects your ${streak}-day streak.`,
-    actionLabel: "Do 10 push-ups",
+    message: `No-Zero-Day Rescue: ${rescue.phrase} right now protects your ${streak}-day streak.`,
+    actionLabel: `Do ${rescue.phrase}`,
+    rescueAction: rescue,
   };
 }
 
@@ -148,4 +258,65 @@ export function downloadIcsFile(filename: string, contents: string): void {
   link.download = filename;
   link.click();
   URL.revokeObjectURL(url);
+}
+
+export interface BeatLastSnapshot {
+  label: string;
+  kind: "first" | "beat-reps" | "beat-hold" | "matched";
+  priorReps: number | null;
+  priorHoldSeconds: number | null;
+}
+
+export function logMatchesQuestNode(
+  log: { exerciseId?: string | null; exerciseName: string },
+  node: SkillNode,
+): boolean {
+  const id = (log.exerciseId ?? "").toLowerCase();
+  const name = log.exerciseName.toLowerCase();
+  const nodeId = node.id.toLowerCase();
+  if (id === nodeId || id.includes(nodeId)) return true;
+  const nodeName = node.name.toLowerCase();
+  if (name.includes(nodeName) || nodeName.includes(name)) return true;
+  for (const alias of node.aliases ?? []) {
+    if (name.includes(alias.toLowerCase())) return true;
+  }
+  return false;
+}
+
+export function beatLastLabelForExercise(
+  logs: { exerciseId?: string | null; exerciseName: string; reps: number; holdSeconds?: number | null }[],
+  exerciseId: string,
+  exerciseName: string,
+  isHold: boolean,
+): BeatLastSnapshot {
+  const keyName = exerciseName.toLowerCase();
+  const matches = logs.filter((log) => {
+    const id = log.exerciseId?.toLowerCase() ?? "";
+    if (id && id === exerciseId.toLowerCase()) return true;
+    return log.exerciseName.toLowerCase().includes(keyName) || keyName.includes(log.exerciseName.toLowerCase());
+  });
+  if (matches.length === 0) {
+    return {
+      label: "First set today",
+      kind: "first",
+      priorReps: null,
+      priorHoldSeconds: null,
+    };
+  }
+  if (isHold) {
+    const best = Math.max(...matches.map((log) => log.holdSeconds ?? 0));
+    return {
+      label: `Beat last time: ${best}s`,
+      kind: "beat-hold",
+      priorReps: null,
+      priorHoldSeconds: best,
+    };
+  }
+  const best = Math.max(...matches.map((log) => log.reps ?? 0));
+  return {
+    label: `Beat last time: ${best} reps`,
+    kind: "beat-reps",
+    priorReps: best,
+    priorHoldSeconds: null,
+  };
 }

@@ -61,6 +61,14 @@ import {
 } from "@/lib/skillRoadmap";
 import type { ProgressLogSlice } from "@/lib/progress";
 import {
+  adaptiveQuestFromNode,
+  beatLastLabelForExercise,
+  getComebackPrompt,
+  goalToQuestTrack,
+  logMatchesQuestNode,
+  type RescueMicroAction,
+} from "@/lib/reminders";
+import {
   DEFAULT_PLAYER,
   applySetLog,
   levelFromXp,
@@ -375,12 +383,39 @@ export function Dashboard({
 
   const level = levelFromXp(player.xp);
   const xpBar = xpIntoLevel(player.xp);
-  const questNode = getNode(player.currentNodeByTrack.pull) ?? CALISTHENICS_KB[2];
-  const questSets = journey
-    ? journey.todaySets.reduce((sum, log) => sum + log.sets, 0)
-    : player.loggedSets
-        .filter((entry) => entry.at.slice(0, 10) === todayStamp())
-        .reduce((sum, entry) => sum + entry.sets, 0);
+  const questTrack = goalToQuestTrack(journey?.profile.goal ?? journey?.userProfile?.goal);
+  const questNode =
+    getNode(player.currentNodeByTrack[questTrack]) ??
+    getNode(player.currentNodeByTrack.pull) ??
+    CALISTHENICS_KB[2];
+  const adaptiveQuest = useMemo(
+    (): RescueMicroAction => adaptiveQuestFromNode(questNode),
+    [questNode],
+  );
+  const todayQuestLogs = useMemo(() => {
+    if (journey?.todaySets?.length) {
+      return journey.todaySets.filter((log) => logMatchesQuestNode(log, questNode));
+    }
+    return player.loggedSets
+      .filter((entry) => entry.at.slice(0, 10) === todayStamp())
+      .filter((entry) => logMatchesQuestNode({ exerciseId: entry.exercise, exerciseName: entry.exercise }, questNode));
+  }, [journey?.todaySets, player.loggedSets, questNode]);
+  const questSets = todayQuestLogs.reduce((sum, log) => sum + log.sets, 0);
+  const beatLastQuest = useMemo(() => {
+    const history = (journey?.progressLogs ?? journey?.recentLogs ?? []).map((log) => ({
+      exerciseId: log.exerciseId,
+      exerciseName: log.exerciseName,
+      reps: log.reps,
+      holdSeconds: log.holdSeconds,
+    }));
+    const isHold = adaptiveQuest.holdSeconds != null && adaptiveQuest.holdSeconds > 0;
+    return beatLastLabelForExercise(
+      history,
+      adaptiveQuest.exerciseId,
+      adaptiveQuest.exerciseName,
+      isHold,
+    );
+  }, [adaptiveQuest, journey?.progressLogs, journey?.recentLogs]);
   const questTarget = Math.max(1, journey?.profile.dailyTargetSets ?? 3);
   const questProgress = Math.min(100, Math.round((questSets / questTarget) * 100));
   const nextUnlock = questNode.nextNodeId
@@ -559,6 +594,36 @@ export function Dashboard({
     onAnnounce?.(
       `Logged ${saved.log.holdSeconds ? `${saved.log.holdSeconds} seconds` : `${saved.log.reps} reps`} of ${saved.log.exerciseName}, plus ${saved.log.xpEarned} XP.`,
     );
+    const detail = saved.log.holdSeconds
+      ? `${saved.log.holdSeconds}s ${saved.log.exerciseName}`
+      : `${saved.log.reps} reps ${saved.log.exerciseName}`;
+    const cue = `Logged ${detail}. +${saved.log.xpEarned} XP — clean work on today's quest.`;
+    setCoach({
+      kind: "set",
+      coachCue: cue,
+      exercise: saved.log.exerciseName,
+      reps: saved.log.reps,
+      sets: 1,
+      holdSeconds: saved.log.holdSeconds,
+      xpEarned: saved.log.xpEarned,
+      matchedNodeId: input.exerciseId,
+      questDelta: 1,
+      formNote: "",
+      unlockedNext: false,
+      latencyMs: 0,
+      modelUsed: "local-quick-log",
+      ragNodeIds: [],
+    });
+    setCoachReplyText(cue);
+    setTranscript(`Quick log · ${saved.log.exerciseName}`);
+    setPipeline((current) => ({ ...current, coach: "done", tts: "active" }));
+    void speakWithPreferredVoice(cue, player.language, audioRef).then((spoken) => {
+      setPipeline((current) => ({
+        ...current,
+        tts: spoken.ok ? "done" : "error",
+        ttsModel: spoken.voiceMode === "cloned" ? "sarvam-voice-clone" : "bulbul:v4-flash",
+      }));
+    });
   }
 
   function updateLanguage(language: LanguageCode) {
@@ -1062,6 +1127,24 @@ export function Dashboard({
   }
 
   const setsTodayCount = (journey?.todaySets ?? []).reduce((sum, log) => sum + log.sets, 0);
+  const comebackPrompt = useMemo(
+    () =>
+      getComebackPrompt({
+        streak: player.streak,
+        setsToday: setsTodayCount,
+        freezeCount: journey?.profile.streakFreezes ?? (player.streakFreeze ? 1 : 0),
+        goal: journey?.profile.goal,
+        questNode,
+      }),
+    [
+      journey?.profile.goal,
+      journey?.profile.streakFreezes,
+      player.streak,
+      player.streakFreeze,
+      questNode,
+      setsTodayCount,
+    ],
+  );
   const freezeCount = journey?.profile.streakFreezes ?? (player.streakFreeze ? 1 : 0);
   const rankProgress = nextRankProgress(player.xp);
 
@@ -1151,7 +1234,7 @@ export function Dashboard({
         {(
           [
             ["dashboard", "Dashboard"],
-            ["form", "Form Check"],
+            ["form", "Camera Form Check"],
             ["tutorial", "3D Tutorial"],
             ["tree", "Skill Tree / RAG"],
             ["progress", "Progress & Journey"],
@@ -1255,17 +1338,37 @@ export function Dashboard({
             {profileToast}
           </div>
         ) : null}
+        {view === "dashboard" && comebackPrompt.kind !== "protected" ? (
+          <div className="rq-card rounded-2xl border border-[#C8F135]/25 bg-[#C8F135]/10 px-4 py-3">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C8F135]">
+              {comebackPrompt.title}
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-[#eaffb0]">{comebackPrompt.message}</p>
+            {comebackPrompt.rescueAction ? (
+              <button
+                type="button"
+                className="mt-3 min-h-[44px] rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10]"
+                onClick={() =>
+                  void persistManualSet({
+                    exerciseId: comebackPrompt.rescueAction!.exerciseId,
+                    exerciseName: comebackPrompt.rescueAction!.exerciseName,
+                    reps: comebackPrompt.rescueAction!.reps,
+                    holdSeconds: comebackPrompt.rescueAction!.holdSeconds,
+                  })
+                }
+              >
+                {comebackPrompt.actionLabel ?? "Log rescue set"}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         {view === "dashboard" ? (
           <TodaysSessionCard
             setsToday={setsTodayCount}
             dailyTargetSets={journey?.profile.dailyTargetSets ?? 3}
-            onQuickLog={() =>
-              void persistManualSet({
-                exerciseId: "push-standard",
-                exerciseName: "Push-Ups",
-                reps: 10,
-              })
-            }
+            adaptiveQuest={adaptiveQuest}
+            beatLast={beatLastQuest}
+            onQuickLog={(payload) => void persistManualSet(payload)}
             challengeCompletedDate={journey?.userProfile?.dailyChallengeCompletedDate ?? null}
             challengeBusy={quickSetupSaving}
             onCompleteChallenge={async () => {
@@ -1576,7 +1679,9 @@ export function Dashboard({
               <div>
                 <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Today&apos;s Quest</p>
                 <h1 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-none">
-                  Pull Progression: 3×8 Clean Pull-Ups
+                  {questNode.name}: {questNode.targetHoldSeconds
+                    ? `${questNode.targetSets}×${questNode.targetHoldSeconds}s`
+                    : `${questNode.targetSets}×${questNode.targetReps ?? 8}`}
                 </h1>
                 <p className="mt-1 text-sm text-[#94A0B4]">
                   Unlock target: <span className="text-white">{nextUnlock}</span>
@@ -1607,8 +1712,8 @@ export function Dashboard({
                 <span className="text-[#94A0B4]">Transcript · </span>
                 {transcript}
               </p>
-            ) : (
-              <p className="mt-3 text-sm text-[#94A0B4]">Log a set to see the coach response and Bulbul audio here.</p>
+            ) : coach ? null : (
+              <p className="mt-3 text-sm text-[#94A0B4]">Log a set to hear your coach cue.</p>
             )}
 
             {setResult ? (
@@ -1658,7 +1763,7 @@ export function Dashboard({
                     <span />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold">Spoken by Sarvam Bulbul</p>
+                    <p className="text-sm font-semibold">Coach voice cue</p>
                     <p className="text-xs text-[#94A0B4]">
                       {pipeline.ttsModel ?? "bulbul:v4-flash"} · auto-played coaching cue
                     </p>
@@ -1798,7 +1903,7 @@ export function Dashboard({
                         )
                       }
                     >
-                      Ask Sarvam 105B
+                      Ask AI Coach
                     </button>
                     {libraryExerciseTutorial ? (
                       <button
@@ -1960,14 +2065,14 @@ function NodeDetail({
           disabled={busy || !doubt.trim()}
           className="w-full rounded-2xl bg-white px-4 py-2 text-sm font-bold text-[#0A0C10] disabled:opacity-50"
         >
-          Solve with Sarvam 105B
+          Ask AI Coach
         </button>
         <button
           type="button"
           onClick={onTranslate}
           className="w-full rounded-2xl border border-[#C8F135]/40 px-4 py-2 text-sm font-semibold text-[#C8F135]"
         >
-          Translate cues with Mayura
+          Translate cues
         </button>
         {translatedCues ? (
           <ul className="list-disc space-y-1 pl-5 text-sm text-[#d7e0ee]">

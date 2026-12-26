@@ -21,11 +21,13 @@ export function HabitSettingsCard({
   todaySets: todaySetsProp,
   freezeCount: freezeCountProp,
   goal,
+  hideComebackPrompt,
 }: {
   streak?: number;
   todaySets?: number;
   freezeCount?: number;
   goal?: string;
+  hideComebackPrompt?: boolean;
 } = {}) {
   const [timeHHMM, setTimeHHMM] = useState("18:00");
   const [durationMin, setDurationMin] = useState(30);
@@ -161,13 +163,15 @@ export function HabitSettingsCard({
         {notifyOn ? "Turn off browser reminders" : "Enable browser reminders"}
       </button>
 
-      <article className="mt-4 rounded-2xl border border-[#C8F135]/20 bg-[#C8F135]/10 px-3 py-3">
-        <p className="text-xs uppercase tracking-[0.18em] text-[#C8F135]">{prompt.title}</p>
-        <p className="mt-1 text-sm leading-6">{prompt.message}</p>
-        {prompt.actionLabel ? (
-          <p className="mt-2 text-xs text-[#94A0B4]">{prompt.actionLabel} · then log the set.</p>
-        ) : null}
-      </article>
+      {hideComebackPrompt ? null : (
+        <article className="mt-4 rounded-2xl border border-[#C8F135]/20 bg-[#C8F135]/10 px-3 py-3">
+          <p className="text-xs uppercase tracking-[0.18em] text-[#C8F135]">{prompt.title}</p>
+          <p className="mt-1 text-sm leading-6">{prompt.message}</p>
+          {prompt.actionLabel ? (
+            <p className="mt-2 text-xs text-[#94A0B4]">{prompt.actionLabel} · then log the set.</p>
+          ) : null}
+        </article>
+      )}
 
       <p className="mt-2 text-sm text-[#94A0B4]" aria-live="polite">
         {status}

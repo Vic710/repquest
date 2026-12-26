@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { CommunityLeaderboard } from "@/components/CommunityLeaderboard";
 import { HabitSettingsCard } from "@/components/HabitSettingsCard";
 import { ProgressAnalytics } from "@/components/ProgressAnalytics";
@@ -13,6 +13,36 @@ import {
 } from "@/lib/exportData";
 import { isLanguageCode } from "@/lib/languages";
 import type { LanguageCode } from "@/lib/types";
+
+function Collapse({
+  title,
+  summary,
+  children,
+  defaultOpen,
+}: {
+  title: string;
+  summary: string;
+  children: ReactNode;
+  defaultOpen?: boolean;
+}) {
+  return (
+    <details
+      open={defaultOpen}
+      className="rq-card group overflow-hidden rounded-[28px] border border-white/[0.06]"
+    >
+      <summary className="cursor-pointer list-none px-5 py-4 marker:content-none">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">{title}</p>
+            <p className="mt-1 text-sm text-[#94A0B4]">{summary}</p>
+          </div>
+          <span className="shrink-0 text-xs text-[#C8F135] group-open:hidden">Open</span>
+        </div>
+      </summary>
+      <div className="border-t border-white/[0.06] px-5 pb-5">{children}</div>
+    </details>
+  );
+}
 
 export function ProgressJourney({
   snapshot,
@@ -76,16 +106,15 @@ export function ProgressJourney({
   const formPoints = [...snapshot.formHistory].reverse().map((entry) => entry.formScore);
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-3">
       <ProgressAnalytics snapshot={snapshot} onDeleteLog={onDeleteLog} />
 
-      <div className="rq-card rounded-[28px] p-5">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Progress & Journey</p>
-            <h2 className="font-[family-name:var(--font-bebas)] text-4xl">30-day consistency</h2>
-          </div>
-          <div className="flex flex-wrap gap-2 text-xs">
+      <Collapse
+        title="30-day consistency"
+        summary={`Streak ${snapshot.profile.currentStreak} · Longest ${snapshot.profile.longestStreak}`}
+      >
+        <div className="pt-2">
+          <div className="mb-4 flex flex-wrap gap-2 text-xs">
             <span className="rounded-full bg-[#C8F135] px-3 py-1 font-bold text-[#0A0C10]">
               Streak {snapshot.profile.currentStreak}
             </span>
@@ -96,125 +125,107 @@ export function ProgressJourney({
               Freezes {snapshot.profile.streakFreezes}
             </span>
           </div>
-        </div>
-        <div className="grid grid-cols-10 gap-1 sm:grid-cols-[repeat(15,minmax(0,1fr))]">
-          {snapshot.heatmap.map((day) => {
-            const intensity = day.sets === 0 ? 0.08 : 0.25 + (day.sets / maxSets) * 0.75;
-            return (
-              <div
-                key={day.date}
-                title={`${day.date}: ${day.sets} sets · ${day.xp} XP`}
-                className="aspect-square rounded-md"
-                style={{ background: `rgba(200, 241, 53, ${intensity})` }}
-              />
-            );
-          })}
-        </div>
-      </div>
-
-      <article className="rq-card rounded-[28px] p-5">
-        <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Your data</p>
-        <h3 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-none">
-          1-tap export
-        </h3>
-        <p className="mt-2 text-sm text-[#94A0B4]">
-          Download the full workout log as CSV, or the profile snapshot as JSON.
-        </p>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <button
-            type="button"
-            onClick={() => void exportCsv()}
-            className="min-h-[44px] rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10] focus-visible:ring-2 focus-visible:ring-emerald-400"
-          >
-            Export CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => void exportJson()}
-            className="min-h-[44px] rounded-full border border-white/15 px-4 text-sm font-bold focus-visible:ring-2 focus-visible:ring-emerald-400"
-          >
-            Export JSON
-          </button>
-        </div>
-        {exportStatus ? (
-          <p className="mt-2 text-sm text-[#94A0B4]" aria-live="polite">
-            {exportStatus}
-          </p>
-        ) : null}
-      </article>
-
-      <HabitSettingsCard
-        streak={snapshot.profile.currentStreak}
-        todaySets={todaySetCount}
-        freezeCount={snapshot.profile.streakFreezes}
-        goal={snapshot.profile.goal}
-      />
-
-      <WeeklyCoachAndFlex
-        key={coachLanguage}
-        languageCode={coachLanguage}
-        embedded
-      />
-
-      <CommunityLeaderboard />
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <article className="rq-card rounded-[28px] p-5">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Your PR board</p>
-          <ul className="mt-3 space-y-2 text-sm">
-            {snapshot.personalRecords.length === 0 ? (
-              <li className="text-[#94A0B4]">Log a set to start tracking PRs.</li>
-            ) : (
-              snapshot.personalRecords.slice(0, 6).map((record) => (
-                <li key={record.exerciseName} className="flex justify-between gap-3">
-                  <span>{record.exerciseName}</span>
-                  <span className="text-[#C8F135]">
-                    {record.bestHoldSeconds > 0
-                      ? `${record.bestHoldSeconds}s`
-                      : `${record.bestReps} reps`}
-                  </span>
-                </li>
-              ))
-            )}
-          </ul>
-          <Sparkline label="Daily XP" values={xpPoints} />
-          <Sparkline label="Form score" values={formPoints} />
-        </article>
-
-        <article className="rq-card rounded-[28px] p-5">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Journey stats</p>
-          <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-            <Stat label="Sessions" value={snapshot.journey.totalSessions} />
-            <Stat label="Voice logs" value={snapshot.journey.voiceLogs} />
-            <Stat label="Form checks" value={snapshot.journey.formChecks} />
-            <Stat label="Doubts solved" value={snapshot.journey.doubtsSolved} />
+          <div className="grid grid-cols-10 gap-1 sm:grid-cols-[repeat(15,minmax(0,1fr))]">
+            {snapshot.heatmap.map((day) => {
+              const intensity = day.sets === 0 ? 0.08 : 0.25 + (day.sets / maxSets) * 0.75;
+              return (
+                <div
+                  key={day.date}
+                  title={`${day.date}: ${day.sets} sets · ${day.xp} XP`}
+                  className="aspect-square rounded-md"
+                  style={{ background: `rgba(200, 241, 53, ${intensity})` }}
+                />
+              );
+            })}
           </div>
-          <p className="mt-3 text-xs text-[#94A0B4]">
-            Languages · {snapshot.journey.languagesUsed.join(", ") || snapshot.profile.preferredLanguage}
-          </p>
-        </article>
-      </div>
+        </div>
+      </Collapse>
 
-      {snapshot.formHistory.length > 0 ? (
-        <article className="rq-card rounded-[28px] p-5">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Form checks</p>
-          <ul className="mt-3 space-y-2">
-            {snapshot.formHistory.slice(0, 6).map((check) => (
-              <li
-                key={check.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/5 px-3 py-2 text-sm"
-              >
-                <span>
-                  {check.exerciseName} · score {check.formScore}
-                </span>
-                <span className="text-xs text-[#94A0B4]">
-                  {check.createdAt.slice(0, 16).replace("T", " ")}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </article>
-      ) : null}
+      <Collapse title="Export your data" summary="CSV workout log or JSON profile snapshot">
+        <div className="pt-2">
+          <div className="grid gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => void exportCsv()}
+              className="min-h-[44px] rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10] focus-visible:ring-2 focus-visible:ring-emerald-400"
+            >
+              Export CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => void exportJson()}
+              className="min-h-[44px] rounded-full border border-white/15 px-4 text-sm font-bold focus-visible:ring-2 focus-visible:ring-emerald-400"
+            >
+              Export JSON
+            </button>
+          </div>
+          {exportStatus ? (
+            <p className="mt-2 text-sm text-[#94A0B4]" aria-live="polite">
+              {exportStatus}
+            </p>
+          ) : null}
+        </div>
+      </Collapse>
+
+      <Collapse title="Habit & reminders" summary="Calendar block and optional browser nudges">
+        <div className="pt-2">
+          <HabitSettingsCard
+            streak={snapshot.profile.currentStreak}
+            todaySets={todaySetCount}
+            freezeCount={snapshot.profile.streakFreezes}
+            goal={snapshot.profile.goal}
+            hideComebackPrompt
+          />
+        </div>
+      </Collapse>
+
+      <Collapse title="Weekly flex & community" summary="Boss check-in and leaderboard">
+        <div className="space-y-4 pt-2">
+          <WeeklyCoachAndFlex key={coachLanguage} languageCode={coachLanguage} embedded />
+          <CommunityLeaderboard />
+        </div>
+      </Collapse>
+
+      <Collapse title="Journey stats & form" summary="Sessions, languages, recent form checks">
+        <div className="grid gap-4 pt-2 lg:grid-cols-2">
+          <article className="rounded-2xl border border-white/10 bg-white/5 p-4">
+            <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Training mix</p>
+            <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+              <Stat label="Sessions" value={snapshot.journey.totalSessions} />
+              <Stat label="Voice logs" value={snapshot.journey.voiceLogs} />
+              <Stat label="Form checks" value={snapshot.journey.formChecks} />
+              <Stat label="Doubts solved" value={snapshot.journey.doubtsSolved} />
+            </div>
+            <p className="mt-3 text-xs text-[#94A0B4]">
+              Languages ·{" "}
+              {snapshot.journey.languagesUsed.join(", ") || snapshot.profile.preferredLanguage}
+            </p>
+            <Sparkline label="Daily XP" values={xpPoints} />
+            <Sparkline label="Form score" values={formPoints} />
+          </article>
+
+          {snapshot.formHistory.length > 0 ? (
+            <article className="rounded-2xl border border-white/10 bg-white/5 p-4">
+              <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Recent form checks</p>
+              <ul className="mt-3 space-y-2">
+                {snapshot.formHistory.slice(0, 6).map((check) => (
+                  <li
+                    key={check.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/5 px-3 py-2 text-sm"
+                  >
+                    <span>
+                      {check.exerciseName} · score {check.formScore}
+                    </span>
+                    <span className="text-xs text-[#94A0B4]">
+                      {check.createdAt.slice(0, 16).replace("T", " ")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ) : null}
+        </div>
+      </Collapse>
     </section>
   );
 }

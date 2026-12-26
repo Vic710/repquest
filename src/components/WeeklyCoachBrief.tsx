@@ -98,13 +98,13 @@ export function WeeklyCoachBrief({
       }
       if (data.kind === "weekly_brief" && data.weeklyBrief) {
         setBrief(data.weeklyBrief);
-        setCoachNote("Personalized with Sarvam 105B");
+        setCoachNote("Personalized with AI coach");
         return;
       }
       const parsed = parseCoachBriefAnswer(data.answer);
       if (parsed) {
         setBrief(parsed);
-        setCoachNote("Personalized with Sarvam 105B");
+        setCoachNote("Personalized with AI coach");
       } else {
         setBrief(localBrief);
         setCoachNote("Using local recap");
