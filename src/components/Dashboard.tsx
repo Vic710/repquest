@@ -4,8 +4,14 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DoubtSolverPanel } from "@/components/DoubtSolverPanel";
 import { FormChecker } from "@/components/FormChecker";
-import { OnboardingModal } from "@/components/OnboardingModal";
+import { DailyChallengeCard } from "@/components/DailyChallengeCard";
+import { QuickSetupModal } from "@/components/QuickSetupModal";
 import { ProgressJourney } from "@/components/ProgressJourney";
+import {
+  COACH_PERSONA_LABELS,
+  COACH_PERSONAS,
+  type CoachPersona,
+} from "@/lib/userProfile";
 import { CORE_TUTORIAL_MOVES, moveForNode, type TutorialMove } from "@/components/TutorialViewer";
 import type { FormMovementId } from "@/lib/pose";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
@@ -196,7 +202,10 @@ export function Dashboard({
     setJourneyState(next);
     if (next) onSnapshotRef.current?.(next);
   }, []);
-  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showQuickSetup, setShowQuickSetup] = useState(false);
+  const [quickSetupSaving, setQuickSetupSaving] = useState(false);
+  const [profileToast, setProfileToast] = useState<string | null>(null);
+  const [setupBannerDismissed, setSetupBannerDismissed] = useState(false);
   const [tutorialMovePick, setTutorialMovePick] = useState<TutorialMove | null>(null);
   const [localFormMovementPick, setLocalFormMovementPick] = useState<FormMovementId | null>(null);
   const formMovementPick = controlledFormMovementPick ?? localFormMovementPick;
@@ -218,6 +227,44 @@ export function Dashboard({
   const streamRef = useRef<MediaStream | null>(null);
 
   useEffect(() => {
+    try {
+      setSetupBannerDismissed(localStorage.getItem("repquest-personalize-banner-dismissed") === "1");
+    } catch {
+      setSetupBannerDismissed(false);
+    }
+  }, []);
+
+  const saveUserProfile = useCallback(
+    (body: Record<string, unknown>, toastMessage?: string) => {
+      setQuickSetupSaving(true);
+      return fetch("/api/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      })
+        .then((response) => (response.ok ? response.json() : null))
+        .then(
+          (data: { state?: AthleteSnapshot; profile?: { language?: LanguageCode } } | null) => {
+            if (data?.state?.player) {
+              setJourney(data.state);
+              setPlayer(data.state.player);
+              if (data.profile?.language) {
+                setPlayer((current) => ({ ...current, language: data.profile!.language! }));
+              }
+            }
+            if (toastMessage) {
+              setProfileToast(toastMessage);
+              window.setTimeout(() => setProfileToast(null), 3200);
+            }
+            return data;
+          },
+        )
+        .finally(() => setQuickSetupSaving(false));
+    },
+    [setJourney],
+  );
+
+  useEffect(() => {
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
@@ -230,9 +277,6 @@ export function Dashboard({
         if (!cancelled && data?.player) {
           setJourney(data);
           setPlayer(data.player);
-          if (!data.profile.onboardingCompleted) {
-            setShowOnboarding(true);
-          }
         }
       })
       .catch(() => undefined);
@@ -816,7 +860,7 @@ export function Dashboard({
       }
     }
     function onEscape() {
-      setShowOnboarding(false);
+      setShowQuickSetup(false);
     }
     window.addEventListener("repquest:toggle-mic", onToggleMic);
     window.addEventListener("repquest:escape", onEscape);
@@ -1027,12 +1071,57 @@ export function Dashboard({
           </p>
           <button
             type="button"
-            onClick={() => setShowOnboarding(true)}
+            onClick={() => setShowQuickSetup(true)}
             className="min-h-[44px] rounded-full border border-[#b8ff2c]/40 px-3 py-1 text-xs font-semibold text-[#b8ff2c]"
           >
             Goal & Plan
           </button>
         </section>
+        {profileToast ? (
+          <div className="mb-2 rounded-2xl border border-[#b8ff2c]/30 bg-[#b8ff2c]/10 px-4 py-2 text-sm text-[#eaffb0]">
+            {profileToast}
+          </div>
+        ) : null}
+        {view === "dashboard" &&
+        !journey?.userProfile?.onboardingCompleted &&
+        !setupBannerDismissed ? (
+          <div className="mb-2 flex w-full max-w-full items-center gap-2 overflow-hidden rounded-2xl border border-[#b8ff2c]/25 bg-[#b8ff2c]/10 px-3 py-2">
+            <button
+              type="button"
+              onClick={() => setShowQuickSetup(true)}
+              className="min-h-[44px] min-w-0 flex-1 truncate text-left text-sm text-[#eaffb0]"
+            >
+              Personalize your 2027 goal & coach vibe →
+            </button>
+            <button
+              type="button"
+              aria-label="Dismiss personalize banner"
+              onClick={() => {
+                setSetupBannerDismissed(true);
+                try {
+                  localStorage.setItem("repquest-personalize-banner-dismissed", "1");
+                } catch {
+                  /* ignore */
+                }
+              }}
+              className="min-h-[44px] shrink-0 rounded-full px-2 text-xs text-[#93a0b5]"
+            >
+              ✕
+            </button>
+          </div>
+        ) : null}
+        {view === "dashboard" ? (
+          <DailyChallengeCard
+            completedDate={journey?.userProfile?.dailyChallengeCompletedDate ?? null}
+            busy={quickSetupSaving}
+            onComplete={async () => {
+              const data = (await saveUserProfile({ action: "completeDailyChallenge" })) as
+                | { alreadyCompleted?: boolean }
+                | null;
+              return { alreadyCompleted: Boolean(data?.alreadyCompleted) };
+            }}
+          />
+        ) : null}
         {view === "dashboard" ? (
           <NextActionStrip
             setsToday={(journey?.todaySets ?? []).reduce((sum, log) => sum + log.sets, 0)}
@@ -1154,16 +1243,27 @@ export function Dashboard({
 
         <section className={`grid gap-3 lg:grid-cols-12 ${view === "dashboard" ? "" : "hidden"}`}>
           <article className="rq-card rq-glow rounded-[28px] p-4 md:p-3 lg:col-span-5">
-            <div className="mb-3 flex items-center justify-between gap-3 md:mb-2">
-              <div>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 md:mb-2">
+              <div className="min-w-0">
                 <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Hands-Free Sarvam Voice Coach</p>
                 <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-none">
                   Speak the set. Hear the next cue.
                 </h2>
               </div>
-              <span className="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-300">
-                Live pipeline
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-300">
+                  Live pipeline
+                </span>
+                <CoachPersonaPills
+                  persona={journey?.userProfile?.coachPersona ?? "encouraging"}
+                  onChange={(next) =>
+                    void saveUserProfile(
+                      { coachPersona: next },
+                      `Coach vibe: ${COACH_PERSONA_LABELS[next]}`,
+                    )
+                  }
+                />
+              </div>
             </div>
 
             <div className={`flex flex-col items-center gap-1 rounded-3xl border border-white/5 bg-black/20 px-4 ${coach ? "py-1" : "py-2"}`}>
@@ -1581,38 +1681,27 @@ export function Dashboard({
         </section>
       </main>
 
-      {showOnboarding ? (
-        <OnboardingModal
-          key={`${journey?.profile.goal ?? "new"}-${journey?.profile.level ?? "new"}-${journey?.profile.preferredLanguage ?? player.language}-${journey?.profile.dailyTargetSets ?? 3}`}
+      {showQuickSetup ? (
+        <QuickSetupModal
           language={player.language}
-          profile={journey?.profile ?? null}
-          onClose={() => {
-            setShowOnboarding(false);
-            void fetch("/api/onboarding", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ onboardingCompleted: true }),
-            });
+          saving={quickSetupSaving}
+          initial={{
+            goal: journey?.userProfile?.goal,
+            coachPersona: journey?.userProfile?.coachPersona,
+            equipment: journey?.userProfile?.equipment,
+            language: journey?.userProfile?.language ?? player.language,
           }}
-          onSave={(input: {
-            goal: AthleteGoal;
-            level: AthleteLevel;
-            preferredLanguage: LanguageCode;
-            dailyTargetSets: number;
-          }) => {
-            void fetch("/api/onboarding", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ ...input, onboardingCompleted: true }),
-            })
-              .then((response) => (response.ok ? response.json() : null))
-              .then((data: AthleteSnapshot | null) => {
-                if (data?.player) {
-                  setJourney(data);
-                  setPlayer(data.player);
-                }
-                setShowOnboarding(false);
-              });
+          onSkip={() => setShowQuickSetup(false)}
+          onSave={(input) => {
+            void saveUserProfile(input, "2027 plan saved — coach vibe updated!").then(() => {
+              setShowQuickSetup(false);
+              setSetupBannerDismissed(true);
+              try {
+                localStorage.setItem("repquest-personalize-banner-dismissed", "1");
+              } catch {
+                /* ignore */
+              }
+            });
           }}
         />
       ) : null}
@@ -1830,6 +1919,33 @@ function NextActionStrip({
           {action.quickWinLabel}
         </button>
       ) : null}
+    </div>
+  );
+}
+
+function CoachPersonaPills({
+  persona,
+  onChange,
+}: {
+  persona: CoachPersona;
+  onChange: (next: CoachPersona) => void;
+}) {
+  return (
+    <div className="rq-pill-scroll max-w-[min(100%,20rem)]">
+      {COACH_PERSONAS.map((id) => (
+        <button
+          key={id}
+          type="button"
+          onClick={() => onChange(id)}
+          className={`min-h-[36px] shrink-0 rounded-full px-3 py-1.5 text-[10px] font-semibold ${
+            persona === id
+              ? "bg-[#b8ff2c] text-[#090c12]"
+              : "border border-white/15 bg-black/30 text-[#eaffb0]"
+          }`}
+        >
+          {id === "encouraging" ? "Encouraging" : id === "drill_sergeant" ? "Drill Sgt" : "Gym Bro"}
+        </button>
+      ))}
     </div>
   );
 }

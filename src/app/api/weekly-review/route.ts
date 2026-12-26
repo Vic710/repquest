@@ -4,6 +4,7 @@ import {
   listAllSetLogs,
   listFormChecks,
 } from "@/lib/db";
+import { ensureUserProfile } from "@/lib/userProfileDb";
 import { isLanguageCode } from "@/lib/languages";
 import { enforceRateLimit, readLimitedBytes } from "@/lib/rate-limit";
 import { chatComplete, isSarvamConfigured, jsonError } from "@/lib/sarvam";
@@ -105,9 +106,10 @@ export async function POST(request: Request) {
     }
 
     const profile = ensureProfile(userId);
+    const userProfile = ensureUserProfile(userId);
     const languageCode = resolveLanguage(
       body.languageCode ?? body.language_code,
-      profile.preferredLanguage,
+      userProfile.language ?? profile.preferredLanguage,
     );
     const stats = loadWeeklyReviewStats(userId);
     const fallback = buildFallbackWeeklyReview(stats, languageCode);
@@ -126,7 +128,15 @@ export async function POST(request: Request) {
       temperature: 0.4,
       maxTokens: 400,
       messages: [
-        { role: "system", content: buildWeeklyReviewPrompt(stats, languageCode) },
+        {
+          role: "system",
+          content: buildWeeklyReviewPrompt(
+            stats,
+            languageCode,
+            userProfile.coachPersona,
+            userProfile.goal,
+          ),
+        },
         {
           role: "user",
           content: "Write this athlete's weekly coaching review now.",

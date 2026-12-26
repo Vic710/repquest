@@ -1,0 +1,188 @@
+import {
+  DAILY_CHALLENGE_XP,
+  dailyChallengeForDate,
+  todayDateKey,
+} from "@/lib/dailyChallenge";
+import { getDb, ensureProfile, insertSetLog, listSetLogs, updateProfile } from "@/lib/db";
+import {
+  DEFAULT_USER_PROFILE,
+  mapResolutionGoalToAthleteGoal,
+  parseUserLanguage,
+  isCoachPersona,
+  isEquipmentOption,
+  isResolutionGoal,
+  type UserProfile,
+} from "@/lib/userProfile";
+import { nextStreak, rankForXp, dayStamp } from "@/lib/retention";
+
+function nowIso(): string {
+  return new Date().toISOString();
+}
+
+function mapRow(row: Record<string, unknown>): UserProfile {
+  return {
+    userId: String(row.user_id),
+    goal: String(row.goal) as UserProfile["goal"],
+    coachPersona: String(row.coach_persona) as UserProfile["coachPersona"],
+    equipment: String(row.equipment) as UserProfile["equipment"],
+    language: row.language as UserProfile["language"],
+    onboardingCompleted: Number(row.onboarding_completed) === 1,
+    dailyChallengeCompletedDate:
+      row.daily_challenge_completed_date == null
+        ? null
+        : String(row.daily_challenge_completed_date),
+    updatedAt: String(row.updated_at),
+  };
+}
+
+export function ensureUserProfile(userId: string): UserProfile {
+  const existing = getUserProfile(userId);
+  if (existing) return existing;
+  const athlete = ensureProfile(userId);
+  const stamp = nowIso();
+  getDb()
+    .prepare(
+      `INSERT INTO user_profile (
+        user_id, goal, coach_persona, equipment, language,
+        onboarding_completed, daily_challenge_completed_date, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      userId,
+      DEFAULT_USER_PROFILE.goal,
+      DEFAULT_USER_PROFILE.coachPersona,
+      DEFAULT_USER_PROFILE.equipment,
+      athlete.preferredLanguage,
+      athlete.onboardingCompleted ? 1 : 0,
+      null,
+      stamp,
+    );
+  return getUserProfile(userId)!;
+}
+
+export function getUserProfile(userId: string): UserProfile | null {
+  const row = getDb()
+    .prepare(`SELECT * FROM user_profile WHERE user_id = ?`)
+    .get(userId) as Record<string, unknown> | undefined;
+  return row ? mapRow(row) : null;
+}
+
+export function saveUserProfile(
+  userId: string,
+  patch: Partial<
+    Pick<
+      UserProfile,
+      | "goal"
+      | "coachPersona"
+      | "equipment"
+      | "language"
+      | "onboardingCompleted"
+      | "dailyChallengeCompletedDate"
+    >
+  >,
+): UserProfile {
+  const current = ensureUserProfile(userId);
+  const next: UserProfile = {
+    ...current,
+    ...patch,
+    updatedAt: nowIso(),
+  };
+  getDb()
+    .prepare(
+      `UPDATE user_profile SET
+        goal = ?, coach_persona = ?, equipment = ?, language = ?,
+        onboarding_completed = ?, daily_challenge_completed_date = ?, updated_at = ?
+      WHERE user_id = ?`,
+    )
+    .run(
+      next.goal,
+      next.coachPersona,
+      next.equipment,
+      next.language,
+      next.onboardingCompleted ? 1 : 0,
+      next.dailyChallengeCompletedDate,
+      next.updatedAt,
+      userId,
+    );
+
+  updateProfile(userId, {
+    preferredLanguage: next.language,
+    goal: mapResolutionGoalToAthleteGoal(next.goal),
+    onboardingCompleted: next.onboardingCompleted,
+  });
+
+  return getUserProfile(userId)!;
+}
+
+export function completeDailyChallenge(
+  userId: string,
+  dateKey = todayDateKey(),
+): { alreadyCompleted: boolean } {
+  const profile = ensureUserProfile(userId);
+  if (profile.dailyChallengeCompletedDate === dateKey) {
+    return { alreadyCompleted: true };
+  }
+
+  const challenge = dailyChallengeForDate(dateKey);
+  const athlete = ensureProfile(userId);
+  const lastLog = listSetLogs(userId, 1)[0];
+  const streak = nextStreak({
+    currentStreak: athlete.currentStreak,
+    longestStreak: athlete.longestStreak,
+    streakFreezes: athlete.streakFreezes,
+    lastWorkoutDate: lastLog ? dayStamp(lastLog.loggedAt) : null,
+    today: dateKey,
+  });
+  const xp = athlete.xp + DAILY_CHALLENGE_XP;
+
+  insertSetLog({
+    userId,
+    exerciseId: challenge.exerciseId,
+    exerciseName: challenge.exerciseName,
+    reps: challenge.reps,
+    sets: 1,
+    holdSeconds: challenge.holdSeconds,
+    rpe: null,
+    xpEarned: DAILY_CHALLENGE_XP,
+    source: "manual",
+    transcript: challenge.transcript,
+    coachCue: "Daily micro-challenge crushed — keep that momentum!",
+    languageCode: profile.language,
+    isNewPr: false,
+  });
+
+  updateProfile(userId, {
+    xp,
+    rank: rankForXp(xp),
+    currentStreak: streak.currentStreak,
+    longestStreak: streak.longestStreak,
+    streakFreezes: streak.streakFreezes,
+  });
+
+  saveUserProfile(userId, { dailyChallengeCompletedDate: dateKey });
+
+  return { alreadyCompleted: false };
+}
+
+export function mergeUserProfilePatch(
+  userId: string,
+  body: Record<string, unknown>,
+): UserProfile {
+  const current = ensureUserProfile(userId);
+  return saveUserProfile(userId, {
+    goal: isResolutionGoal(body.goal) ? body.goal : current.goal,
+    coachPersona: isCoachPersona(body.coachPersona) ? body.coachPersona : current.coachPersona,
+    equipment: isEquipmentOption(body.equipment) ? body.equipment : current.equipment,
+    language: parseUserLanguage(body.language ?? body.language_code, current.language),
+    onboardingCompleted:
+      body.onboardingCompleted === true
+        ? true
+        : body.onboardingCompleted === false
+          ? false
+          : current.onboardingCompleted,
+    dailyChallengeCompletedDate:
+      typeof body.dailyChallengeCompletedDate === "string"
+        ? body.dailyChallengeCompletedDate
+        : current.dailyChallengeCompletedDate,
+  });
+}

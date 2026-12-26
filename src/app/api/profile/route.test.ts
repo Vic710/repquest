@@ -1,0 +1,72 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { GET, POST } from "@/app/api/profile/route";
+import { resetDbForTests } from "@/lib/db";
+
+let dataDir = "";
+
+beforeEach(() => {
+  dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "repquest-profile-"));
+  process.env.REPQUEST_DATA_DIR = dataDir;
+  resetDbForTests();
+});
+
+afterEach(() => {
+  resetDbForTests();
+  fs.rmSync(dataDir, { recursive: true, force: true });
+  delete process.env.REPQUEST_DATA_DIR;
+});
+
+describe("/api/profile", () => {
+  it("returns defaults on GET", async () => {
+    const response = await GET(new Request("http://localhost/api/profile"));
+    expect(response.status).toBe(200);
+    const data = (await response.json()) as {
+      profile: {
+        goal: string;
+        coachPersona: string;
+        equipment: string;
+        onboardingCompleted: boolean;
+        dailyChallengeCompletedDate: string | null;
+      };
+    };
+    expect(data.profile.goal).toBe("first-10-pullups");
+    expect(data.profile.coachPersona).toBe("encouraging");
+    expect(data.profile.equipment).toBe("none");
+    expect(data.profile.onboardingCompleted).toBe(false);
+    expect(data.profile.dailyChallengeCompletedDate).toBeNull();
+  });
+
+  it("persists POST updates", async () => {
+    const response = await POST(
+      new Request("http://localhost/api/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          goal: "50-pushups",
+          coachPersona: "gym_bro",
+          equipment: "pullup_bar",
+          language: "hi-IN",
+          onboardingCompleted: true,
+        }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    const saved = (await response.json()) as {
+      profile: { goal: string; coachPersona: string; language: string; onboardingCompleted: boolean };
+      state: { profile: { goal: string; preferredLanguage: string } };
+    };
+    expect(saved.profile.goal).toBe("50-pushups");
+    expect(saved.profile.coachPersona).toBe("gym_bro");
+    expect(saved.profile.language).toBe("hi-IN");
+    expect(saved.profile.onboardingCompleted).toBe(true);
+    expect(saved.state.profile.preferredLanguage).toBe("hi-IN");
+    expect(saved.state.profile.goal).toBe("daily_consistency");
+
+    const hydrated = await GET(new Request("http://localhost/api/profile"));
+    const again = (await hydrated.json()) as { profile: { coachPersona: string } };
+    expect(again.profile.coachPersona).toBe("gym_bro");
+  });
+});

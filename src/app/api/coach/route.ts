@@ -1,5 +1,5 @@
 import { getSkill } from "@/data/skill-tree";
-import { requireSignedInCaller } from "@/lib/caller";
+import { requireAthleteId, requireSignedInCaller } from "@/lib/caller";
 import { isLanguageCode, languageInstruction } from "@/lib/languages";
 import {
   extractJsonObject,
@@ -8,11 +8,23 @@ import {
 } from "@/lib/parse";
 import { detectCoachMode, retrieveGrounding } from "@/lib/rag";
 import { enforceRateLimit, readLimitedBytes } from "@/lib/rate-limit";
+import { appendPersonaToSystemPrompt } from "@/lib/coachPersona";
 import { chatComplete, jsonError } from "@/lib/sarvam";
+import {
+  isCoachPersona,
+  type CoachPersona,
+  type ResolutionGoal,
+} from "@/lib/userProfile";
+import { ensureUserProfile } from "@/lib/userProfileDb";
 import type { CoachRequest, LanguageCode } from "@/lib/types";
 
-function setSystemPrompt(language: LanguageCode, context: string): string {
-  return [
+function setSystemPrompt(
+  language: LanguageCode,
+  context: string,
+  persona: CoachPersona,
+  resolutionGoal: ResolutionGoal,
+): string {
+  const base = [
     "You are RepQuest, a strict but encouraging calisthenics coach.",
     "Ground every claim in the knowledge base context. Do not invent unlock standards.",
     "Parse the athlete's set log, including Hinglish and Indic phrasing.",
@@ -27,10 +39,16 @@ function setSystemPrompt(language: LanguageCode, context: string): string {
     "Knowledge base context:",
     context,
   ].join("\n");
+  return appendPersonaToSystemPrompt(base, persona, resolutionGoal);
 }
 
-function doubtSystemPrompt(language: LanguageCode, context: string): string {
-  return [
+function doubtSystemPrompt(
+  language: LanguageCode,
+  context: string,
+  persona: CoachPersona,
+  resolutionGoal: ResolutionGoal,
+): string {
+  const base = [
     "You are RepQuest, a calisthenics coach answering form and progression doubts.",
     "Use only the grounded knowledge base context. If the context is thin, say so and give the safest regression.",
     "Return ONLY a JSON object with keys: answer, coachCue, matchedNodeId.",
@@ -40,6 +58,7 @@ function doubtSystemPrompt(language: LanguageCode, context: string): string {
     "Knowledge base context:",
     context,
   ].join("\n");
+  return appendPersonaToSystemPrompt(base, persona, resolutionGoal);
 }
 
 export async function POST(request: Request) {
@@ -65,9 +84,18 @@ export async function POST(request: Request) {
       );
     }
 
+    const athleteId = await requireAthleteId(request);
+    const storedProfile =
+      athleteId instanceof Response ? null : ensureUserProfile(athleteId);
+    const bodyPersona = (body as { coachPersona?: unknown }).coachPersona;
+    const persona = isCoachPersona(bodyPersona)
+      ? bodyPersona
+      : (storedProfile?.coachPersona ?? "encouraging");
+    const resolutionGoal = storedProfile?.goal ?? "first-10-pullups";
+
     const language: LanguageCode = isLanguageCode(body.language_code ?? "")
       ? (body.language_code as LanguageCode)
-      : "en-IN";
+      : (storedProfile?.language ?? "en-IN");
     const mode = detectCoachMode(text, body.mode ?? "auto");
     const { nodes, context, sourceIds } = retrieveGrounding(text, body.nodeId);
     const primary = (body.nodeId && getSkill(body.nodeId)) || nodes[0];
@@ -80,7 +108,10 @@ export async function POST(request: Request) {
         temperature: 0.2,
         maxTokens: 1100,
         messages: [
-          { role: "system", content: doubtSystemPrompt(language, context) },
+          {
+            role: "system",
+            content: doubtSystemPrompt(language, context, persona, resolutionGoal),
+          },
           { role: "user", content: text },
         ],
       });
@@ -103,7 +134,10 @@ export async function POST(request: Request) {
       temperature: 0.2,
       maxTokens: 800,
       messages: [
-        { role: "system", content: setSystemPrompt(language, context) },
+        {
+          role: "system",
+          content: setSystemPrompt(language, context, persona, resolutionGoal),
+        },
         { role: "user", content: text },
       ],
     });
