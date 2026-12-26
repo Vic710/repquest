@@ -348,7 +348,7 @@ export function GuidedWorkoutMode({
           <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl text-amber-300">
             30-Day New Year Resolution
           </h2>
-          <p className="mt-2 max-w-2xl text-sm text-[#93a0b5]">
+          <p className="mt-2 max-w-2xl text-sm text-[#94A0B4]">
             Pick a skill goal, follow today&apos;s sets, and let the rest timer plus Bulbul voice cue keep the
             session moving.
           </p>
@@ -358,7 +358,7 @@ export function GuidedWorkoutMode({
           <p className="mt-1 text-lg font-semibold text-amber-200">
             {stats.completedCount}/30 days · {stats.completionPercent}%
           </p>
-          <p className="text-xs text-[#93a0b5]">
+          <p className="text-xs text-[#94A0B4]">
             Streak {stats.currentStreak} · Next day {stats.nextIncompleteDay ?? "done"}
           </p>
         </div>
@@ -381,7 +381,7 @@ export function GuidedWorkoutMode({
       ) : null}
 
       <div className="mt-5 grid gap-3 md:grid-cols-3">
-        <label className="text-xs uppercase tracking-wider text-[#93a0b5]">
+        <label className="text-xs uppercase tracking-wider text-[#94A0B4]">
           Goal
           <select
             value={selectedGoal}
@@ -395,7 +395,7 @@ export function GuidedWorkoutMode({
             ))}
           </select>
         </label>
-        <label className="text-xs uppercase tracking-wider text-[#93a0b5]">
+        <label className="text-xs uppercase tracking-wider text-[#94A0B4]">
           Level
           <select
             value={selectedLevel}
@@ -409,7 +409,7 @@ export function GuidedWorkoutMode({
             ))}
           </select>
         </label>
-        <label className="text-xs uppercase tracking-wider text-[#93a0b5]">
+        <label className="text-xs uppercase tracking-wider text-[#94A0B4]">
           Voice language
           <select
             value={selectedLanguage}
@@ -426,7 +426,7 @@ export function GuidedWorkoutMode({
       </div>
 
       <div className="mt-5">
-        <p className="text-xs uppercase tracking-wider text-[#93a0b5]">30-day strip</p>
+        <p className="text-xs uppercase tracking-wider text-[#94A0B4]">30-day strip</p>
         <div className="mt-2 flex gap-1.5 overflow-x-auto pb-2">
           {plan.days.map((planDay) => {
             const done = mergedCompletedDays.includes(planDay.dayNumber);
@@ -438,13 +438,13 @@ export function GuidedWorkoutMode({
                 onClick={() => setSelectedDay(planDay.dayNumber)}
                 className={`h-10 min-w-10 rounded-xl border text-xs font-semibold ${
                   done && active
-                    ? "border-emerald-200 bg-emerald-400 text-[#090c12] ring-2 ring-emerald-200"
+                    ? "border-emerald-200 bg-emerald-400 text-[#0A0C10] ring-2 ring-emerald-200"
                     : done
                       ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-200"
                       : active
-                        ? "border-amber-300 bg-amber-300 text-[#090c12]"
+                        ? "border-amber-300 bg-amber-300 text-[#0A0C10]"
                         : planDay.kind === "recovery"
-                          ? "border-white/10 bg-white/5 text-[#93a0b5]"
+                          ? "border-white/10 bg-white/5 text-[#94A0B4]"
                           : "border-white/10 bg-[#0b1018] text-white"
                 }`}
                 aria-label={`Day ${planDay.dayNumber}${done ? ", completed" : ""}`}
@@ -468,14 +468,14 @@ export function GuidedWorkoutMode({
               <button
                 type="button"
                 onClick={() => onStartWorkout(day)}
-                className="mt-3 min-h-[48px] w-full rounded-full bg-[#b8ff2c] px-4 text-sm font-bold text-[#090c12] sm:w-auto"
+                className="mt-3 min-h-[48px] w-full rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10] sm:w-auto"
               >
                 Start workout
               </button>
             ) : null}
           </div>
           <div className="rounded-2xl bg-white/5 px-3 py-2 text-sm">
-            <p className="text-[10px] uppercase tracking-wider text-[#93a0b5]">Estimated</p>
+            <p className="text-[10px] uppercase tracking-wider text-[#94A0B4]">Estimated</p>
             <p className="font-semibold">{day.estimatedMinutes} min</p>
           </div>
         </div>
@@ -486,7 +486,7 @@ export function GuidedWorkoutMode({
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h4 className="font-semibold">{exercise.name}</h4>
-                  <p className="mt-1 text-sm text-[#93a0b5]">{exercise.formCue}</p>
+                  <p className="mt-1 text-sm text-[#94A0B4]">{exercise.formCue}</p>
                 </div>
                 <p className="text-xs text-amber-200">
                   {exercise.sets} sets ·{" "}
@@ -510,7 +510,7 @@ export function GuidedWorkoutMode({
                       className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
                         done
                           ? "bg-emerald-400/20 text-emerald-200"
-                          : "bg-amber-300 text-[#090c12] disabled:opacity-50"
+                          : "bg-amber-300 text-[#0A0C10] disabled:opacity-50"
                       }`}
                     >
                       {done ? "Logged ✓" : `Log Set ${setNumber}`}
@@ -596,7 +596,7 @@ export function GuidedWorkoutMode({
             <button
               type="button"
               onClick={() => void playVoiceCue(activeRest.nextCue)}
-              className="rounded-full bg-emerald-400 px-3 py-2 text-xs font-bold text-[#090c12]"
+              className="rounded-full bg-emerald-400 px-3 py-2 text-xs font-bold text-[#0A0C10]"
             >
               Voice cue
             </button>

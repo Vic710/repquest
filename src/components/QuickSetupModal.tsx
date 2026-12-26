@@ -59,7 +59,7 @@ export function QuickSetupModal({
         <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">3-tap setup</p>
+              <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">3-tap setup</p>
               <h2
                 id="quick-setup-title"
                 className="font-[family-name:var(--font-bebas)] text-3xl leading-tight sm:text-4xl"
@@ -70,17 +70,17 @@ export function QuickSetupModal({
             <button
               type="button"
               onClick={onSkip}
-              className="min-h-[44px] shrink-0 rounded-full border border-white/20 px-3 py-2 text-xs font-semibold text-[#93a0b5]"
+              className="min-h-[44px] shrink-0 rounded-full border border-white/20 px-3 py-2 text-xs font-semibold text-[#94A0B4]"
             >
               Skip for now
             </button>
           </div>
 
-          <p className="mt-2 text-sm text-[#93a0b5]">
+          <p className="mt-2 text-sm text-[#94A0B4]">
             Three quick taps to tailor your 2027 plan and AI coach — or skip anytime.
           </p>
 
-          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#b8ff2c]">
+          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#C8F135]">
             2027 resolution goal
           </p>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -91,7 +91,7 @@ export function QuickSetupModal({
                 onClick={() => setGoal(id)}
                 className={`min-h-[48px] rounded-2xl border px-3 py-2 text-left text-sm font-semibold ${
                   goal === id
-                    ? "border-[#b8ff2c] bg-[#b8ff2c]/12 text-[#eaffb0]"
+                    ? "border-[#C8F135] bg-[#C8F135]/12 text-[#eaffb0]"
                     : "border-white/10 bg-white/5"
                 }`}
               >
@@ -100,7 +100,7 @@ export function QuickSetupModal({
             ))}
           </div>
 
-          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#b8ff2c]">Coach vibe</p>
+          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#C8F135]">Coach vibe</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {COACH_PERSONAS.map((id) => (
               <button
@@ -109,7 +109,7 @@ export function QuickSetupModal({
                 onClick={() => setCoachPersona(id)}
                 className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-semibold ${
                   coachPersona === id
-                    ? "bg-[#b8ff2c] text-[#090c12]"
+                    ? "bg-[#C8F135] text-[#0A0C10]"
                     : "border border-white/15 bg-white/5 text-[#eaffb0]"
                 }`}
               >
@@ -118,7 +118,7 @@ export function QuickSetupModal({
             ))}
           </div>
 
-          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#b8ff2c]">Equipment</p>
+          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#C8F135]">Equipment</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {EQUIPMENT_OPTIONS.map((id) => (
               <button
@@ -136,7 +136,7 @@ export function QuickSetupModal({
             ))}
           </div>
 
-          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#93a0b5]">Coach language</p>
+          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#94A0B4]">Coach language</p>
           <select
             value={lang}
             onChange={(event) => setLang(event.target.value as LanguageCode)}
@@ -164,7 +164,7 @@ export function QuickSetupModal({
                 onboardingCompleted: true,
               })
             }
-            className="min-h-[48px] w-full rounded-2xl bg-[#b8ff2c] px-4 py-3 text-sm font-bold text-[#090c12] disabled:opacity-50"
+            className="min-h-[48px] w-full rounded-2xl bg-[#C8F135] px-4 py-3 text-sm font-bold text-[#0A0C10] disabled:opacity-50"
           >
             {saving ? "Saving…" : "Save my 2027 plan"}
           </button>

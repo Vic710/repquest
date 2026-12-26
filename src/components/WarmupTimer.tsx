@@ -203,11 +203,11 @@ export function WarmupTimer({
     <section className={shell}>
       {!embedded ? (
         <>
-          <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">3-minute warm-up</p>
+          <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">3-minute warm-up</p>
           <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none">
             Joint mobility timer
           </h2>
-          <p className="mt-2 text-sm text-[#93a0b5]">
+          <p className="mt-2 text-sm text-[#94A0B4]">
             Prep wrists, shoulders, hips, and trunk before the first working set.
           </p>
         </>
@@ -221,7 +221,7 @@ export function WarmupTimer({
             onClick={() => selectRoutine(entry.id)}
             className={`min-h-[44px] rounded-2xl px-3 text-left text-sm font-semibold ${
               entry.id === routineId
-                ? "bg-[#b8ff2c] text-[#090c12]"
+                ? "bg-[#C8F135] text-[#0A0C10]"
                 : "border border-white/10 bg-white/5"
             }`}
           >
@@ -245,7 +245,7 @@ export function WarmupTimer({
             cy="64"
             r={RING_RADIUS}
             fill="none"
-            stroke="#b8ff2c"
+            stroke="#C8F135"
             strokeWidth="10"
             strokeLinecap="round"
             strokeDasharray={RING_CIRCUMFERENCE}
@@ -265,8 +265,8 @@ export function WarmupTimer({
           </text>
         </svg>
         <p className="mt-2 text-lg font-semibold">{move?.name}</p>
-        <p className="mt-1 text-center text-sm text-[#93a0b5]">{move?.cue}</p>
-        <p className="mt-2 text-xs uppercase tracking-[0.18em] text-[#93a0b5]">
+        <p className="mt-1 text-center text-sm text-[#94A0B4]">{move?.cue}</p>
+        <p className="mt-2 text-xs uppercase tracking-[0.18em] text-[#94A0B4]">
           {upcoming ? `Next · ${upcoming.name}` : "Last move"}
         </p>
       </div>
@@ -275,7 +275,7 @@ export function WarmupTimer({
         <button
           type="button"
           onClick={() => setRunning((value) => !value)}
-          className="min-h-[44px] rounded-full bg-[#b8ff2c] px-4 text-sm font-bold text-[#090c12]"
+          className="min-h-[44px] rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10]"
         >
           {running ? "Pause" : "Play"}
         </button>
@@ -301,13 +301,13 @@ export function WarmupTimer({
               void speakCue(move.spokenCue);
             }
           }}
-          className="min-h-[44px] rounded-full border border-[#b8ff2c]/40 px-4 text-sm font-bold text-[#b8ff2c]"
+          className="min-h-[44px] rounded-full border border-[#C8F135]/40 px-4 text-sm font-bold text-[#C8F135]"
         >
           {voiceOn ? "Bulbul cues on" : "Speak cue"}
         </button>
       </div>
 
-      <label className="mt-3 block text-sm text-[#93a0b5]" htmlFor="warmup-language">
+      <label className="mt-3 block text-sm text-[#94A0B4]" htmlFor="warmup-language">
         Voice language
       </label>
       <select
@@ -331,7 +331,7 @@ export function WarmupTimer({
           Warm-up cue audio
         </audio>
       ) : null}
-      <p className="mt-2 text-sm text-[#93a0b5]" aria-live="polite">
+      <p className="mt-2 text-sm text-[#94A0B4]" aria-live="polite">
         {status}
       </p>
       {error ? (

@@ -99,16 +99,16 @@ function Figure({ move, playing, speed, phase, highlight, onPhaseChange }: Tutor
         <meshStandardMaterial color="#1f2937" />
       </mesh>
       <group ref={leftArm} position={[-0.28, 1.05, 0]} rotation={[0, 0, initial.arm]}>
-        <LimbMesh color={highlight === "shoulder" || highlight === "elbow" ? "#b8ff2c" : "#93a0b5"} />
+        <LimbMesh color={highlight === "shoulder" || highlight === "elbow" ? "#C8F135" : "#94A0B4"} />
       </group>
       <group ref={rightArm} position={[0.28, 1.05, 0]} rotation={[0, 0, -initial.arm]}>
-        <LimbMesh color={highlight === "shoulder" || highlight === "elbow" ? "#b8ff2c" : "#93a0b5"} />
+        <LimbMesh color={highlight === "shoulder" || highlight === "elbow" ? "#C8F135" : "#94A0B4"} />
       </group>
       <group ref={leftLeg} position={[-0.12, 0.45, 0]} rotation={[initial.leg, 0, 0]}>
-        <LimbMesh color={highlight === "hip" || highlight === "knee" ? "#34d399" : "#93a0b5"} />
+        <LimbMesh color={highlight === "hip" || highlight === "knee" ? "#34d399" : "#94A0B4"} />
       </group>
       <group ref={rightLeg} position={[0.12, 0.45, 0]} rotation={[initial.leg, 0, 0]}>
-        <LimbMesh color={highlight === "hip" || highlight === "knee" ? "#34d399" : "#93a0b5"} />
+        <LimbMesh color={highlight === "hip" || highlight === "knee" ? "#34d399" : "#94A0B4"} />
       </group>
     </group>
   );
@@ -160,7 +160,7 @@ export function TutorialViewer(props: TutorialViewerProps) {
         <ambientLight intensity={0.7} />
         <directionalLight position={[3, 5, 2]} intensity={1.4} />
         <Figure {...props} />
-        <Grid args={[8, 8]} cellColor="#1f2937" sectionColor="#b8ff2c" fadeDistance={12} />
+        <Grid args={[8, 8]} cellColor="#1f2937" sectionColor="#C8F135" fadeDistance={12} />
         <OrbitControls enablePan={false} target={[0, 1.18, 0]} />
       </Canvas>
     </div>
@@ -190,16 +190,16 @@ export function Exercise3DViewer({ move, title, onOpenFormChecker }: Exercise3DV
       ) : null}
       {muscles ? (
         <div className="rq-pill-scroll mt-2 max-w-full">
-          <span className="shrink-0 text-xs uppercase tracking-wider text-[#93a0b5]">Primary</span>
+          <span className="shrink-0 text-xs uppercase tracking-wider text-[#94A0B4]">Primary</span>
           {muscles.primary.map((label) => (
             <span
               key={label}
-              className="min-h-[36px] shrink-0 rounded-full bg-[#b8ff2c]/15 px-3 py-1 text-xs font-semibold text-[#eaffb0]"
+              className="min-h-[36px] shrink-0 rounded-full bg-[#C8F135]/15 px-3 py-1 text-xs font-semibold text-[#eaffb0]"
             >
               {label}
             </span>
           ))}
-          <span className="shrink-0 text-xs uppercase tracking-wider text-[#93a0b5]">Secondary</span>
+          <span className="shrink-0 text-xs uppercase tracking-wider text-[#94A0B4]">Secondary</span>
           {muscles.secondary.map((label) => (
             <span
               key={label}
@@ -222,7 +222,7 @@ export function Exercise3DViewer({ move, title, onOpenFormChecker }: Exercise3DV
               onClick={() => setSpeed(option)}
               className={`min-h-[44px] shrink-0 rounded-full px-4 py-2 text-xs font-semibold ${
                 speed === option
-                  ? "bg-[#b8ff2c] text-[#090c12]"
+                  ? "bg-[#C8F135] text-[#0A0C10]"
                   : "border border-white/15 bg-white/5 text-[#eaffb0]"
               }`}
             >
@@ -241,7 +241,7 @@ export function Exercise3DViewer({ move, title, onOpenFormChecker }: Exercise3DV
           <button
             type="button"
             onClick={() => onOpenFormChecker(formId)}
-            className="min-h-[44px] shrink-0 rounded-full bg-[#b8ff2c] px-4 py-2 text-xs font-bold text-[#090c12]"
+            className="min-h-[44px] shrink-0 rounded-full bg-[#C8F135] px-4 py-2 text-xs font-bold text-[#0A0C10]"
           >
             Check my form →
           </button>

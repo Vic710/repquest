@@ -114,15 +114,15 @@ export function HabitSettingsCard({
 
   return (
     <section className="rq-card w-full overflow-x-hidden rounded-[28px] p-4 text-[#f4f7fb]">
-      <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Habit calendar</p>
+      <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Habit calendar</p>
       <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none">
         Daily session block
       </h2>
-      <p className="mt-2 text-sm text-[#93a0b5]">
+      <p className="mt-2 text-sm text-[#94A0B4]">
         Add a repeating RepQuest session to iOS, Android, or Google Calendar in one tap.
       </p>
 
-      <label className="mt-3 block text-sm text-[#93a0b5]" htmlFor="habit-time">
+      <label className="mt-3 block text-sm text-[#94A0B4]" htmlFor="habit-time">
         Session time
       </label>
       <input
@@ -133,7 +133,7 @@ export function HabitSettingsCard({
         className="mt-1 min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 text-base"
       />
 
-      <label className="mt-3 block text-sm text-[#93a0b5]" htmlFor="habit-duration">
+      <label className="mt-3 block text-sm text-[#94A0B4]" htmlFor="habit-duration">
         Duration (minutes)
       </label>
       <input
@@ -149,7 +149,7 @@ export function HabitSettingsCard({
       <button
         type="button"
         onClick={downloadCalendar}
-        className="mt-3 min-h-[44px] w-full rounded-full bg-[#b8ff2c] px-4 text-sm font-bold text-[#090c12]"
+        className="mt-3 min-h-[44px] w-full rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10]"
       >
         Add Daily Habit to Calendar (.ics)
       </button>
@@ -161,15 +161,15 @@ export function HabitSettingsCard({
         {notifyOn ? "Turn off browser reminders" : "Enable browser reminders"}
       </button>
 
-      <article className="mt-4 rounded-2xl border border-[#b8ff2c]/20 bg-[#b8ff2c]/10 px-3 py-3">
-        <p className="text-xs uppercase tracking-[0.18em] text-[#b8ff2c]">{prompt.title}</p>
+      <article className="mt-4 rounded-2xl border border-[#C8F135]/20 bg-[#C8F135]/10 px-3 py-3">
+        <p className="text-xs uppercase tracking-[0.18em] text-[#C8F135]">{prompt.title}</p>
         <p className="mt-1 text-sm leading-6">{prompt.message}</p>
         {prompt.actionLabel ? (
-          <p className="mt-2 text-xs text-[#93a0b5]">{prompt.actionLabel} · then log the set.</p>
+          <p className="mt-2 text-xs text-[#94A0B4]">{prompt.actionLabel} · then log the set.</p>
         ) : null}
       </article>
 
-      <p className="mt-2 text-sm text-[#93a0b5]" aria-live="polite">
+      <p className="mt-2 text-sm text-[#94A0B4]" aria-live="polite">
         {status}
       </p>
     </section>

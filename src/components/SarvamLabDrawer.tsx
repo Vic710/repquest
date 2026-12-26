@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { SlidersIcon, XIcon } from "@/components/Icons";
 import { SarvamStudioPanel } from "@/components/SarvamStudioPanel";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import { isLanguageCode } from "@/lib/languages";
@@ -37,7 +38,7 @@ export function SarvamLabDrawer({
     <div className="fixed inset-0 z-[60] flex items-end justify-center overflow-hidden md:items-center md:p-4">
       <button
         type="button"
-        aria-label="Close AI Tools"
+        aria-label="Close Tools"
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
         onClick={onClose}
       />
@@ -45,24 +46,25 @@ export function SarvamLabDrawer({
         role="dialog"
         aria-modal="true"
         aria-labelledby="sarvam-lab-title"
-        className="relative flex max-h-[min(92vh,900px)] w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] border border-fuchsia-400/30 bg-[#090c12] shadow-[0_0_48px_rgba(217,70,239,0.2)] md:max-w-2xl md:rounded-[28px]"
+        className="relative flex max-h-[min(92vh,900px)] w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] border border-white/[0.08] bg-[#12151C] shadow-2xl md:max-w-2xl md:rounded-2xl"
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-3">
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-[0.24em] text-fuchsia-300">RepQuest</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">RepQuest</p>
             <h2
               id="sarvam-lab-title"
-              className="truncate font-[family-name:var(--font-bebas)] text-3xl leading-none text-white"
+              className="mt-0.5 flex items-center gap-2 truncate text-lg font-semibold text-[#F4F6F8]"
             >
-              ✨ AI Tools
+              <SlidersIcon size={18} className="text-[#94A0B4]" />
+              Tools
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-white/15 text-lg font-bold focus-visible:ring-2 focus-visible:ring-fuchsia-400"
+            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-white/10 text-[#94A0B4] focus-visible:ring-2 focus-visible:ring-[#C8F135]/40"
           >
-            ×
+            <XIcon size={18} />
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3">

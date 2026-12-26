@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { TrophyIcon } from "@/components/Icons";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import type { SetLogRecord } from "@/lib/db";
 import { ShareCardButton } from "@/components/ShareCardButton";
-import { VerifiedSetPill, VerifiedShieldIcon } from "@/components/VerifiedBadge";
+import { VerifiedSetPill } from "@/components/VerifiedBadge";
 import {
   buildExercisePrBoard,
   sevenDayConsistencyVolume,
@@ -53,13 +54,13 @@ function SevenDayChart({ bars }: { bars: SevenDayBar[] }) {
                 width={barWidth}
                 height={height}
                 rx={4}
-                fill={bar.active ? "#b8ff2c" : "rgba(255,255,255,0.12)"}
+                fill={bar.active ? "#C8F135" : "rgba(255,255,255,0.12)"}
               />
               <text
                 x={x + barWidth / 2}
                 y={104}
                 textAnchor="middle"
-                fill="#93a0b5"
+                fill="#94A0B4"
                 fontSize="9"
               >
                 {bar.label}
@@ -79,7 +80,7 @@ function SevenDayChart({ bars }: { bars: SevenDayBar[] }) {
           );
         })}
       </svg>
-      <p className="mt-1 text-xs text-[#93a0b5]">
+      <p className="mt-1 text-xs text-[#94A0B4]">
         {bars.filter((b) => b.active).length} active days ·{" "}
         {bars.reduce((sum, bar) => sum + bar.repVolume, 0)} reps logged
       </p>
@@ -96,12 +97,10 @@ function PrCard({ record }: { record: ExercisePrSummary }) {
     <li className="rounded-2xl border border-white/10 bg-white/5 p-3">
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm font-semibold leading-snug">{record.exerciseName}</p>
-        <span className="shrink-0 text-[#C8F135]" aria-hidden>
-          <VerifiedShieldIcon className="h-4 w-4" />
-        </span>
+        <TrophyIcon size={18} className="shrink-0 text-[#C8F135]" aria-hidden />
       </div>
-      <p className="mt-1 text-xs text-[#b8ff2c]">{headline}</p>
-      <p className="mt-2 text-xs text-[#93a0b5]">
+      <p className="mt-1 text-xs text-[#C8F135]">{headline}</p>
+      <p className="mt-2 text-xs text-[#94A0B4]">
         {record.lifetimeReps.toLocaleString()} lifetime reps · {record.sessionCount} sets logged
         {record.verifiedCount > 0
           ? ` · ${record.verifiedCount} verified · best form ${record.bestFormScore}%`
@@ -125,14 +124,14 @@ function HistoryRow({
     <li className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/5 px-3 py-2.5 text-sm">
       <div className="min-w-0 flex-1">
         <span className="font-medium">{log.exerciseName}</span>
-        <span className="mt-0.5 block text-xs text-[#93a0b5]">
+        <span className="mt-0.5 block text-xs text-[#94A0B4]">
           {detail} · {formatLogTime(log.loggedAt)}
         </span>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {log.verified ? <VerifiedSetPill formScore={log.formScore} compact /> : null}
         {log.isNewPr ? (
-          <span className="rounded-full bg-[#b8ff2c] px-2 py-0.5 text-xs font-bold text-[#090c12]">
+          <span className="rounded-full bg-[#C8F135] px-2 py-0.5 text-xs font-bold text-[#0A0C10]">
             PR
           </span>
         ) : null}
@@ -179,7 +178,7 @@ export function ProgressAnalytics({
       <ShareCardButton snapshot={snapshot} className="sm:max-w-xs" />
 
       <article className="rq-card overflow-x-hidden rounded-[28px] p-5">
-        <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Progress & PRs</p>
+        <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Progress & PRs</p>
         <h2
           id="progress-prs-heading"
           className="font-[family-name:var(--font-bebas)] text-4xl leading-none"
@@ -190,10 +189,10 @@ export function ProgressAnalytics({
       </article>
 
       <article className="rq-card rounded-[28px] p-5">
-        <p className="text-xs uppercase tracking-[0.2em] text-[#b8ff2c]">Personal records</p>
+        <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Personal records</p>
         <ul className="mt-3 grid gap-2 sm:grid-cols-2">
           {prBoard.length === 0 ? (
-            <li className="text-sm text-[#93a0b5]">Log a set to unlock your PR board.</li>
+            <li className="text-sm text-[#94A0B4]">Log a set to unlock your PR board.</li>
           ) : (
             prBoard.slice(0, 8).map((record) => <PrCard key={record.exerciseName} record={record} />)
           )}
@@ -201,10 +200,10 @@ export function ProgressAnalytics({
       </article>
 
       <article className="rq-card rounded-[28px] p-5">
-        <p className="text-xs uppercase tracking-[0.2em] text-[#b8ff2c]">Recent workouts</p>
+        <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Recent workouts</p>
         <ul className="mt-3 space-y-2">
           {history.length === 0 ? (
-            <li className="text-sm text-[#93a0b5]">No sets logged yet.</li>
+            <li className="text-sm text-[#94A0B4]">No sets logged yet.</li>
           ) : (
             history.map((log) => (
               <HistoryRow

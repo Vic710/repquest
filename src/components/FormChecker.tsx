@@ -249,7 +249,7 @@ export function FormChecker({
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "#0b1018";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = faultTint ? "#f59e0b" : "#b8ff2c";
+    ctx.strokeStyle = faultTint ? "#f59e0b" : "#C8F135";
     ctx.lineWidth = faultTint ? 4 : 3;
     for (const [a, b] of CONNECTIONS) {
       const start = landmarks[a];
@@ -312,7 +312,7 @@ export function FormChecker({
     setLiveDemo(true);
     voiceThrottlerRef.current.reset();
     setLiveCue(null);
-    setStatus("Live demo running — synthetic skeleton @ 30fps through the real analyzer.");
+    setStatus("Demo mode — live pose tracking & rep counter");
   }
 
   async function startWebcam() {
@@ -424,12 +424,18 @@ export function FormChecker({
     <section className="rq-card overflow-x-hidden rounded-[28px] p-4">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Form & verification</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
+            Form & verification
+          </p>
           <h2 className="font-[family-name:var(--font-bebas)] text-3xl">
             Pose coaching and proof-of-rep video
           </h2>
         </div>
-        <p className="max-w-md text-sm text-[#93a0b5]">{panelMode === "live" ? status : "Upload a clip — earn the verified badge and +50% XP."}</p>
+        <p className="max-w-md text-sm text-[#94A0B4]">
+          {panelMode === "live"
+            ? status
+            : "Upload a clip — earn the verified badge and +50% XP."}
+        </p>
       </div>
 
       <div className="mb-3 flex flex-wrap gap-2">
@@ -438,7 +444,7 @@ export function FormChecker({
           onClick={() => setPanelMode("live")}
           className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-semibold ${
             panelMode === "live"
-              ? "bg-[#b8ff2c] text-[#090c12]"
+              ? "bg-[#C8F135] text-[#0A0C10]"
               : "border border-white/15 bg-white/5 text-[#eaffb0]"
           }`}
         >
@@ -474,7 +480,7 @@ export function FormChecker({
 
       <div className="mb-3 grid w-full max-w-full grid-cols-2 gap-2 sm:grid-cols-4">
         <div className="min-w-0 rounded-2xl bg-white/5 px-2 py-2 text-center">
-          <p className="truncate text-[10px] uppercase tracking-wide text-[#93a0b5]">
+          <p className="truncate text-[10px] uppercase tracking-wide text-[#94A0B4]">
             {movement === "plank" ? "Hold" : "Reps"}
           </p>
           <p className="text-xl font-semibold sm:text-2xl">
@@ -482,15 +488,15 @@ export function FormChecker({
           </p>
         </div>
         <div className="min-w-0 rounded-2xl bg-white/5 px-2 py-2 text-center">
-          <p className="truncate text-[10px] uppercase tracking-wide text-[#93a0b5]">Form score</p>
+          <p className="truncate text-[10px] uppercase tracking-wide text-[#94A0B4]">Form score</p>
           <p className="text-xl font-semibold sm:text-2xl">{reps.formScore}%</p>
         </div>
         <div className="min-w-0 rounded-2xl bg-white/5 px-2 py-2 text-center">
-          <p className="truncate text-[10px] uppercase tracking-wide text-[#93a0b5]">Phase</p>
+          <p className="truncate text-[10px] uppercase tracking-wide text-[#94A0B4]">Phase</p>
           <p className="text-sm font-semibold">{phaseLabel}</p>
         </div>
         <div className="col-span-2 min-w-0 rounded-2xl border border-white/10 bg-black/40 px-2 py-2 sm:col-span-1">
-          <p className="text-[10px] uppercase tracking-wide text-[#93a0b5]">Live cue</p>
+          <p className="text-[10px] uppercase tracking-wide text-[#94A0B4]">Live cue</p>
           <p className="line-clamp-3 text-xs leading-snug text-[#eaffb0]">{liveCueDisplay}</p>
         </div>
       </div>
@@ -503,7 +509,7 @@ export function FormChecker({
             onClick={() => selectMovement(item.id)}
             className={`min-h-[44px] shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${
               movement === item.id
-                ? "bg-[#b8ff2c] text-[#090c12]"
+                ? "bg-[#C8F135] text-[#0A0C10]"
                 : "border border-white/15 bg-white/5 text-[#eaffb0]"
             }`}
           >
@@ -516,7 +522,7 @@ export function FormChecker({
         <button
           type="button"
           onClick={() => void startWebcam()}
-          className="min-h-[44px] shrink-0 rounded-full bg-[#b8ff2c] px-3 py-2 text-xs font-bold text-[#090c12]"
+          className="min-h-[44px] shrink-0 rounded-full bg-[#C8F135] px-3 py-2 text-xs font-bold text-[#0A0C10]"
         >
           Start Camera
         </button>
@@ -525,8 +531,8 @@ export function FormChecker({
           onClick={toggleLiveDemo}
           className={`min-h-[44px] shrink-0 rounded-full px-4 py-2 text-xs font-bold ${
             liveDemo
-              ? "bg-emerald-400 text-[#090c12]"
-              : "border border-[#b8ff2c]/50 bg-[#b8ff2c]/15 text-[#eaffb0]"
+              ? "bg-emerald-400 text-[#0A0C10]"
+              : "border border-[#C8F135]/50 bg-[#C8F135]/15 text-[#eaffb0]"
           }`}
         >
           {liveDemo ? "Stop Live Demo" : "Try Live Demo"}
@@ -551,7 +557,7 @@ export function FormChecker({
                 voiceThrottlerRef.current.reset();
               }
             }}
-            className="h-4 w-4 accent-[#b8ff2c]"
+            className="h-4 w-4 accent-[#C8F135]"
           />
           Live Voice Cues
         </label>
@@ -571,7 +577,7 @@ export function FormChecker({
               }
               setStatus(`${pose.label} loaded from the instant demo set.`);
             }}
-            className="min-h-[44px] shrink-0 rounded-full border border-[#b8ff2c]/25 bg-[#b8ff2c]/10 px-3 py-2 text-xs text-[#eaffb0]"
+            className="min-h-[44px] shrink-0 rounded-full border border-[#C8F135]/25 bg-[#C8F135]/10 px-3 py-2 text-xs text-[#eaffb0]"
           >
             {pose.label}
           </button>
@@ -588,8 +594,8 @@ export function FormChecker({
             className="mx-auto h-[280px] w-full max-w-full object-contain md:h-[380px]"
           />
           {liveDemo ? (
-            <span className="absolute left-3 top-3 rounded-full bg-[#b8ff2c]/90 px-2 py-0.5 text-[10px] font-bold uppercase text-[#090c12]">
-              Live demo · 30fps
+            <span className="absolute left-3 top-3 rounded-full bg-[#C8F135]/90 px-2 py-0.5 text-[10px] font-bold uppercase text-[#0A0C10]">
+              Demo · live tracking
             </span>
           ) : null}
         </div>
@@ -619,13 +625,13 @@ export function FormChecker({
             <button
               type="button"
               onClick={() => setHolding((value) => !value)}
-              className="min-h-[44px] w-full rounded-2xl border border-[#b8ff2c]/40 px-4 py-2 text-sm font-semibold text-[#b8ff2c]"
+              className="min-h-[44px] w-full rounded-2xl border border-[#C8F135]/40 px-4 py-2 text-sm font-semibold text-[#C8F135]"
             >
               {holding ? "Pause plank hold" : "Start plank hold"}
             </button>
           ) : null}
           {critiqueLoading ? (
-            <div className="rounded-2xl border border-[#b8ff2c]/30 bg-[#b8ff2c]/10 px-4 py-2 text-sm text-[#eaffb0]">
+            <div className="rounded-2xl border border-[#C8F135]/30 bg-[#C8F135]/10 px-4 py-2 text-sm text-[#eaffb0]">
               Sarvam 105B is writing the form critique…
             </div>
           ) : null}
@@ -644,12 +650,12 @@ export function FormChecker({
             <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-black/30 px-4 py-2">
               <div>
                 <p className="text-sm font-semibold">Spoken by Sarvam Bulbul</p>
-                <p className="text-xs text-[#93a0b5]">{playing ? "Playing form correction" : "Ready to replay"}</p>
+                <p className="text-xs text-[#94A0B4]">{playing ? "Playing form correction" : "Ready to replay"}</p>
               </div>
               <button
                 type="button"
                 onClick={onReplay}
-                className="min-h-[44px] rounded-full border border-[#b8ff2c]/40 px-3 py-1 text-xs font-semibold text-[#b8ff2c]"
+                className="min-h-[44px] rounded-full border border-[#C8F135]/40 px-3 py-1 text-xs font-semibold text-[#C8F135]"
               >
                 Replay
               </button>
@@ -657,7 +663,7 @@ export function FormChecker({
           ) : null}
           {report ? (
             <div className="rounded-2xl bg-white/5 p-3 text-sm leading-6">
-              <p className="font-semibold text-[#b8ff2c]">Measured telemetry</p>
+              <p className="font-semibold text-[#C8F135]">Measured telemetry</p>
               <p>{report.summary}</p>
               <button
                 type="button"
@@ -670,7 +676,7 @@ export function FormChecker({
                     exercise,
                   })
                 }
-                className="mt-2 min-h-[44px] rounded-2xl bg-white px-4 py-2 text-sm font-bold text-[#090c12] disabled:opacity-50"
+                className="mt-2 min-h-[44px] rounded-2xl bg-white px-4 py-2 text-sm font-bold text-[#0A0C10] disabled:opacity-50"
               >
                 Speak form correction
               </button>
@@ -678,13 +684,13 @@ export function FormChecker({
                 type="button"
                 disabled={busy || loggedAmount < 1}
                 onClick={() => onLogSet(loggedAmount, exercise, reps.formScore)}
-                className="mt-2 min-h-[44px] w-full rounded-2xl bg-[#b8ff2c] px-4 py-2 text-sm font-bold text-[#090c12] disabled:opacity-50"
+                className="mt-2 min-h-[44px] w-full rounded-2xl bg-[#C8F135] px-4 py-2 text-sm font-bold text-[#0A0C10] disabled:opacity-50"
               >
                 Auto-Log Set to Quest
               </button>
             </div>
           ) : (
-            <p className="text-sm text-[#93a0b5]">
+            <p className="text-sm text-[#94A0B4]">
               Tap <strong className="font-semibold text-[#eaffb0]">Try Live Demo</strong> — no camera needed.
             </p>
           )}
