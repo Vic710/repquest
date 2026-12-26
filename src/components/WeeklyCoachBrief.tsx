@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BarChartIcon, PlayIcon, StopIcon, WandIcon } from "@/components/Icons";
 import type { SetLogRecord } from "@/lib/db";
 import { isLanguageCode } from "@/lib/languages";
-import type { CoachDoubtResult, LanguageCode } from "@/lib/types";
+import type { CoachWeeklyBriefResult, LanguageCode } from "@/lib/types";
 import {
   WEEKLY_PILLARS,
   buildDeterministicWeeklyBrief,
@@ -104,23 +104,24 @@ export function WeeklyCoachBrief({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           text: buildWeeklyBriefCoachPrompt(recap, language),
-          mode: "doubt",
+          mode: "weekly_brief",
           language_code: language,
         }),
       });
       if (!response.ok) throw new Error(await readError(response));
-      const data = (await response.json()) as CoachDoubtResult;
+      const data = (await response.json()) as CoachWeeklyBriefResult;
+      if (data.kind === "weekly_brief" && data.weeklyBrief) {
+        setBrief(data.weeklyBrief);
+        setCoachNote("Personalized with Sarvam 105B");
+        return;
+      }
       const parsed = parseCoachBriefAnswer(data.answer);
       if (parsed) {
         setBrief(parsed);
         setCoachNote("Personalized with Sarvam 105B");
       } else {
-        setBrief({
-          win: data.answer.split("\n")[0] ?? localBrief.win,
-          balance: localBrief.balance,
-          nextFocus: data.coachCue || localBrief.nextFocus,
-        });
-        setCoachNote("Using coach summary");
+        setBrief(localBrief);
+        setCoachNote("Using local recap");
       }
     } catch (error) {
       setBrief(localBrief);

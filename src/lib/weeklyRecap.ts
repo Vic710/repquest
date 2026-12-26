@@ -205,7 +205,7 @@ const PILLAR_LABEL: Record<SkillTrack, string> = {
 };
 
 /** Hard cap for `/api/coach` body text (API allows 500; stay safely under). */
-export const WEEKLY_COACH_PROMPT_MAX_CHARS = 440;
+export const WEEKLY_COACH_PROMPT_MAX_CHARS = 450;
 
 const COACH_LANG_HINT: Record<LanguageCode, string> = {
   "en-IN": "Reply in English or Hinglish.",
@@ -286,12 +286,18 @@ export function buildDeterministicWeeklyBrief(recap: WeeklyRecap): WeeklyBrief {
   return { win, balance, nextFocus };
 }
 
+function formatPillarCountsReadable(counts: PillarCounts): string {
+  return WEEKLY_PILLARS.map((pillar) => `${PILLAR_LABEL[pillar]} ${counts[pillar]}`).join(
+    ", ",
+  );
+}
+
 export function buildWeeklyBriefCoachPrompt(
   recap: WeeklyRecap,
   language: LanguageCode,
 ): string {
   const c = recap.pillarCounts;
-  const pillarSig = `Pu${c.push} Pl${c.pull} Le${c.legs} Co${c.core} Sk${c.skills}`;
+  const pillarsReadable = formatPillarCountsReadable(c);
   const prRaw = recap.topPrLabel ?? "none";
   const pr =
     prRaw.length > 48 ? `${prRaw.slice(0, 47).trimEnd()}…` : prRaw;
@@ -304,27 +310,42 @@ export function buildWeeklyBriefCoachPrompt(
   const light = recap.neglectedPillar ? PILLAR_LABEL[recap.neglectedPillar] : "n/a";
 
   const prompt = [
-    "Week debrief from stats only (7d). Reply exactly 3 lines: Win: / Balance: / Next focus: — one short sentence each, grounded in numbers below. No emoji.",
+    "7-day stats only (do not invent numbers).",
     COACH_LANG_HINT[language],
-    `Days ${recap.activeDays}/7 | sets ${recap.totalSets} | reps ${recap.totalReps} | hold ${recap.totalHoldSec}s | verified ${recap.verifiedSets}`,
-    `Pillars ${pillarSig} | PR ${pr} | top ${top} | light ${light}`,
+    `Active days ${recap.activeDays}/7; sets ${recap.totalSets}; reps ${recap.totalReps}; hold ${recap.totalHoldSec}s; verified ${recap.verifiedSets}.`,
+    `Pillars (sets): ${pillarsReadable}. PR: ${pr}. Strongest: ${top}. Lightest: ${light}.`,
   ].join(" ");
 
   return truncateCoachPrompt(prompt);
 }
 
+function extractLabeledField(
+  text: string,
+  label: string,
+  untilLabels: string[],
+): string | null {
+  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (untilLabels.length === 0) {
+    const end = new RegExp(`${escaped}:\\s*([\\s\\S]*)$`, "i");
+    const tail = end.exec(text);
+    return tail?.[1]?.trim().replace(/\s+/g, " ") ?? null;
+  }
+  const until = untilLabels.map((item) => item.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  const re = new RegExp(`${escaped}:\\s*([\\s\\S]*?)(?=\\s+(?:${until}):)`, "i");
+  const match = re.exec(text);
+  if (!match) return null;
+  return match[1].trim().replace(/\s+/g, " ");
+}
+
 export function parseCoachBriefAnswer(answer: string): WeeklyBrief | null {
-  const win = answer.match(/Win:\s*(.+)/i)?.[1]?.trim();
-  const balance = answer.match(/Balance:\s*(.+)/i)?.[1]?.trim();
+  const normalized = answer.replace(/\r\n/g, "\n").trim();
+  const win = extractLabeledField(normalized, "Win", ["Balance"]);
+  const balance = extractLabeledField(normalized, "Balance", ["Next focus", "Next week focus"]);
   const nextFocus =
-    answer.match(/Next focus:\s*(.+)/i)?.[1]?.trim() ??
-    answer.match(/Next week focus:\s*(.+)/i)?.[1]?.trim();
+    extractLabeledField(normalized, "Next focus", []) ??
+    extractLabeledField(normalized, "Next week focus", []);
   if (!win || !balance || !nextFocus) return null;
-  return {
-    win: win.split(/\n/)[0] ?? win,
-    balance: balance.split(/\n/)[0] ?? balance,
-    nextFocus: nextFocus.split(/\n/)[0] ?? nextFocus,
-  };
+  return { win, balance, nextFocus };
 }
 
 export function formatVolumeLabel(recap: WeeklyRecap): string {

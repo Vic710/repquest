@@ -1,5 +1,10 @@
 import { retrieveNodes } from "@/lib/rag";
-import type { CoachDoubtResult, CoachSetResult, SkillNode } from "@/lib/types";
+import type {
+  CoachDoubtResult,
+  CoachSetResult,
+  CoachWeeklyBriefBody,
+  SkillNode,
+} from "@/lib/types";
 
 export function extractJsonObject(raw: string): Record<string, unknown> | null {
   const trimmed = raw.trim();
@@ -164,6 +169,38 @@ export function normalizeSetResult(
     modelUsed,
     ragNodeIds,
   };
+}
+
+export function normalizeWeeklyBrief(
+  raw: Record<string, unknown> | null,
+  rawText: string,
+): CoachWeeklyBriefBody | null {
+  const nextFocus = asString(raw?.nextFocus) || asString(raw?.next_focus);
+  const win = asString(raw?.win);
+  const balance = asString(raw?.balance);
+  if (win && balance && nextFocus) {
+    return { win, balance, nextFocus };
+  }
+  const fromLabels = rawText.trim();
+  const legacy = /Win:\s*.+/i.test(fromLabels) ? fromLabels : null;
+  if (!legacy) return null;
+  const winMatch = legacy.match(/Win:\s*([\s\S]+?)(?=\s+Balance:|\n|$)/i)?.[1]?.trim();
+  const balanceMatch = legacy.match(
+    /Balance:\s*([\s\S]+?)(?=\s+Next focus:|\s+Next week focus:|\n|$)/i,
+  )?.[1]?.trim();
+  const nextMatch =
+    legacy.match(/Next focus:\s*([\s\S]+)$/i)?.[1]?.trim() ??
+    legacy.match(/Next week focus:\s*([\s\S]+)$/i)?.[1]?.trim();
+  if (!winMatch || !balanceMatch || !nextMatch) return null;
+  return {
+    win: winMatch.replace(/\s+/g, " "),
+    balance: balanceMatch.replace(/\s+/g, " "),
+    nextFocus: nextMatch.replace(/\s+/g, " "),
+  };
+}
+
+export function formatWeeklyBriefAnswer(brief: CoachWeeklyBriefBody): string {
+  return `Win: ${brief.win}\nBalance: ${brief.balance}\nNext focus: ${brief.nextFocus}`;
 }
 
 export function normalizeDoubtResult(
