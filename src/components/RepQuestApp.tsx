@@ -8,8 +8,11 @@ import {
   type GuidedSetLog,
 } from "@/components/GuidedWorkoutMode";
 import { UndoToast, type UndoToastState } from "@/components/UndoToast";
+import { WarmupCollapsibleCard } from "@/components/WarmupCollapsibleCard";
 import { WorkoutBuilderCard } from "@/components/WorkoutBuilderCard";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
+import { isLanguageCode } from "@/lib/languages";
+import type { LanguageCode } from "@/lib/types";
 import type { CelebrationKind } from "@/lib/habit";
 import { isAthleteLevel, isResolutionGoal } from "@/lib/workoutPlans";
 
@@ -192,6 +195,10 @@ export function RepQuestApp() {
     { id: "progress", label: "Stats", icon: "▦" },
   ];
 
+  const planLanguage: LanguageCode = isLanguageCode(journey?.profile.preferredLanguage ?? "")
+    ? (journey?.profile.preferredLanguage as LanguageCode)
+    : "en-IN";
+
   return (
     <div className="rq-grid min-h-screen overflow-x-hidden pb-24 md:pb-8">
       <nav className="mx-auto hidden max-w-7xl flex-wrap gap-2 px-4 pt-2 md:flex">
@@ -211,6 +218,7 @@ export function RepQuestApp() {
 
       {view === "plan" ? (
         <main className="mx-auto max-w-7xl overflow-x-hidden px-4 py-4">
+          <WarmupCollapsibleCard languageCode={planLanguage} />
           <WorkoutBuilderCard
             language={journey?.profile.preferredLanguage ?? "en-IN"}
             level={level && isAthleteLevel(level) ? level : "beginner"}
