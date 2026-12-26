@@ -29,6 +29,7 @@ import {
 } from "@/components/GuidedWorkoutMode";
 import { UndoToast, type UndoToastState } from "@/components/UndoToast";
 import { WarmupCollapsibleCard } from "@/components/WarmupCollapsibleCard";
+import { ProgramsLibrary } from "@/components/ProgramsLibrary";
 import { WorkoutBuilderCard } from "@/components/WorkoutBuilderCard";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import { isLanguageCode } from "@/lib/languages";
@@ -327,6 +328,10 @@ export function RepQuestApp() {
               </button>
             </div>
           ) : null}
+          <ProgramsLibrary
+            languageCode={planLanguage}
+            onStartDay={launchActiveWorkout}
+          />
           <WarmupCollapsibleCard languageCode={planLanguage} />
           <WorkoutBuilderCard
             language={journey?.profile.preferredLanguage ?? "en-IN"}
