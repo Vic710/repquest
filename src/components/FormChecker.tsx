@@ -509,7 +509,8 @@ export function FormChecker({
         </div>
       </div>
 
-      <div className="rq-pill-scroll mb-2 max-w-full">
+      <div className="rq-chip-scroll-fade mb-2">
+        <div className="rq-pill-scroll max-w-full">
         {FORM_MOVEMENTS.map((item) => (
           <button
             key={item.id}
@@ -524,6 +525,7 @@ export function FormChecker({
             {item.label}
           </button>
         ))}
+        </div>
       </div>
 
       <div className="mb-3 flex max-w-full flex-wrap gap-2">
@@ -539,7 +541,7 @@ export function FormChecker({
           onClick={toggleLiveDemo}
           className={`min-h-[44px] shrink-0 rounded-full px-4 py-2 text-xs font-bold ${
             liveDemo
-              ? "bg-emerald-400 text-[#0A0C10]"
+              ? "bg-[#C8F135] text-[#0A0C10]"
               : "border border-[#C8F135]/50 bg-[#C8F135]/15 text-[#eaffb0]"
           }`}
         >
@@ -571,7 +573,8 @@ export function FormChecker({
         </label>
       </div>
 
-      <div className="rq-pill-scroll mb-3 max-w-full">
+      <div className="rq-chip-scroll-fade mb-3">
+        <div className="rq-pill-scroll max-w-full">
         {movementDemos.map((pose) => (
           <button
             key={pose.id}
@@ -590,6 +593,7 @@ export function FormChecker({
             {pose.label}
           </button>
         ))}
+        </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
@@ -649,8 +653,8 @@ export function FormChecker({
             </p>
           ) : null}
           {critique ? (
-            <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-2 text-sm leading-6 text-emerald-50">
-              <p className="mb-1 text-xs uppercase tracking-wider text-emerald-200">Sarvam form critique</p>
+            <div className="rounded-2xl border border-[#C8F135]/20 bg-[var(--accent-soft)] px-4 py-2 text-sm leading-6 text-[#F4F6F8]">
+              <p className="mb-1 text-xs uppercase tracking-wider text-[#C8F135]">Sarvam form critique</p>
               <p>{critique}</p>
             </div>
           ) : null}

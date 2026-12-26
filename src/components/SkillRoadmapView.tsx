@@ -37,7 +37,7 @@ function StatusIcon({
     return <ShieldIcon size={16} className="shrink-0 text-[#C8F135]" aria-hidden />;
   }
   if (status === "unlocked") {
-    return <CheckCircleIcon size={16} className="shrink-0 text-emerald-400" aria-hidden />;
+    return <CheckCircleIcon size={16} className="shrink-0 text-[#C8F135]" aria-hidden />;
   }
   if (status === "in_progress" || status === "available") {
     return <TargetIcon size={16} className="shrink-0 text-[#C8F135]" aria-hidden />;
@@ -200,7 +200,7 @@ export function SkillRoadmapView({
                   <span
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ${
                       entry.status === "unlocked"
-                        ? "bg-emerald-400/20 text-emerald-300"
+                        ? "bg-[var(--accent-soft)] text-[#C8F135]"
                         : entry.status === "in_progress" || entry.status === "available"
                           ? "bg-[#C8F135]/15 text-[#C8F135]"
                           : "bg-white/[0.06] text-[#94A0B4]"

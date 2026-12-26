@@ -22,6 +22,7 @@ import {
   type ResolutionGoal,
 } from "@/lib/workoutPlans";
 import type { SoreMuscleGroup } from "@/lib/recovery";
+import { triggerHaptic } from "@/lib/haptics";
 
 const LANGUAGE_OPTIONS = [
   { code: "en-IN", label: "EN" },
@@ -310,6 +311,7 @@ export function GuidedWorkoutMode({
         ...current,
         [currentSession]: [...nextLogged],
       }));
+      triggerHaptic("log");
 
       if (allSetsLogged(day, nextLogged)) {
         setRest(null);
@@ -349,8 +351,8 @@ export function GuidedWorkoutMode({
     <section className="rq-card mx-auto w-full max-w-5xl rounded-3xl p-5 text-[#f4f7fb] md:p-7">
       <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.22em] text-emerald-300">Guided Workout Mode</p>
-          <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl text-amber-300">
+          <p className="text-xs uppercase tracking-[0.22em] text-[#C8F135]">Guided Workout Mode</p>
+          <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl text-[#F4F6F8]">
             30-Day New Year Resolution
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-[#94A0B4]">
@@ -358,13 +360,14 @@ export function GuidedWorkoutMode({
             session moving.
           </p>
         </div>
-        <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-3 text-sm">
-          <p className="text-[10px] uppercase tracking-wider text-emerald-200">Plan progress</p>
-          <p className="mt-1 text-lg font-semibold text-amber-200">
+        <div className="rounded-2xl border border-[#C8F135]/25 bg-[var(--accent-soft)] px-4 py-3 text-sm">
+          <p className="text-[10px] uppercase tracking-wider text-[#C8F135]">Plan progress</p>
+          <p className="mt-1 text-lg font-semibold text-[#F4F6F8]">
             {stats.completedCount}/30 days · {stats.completionPercent}%
           </p>
           <p className="text-xs text-[#94A0B4]">
-            Streak {stats.currentStreak} · Next day {stats.nextIncompleteDay ?? "done"}
+            <span className="text-[var(--warning)]">Streak {stats.currentStreak}</span> · Next day{" "}
+            {stats.nextIncompleteDay ?? "done"}
           </p>
         </div>
       </header>
@@ -399,11 +402,11 @@ export function GuidedWorkoutMode({
                 onClick={() => setSelectedDay(planDay.dayNumber)}
                 className={`h-10 min-w-10 rounded-xl border text-xs font-semibold ${
                   done && active
-                    ? "border-emerald-200 bg-emerald-400 text-[#0A0C10] ring-2 ring-emerald-200"
+                    ? "border-[#C8F135] bg-[#C8F135] text-[#0A0C10] ring-2 ring-[#C8F135]/50"
                     : done
-                      ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-200"
+                      ? "border-[#C8F135]/45 bg-[var(--accent-soft)] text-[#C8F135]"
                       : active
-                        ? "border-amber-300 bg-amber-300 text-[#0A0C10]"
+                        ? "border-[#C8F135] bg-[#C8F135] text-[#0A0C10]"
                         : planDay.kind === "recovery"
                           ? "border-white/10 bg-white/5 text-[#94A0B4]"
                           : "border-white/10 bg-[#0b1018] text-white"
@@ -436,7 +439,7 @@ export function GuidedWorkoutMode({
               <select
                 value={selectedGoal}
                 onChange={(event) => setSelectedGoal(event.target.value as ResolutionGoal)}
-                className="mt-1 w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm text-white outline-none focus:border-amber-300"
+                className="mt-1 w-full rounded-2xl border border-white/10 bg-[var(--surface-2)] px-3 py-2 text-sm text-white outline-none focus:border-[#C8F135]"
               >
                 {RESOLUTION_GOALS.map((item) => (
                   <option key={item} value={item}>
@@ -450,7 +453,7 @@ export function GuidedWorkoutMode({
               <select
                 value={selectedLevel}
                 onChange={(event) => setSelectedLevel(event.target.value as AthleteLevel)}
-                className="mt-1 w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm text-white outline-none focus:border-amber-300"
+                className="mt-1 w-full rounded-2xl border border-white/10 bg-[var(--surface-2)] px-3 py-2 text-sm text-white outline-none focus:border-[#C8F135]"
               >
                 {ATHLETE_LEVELS.map((item) => (
                   <option key={item} value={item}>
@@ -464,7 +467,7 @@ export function GuidedWorkoutMode({
               <select
                 value={selectedLanguage}
                 onChange={(event) => setSelectedLanguage(event.target.value)}
-                className="mt-1 w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm text-white outline-none focus:border-amber-300"
+                className="mt-1 w-full rounded-2xl border border-white/10 bg-[var(--surface-2)] px-3 py-2 text-sm text-white outline-none focus:border-[#C8F135]"
               >
                 {LANGUAGE_OPTIONS.map((item) => (
                   <option key={item.code} value={item.code}>
@@ -500,7 +503,7 @@ export function GuidedWorkoutMode({
       <div className="mt-4 rounded-3xl border border-white/8 bg-black/20 p-4 md:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-emerald-300">
+            <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">
               Session · {day.kind === "recovery" ? "Recovery" : "Training"}
             </p>
             <p className="mt-2 text-sm text-[#c5d0e0]">Log sets here or use Start today&apos;s workout above.</p>
@@ -519,7 +522,7 @@ export function GuidedWorkoutMode({
                   <h4 className="font-semibold">{exercise.name}</h4>
                   <p className="mt-1 text-sm text-[#94A0B4]">{exercise.formCue}</p>
                 </div>
-                <p className="text-xs text-amber-200">
+                <p className="text-xs text-[#94A0B4]">
                   {exercise.sets} sets ·{" "}
                   {exercise.targetHoldSeconds
                     ? `${exercise.targetHoldSeconds}s hold`
@@ -540,8 +543,8 @@ export function GuidedWorkoutMode({
                       onClick={() => void logSet(exercise, setNumber)}
                       className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
                         done
-                          ? "bg-emerald-400/20 text-emerald-200"
-                          : "bg-amber-300 text-[#0A0C10] disabled:opacity-50"
+                          ? "bg-[var(--accent-soft)] text-[#C8F135]"
+                          : "bg-[#C8F135] text-[#0A0C10] disabled:opacity-50"
                       }`}
                     >
                       {done ? "Logged ✓" : `Log Set ${setNumber}`}
@@ -554,13 +557,15 @@ export function GuidedWorkoutMode({
         </div>
 
         {mergedCompletedDays.includes(day.dayNumber) ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
-            <p>Day {day.dayNumber} complete. Recover well and come back for the next session.</p>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#C8F135]/30 bg-[var(--accent-soft)] px-4 py-3 text-sm text-[#C8F135]">
+            <p className="text-[#F4F6F8]">
+              Day {day.dayNumber} complete. Recover well and come back for the next session.
+            </p>
             {dayLocked ? (
               <button
                 type="button"
                 onClick={() => setRepeatingDay(day.dayNumber)}
-                className="rounded-full border border-emerald-200/40 px-3 py-1 text-xs font-semibold text-emerald-100"
+                className="rounded-full border border-[#C8F135]/40 px-3 py-1 text-xs font-semibold text-[#C8F135]"
               >
                 Repeat day
               </button>
@@ -570,14 +575,14 @@ export function GuidedWorkoutMode({
       </div>
 
       {activeRest ? (
-        <div className="mt-4 flex flex-col items-center gap-4 rounded-3xl border border-amber-300/30 bg-amber-300/10 p-5 md:flex-row md:justify-between">
+        <div className="mt-4 flex flex-col items-center gap-4 rounded-3xl border border-[#C8F135]/30 bg-[var(--accent-soft)] p-5 md:flex-row md:justify-between">
           <RestRing
             remaining={activeRest.remainingSeconds}
             progress={restProgress}
             paused={activeRest.paused}
           />
           <div className="flex-1">
-            <p className="text-xs uppercase tracking-[0.2em] text-amber-200">Live rest timer</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Live rest timer</p>
             <p className="mt-1 text-lg font-semibold">After {activeRest.exerciseName}</p>
             <p className="mt-1 text-sm text-[#c5d0e0]">
               {activeRest.remainingSeconds > 0
@@ -586,7 +591,7 @@ export function GuidedWorkoutMode({
                   : "Breathe. The next cue plays when rest hits zero."
                 : "Rest complete. Time for the next set."}
             </p>
-            {voiceStatus ? <p className="mt-2 text-xs text-emerald-200">{voiceStatus}</p> : null}
+            {voiceStatus ? <p className="mt-2 text-xs text-[#C8F135]">{voiceStatus}</p> : null}
           </div>
           <div className="flex flex-wrap gap-2">
             <button
@@ -627,7 +632,7 @@ export function GuidedWorkoutMode({
             <button
               type="button"
               onClick={() => void playVoiceCue(activeRest.nextCue)}
-              className="rounded-full bg-emerald-400 px-3 py-2 text-xs font-bold text-[#0A0C10]"
+              className="rounded-full bg-[#C8F135] px-3 py-2 text-xs font-bold text-[#0A0C10]"
             >
               Voice cue
             </button>
@@ -657,7 +662,7 @@ function RestRing({
         cx="48"
         cy="48"
         r={radius}
-        stroke={paused ? "#fbbf24" : "#34d399"}
+        stroke={paused ? "var(--warning)" : "var(--accent)"}
         strokeWidth="8"
         fill="none"
         strokeDasharray={circumference}

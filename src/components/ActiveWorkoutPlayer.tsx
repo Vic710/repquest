@@ -313,7 +313,7 @@ export function ActiveWorkoutPlayer({
           </>
         ) : (
           <>
-            <p className="text-xs uppercase tracking-[0.2em] text-amber-200">Rest timer</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Rest timer</p>
             <p className="mt-2 font-[family-name:var(--font-bebas)] text-6xl leading-none">
               {machine.restSecondsLeft}s
             </p>
@@ -325,7 +325,7 @@ export function ActiveWorkoutPlayer({
                   onClick={() => setMachine((state) => setRestPreset(state, seconds))}
                   className={`min-h-[44px] rounded-full px-3 text-sm font-semibold ${
                     machine.restDuration === seconds
-                      ? "bg-amber-300 text-[#0A0C10]"
+                      ? "bg-[#C8F135] text-[#0A0C10]"
                       : "border border-white/15"
                   }`}
                 >
@@ -386,7 +386,7 @@ export function ActiveWorkoutPlayer({
               const upcoming = nextExerciseAfterRest(session, machine) ?? exercise;
               if (upcoming) void playHype(upcoming);
             }}
-            className="mt-2 min-h-[44px] w-full rounded-full border border-amber-300/40 text-sm font-bold text-amber-100"
+            className="mt-2 min-h-[44px] w-full rounded-full border border-[#C8F135]/40 text-sm font-bold text-[#C8F135]"
           >
             Tap to play coaching
           </button>

@@ -2,13 +2,19 @@
 
 :root {
   --bg: #0a0c10;
-  --card: #12151c;
-  --surface: #181c25;
+  --surface-1: #12151c;
+  --surface-2: #181c25;
+  --card: var(--surface-1);
+  --surface: var(--surface-2);
   --accent: #c8f135;
+  --accent-soft: rgba(200, 241, 53, 0.12);
   --accent-dim: #a8c92e;
   --text: #f4f6f8;
   --muted: #94a0b4;
   --line: rgba(255, 255, 255, 0.08);
+  --success: #c8f135;
+  --warning: #f59e0b;
+  --danger: #ef4444;
 }
 
 @theme inline {
@@ -40,6 +46,30 @@ summary {
   touch-action: manipulation;
 }
 
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  height: 0.35rem;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 0.35rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -0.35rem;
+  height: 1rem;
+  width: 1rem;
+  border-radius: 999px;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+}
+
 .rq-pill-scroll {
   display: flex;
   gap: 0.5rem;
@@ -52,6 +82,26 @@ summary {
 
 .rq-pill-scroll::-webkit-scrollbar {
   display: none;
+}
+
+.rq-chip-scroll-fade {
+  position: relative;
+  max-width: 100%;
+}
+
+.rq-chip-scroll-fade::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0.15rem;
+  width: 2.25rem;
+  pointer-events: none;
+  background: linear-gradient(to right, transparent, var(--bg));
+}
+
+.rq-chip-scroll-fade .rq-pill-scroll {
+  padding-right: 0.5rem;
 }
 
 .sr-only {
@@ -84,8 +134,9 @@ body {
 }
 
 .rq-card {
-  background: var(--card);
+  background: var(--surface-1);
   border: 1px solid var(--line);
+  border-radius: 1.75rem;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
 }
 
@@ -128,6 +179,21 @@ body {
   }
 }
 
+@keyframes rq-volt-pop {
+  0% {
+    transform: translate(-50%, 0) scale(0.92);
+    opacity: 0;
+  }
+  40% {
+    transform: translate(-50%, 0) scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, 0) scale(1);
+    opacity: 1;
+  }
+}
+
 @keyframes rq-bar {
   0% {
     transform: scaleY(0.35);
@@ -142,6 +208,11 @@ body {
 
 .rq-mic-live {
   animation: rq-pulse 1.4s ease-in-out infinite;
+}
+
+.rq-celebration-toast {
+  animation: rq-volt-pop 0.38s ease-out;
+  box-shadow: 0 0 0 1px rgba(200, 241, 53, 0.35), 0 16px 48px rgba(200, 241, 53, 0.12);
 }
 
 .rq-wave span {

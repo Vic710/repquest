@@ -19,6 +19,7 @@ import {
   configForExercise,
   type RepSnapshot,
 } from "@/lib/rep-counter";
+import { triggerHaptic } from "@/lib/haptics";
 import {
   VoiceCueThrottler,
   fetchBulbulAudio,
@@ -169,6 +170,7 @@ export function BossFight({
 
   function triggerFlash(kind: "clean" | "no_rep") {
     setFlash(kind);
+    triggerHaptic(kind === "no_rep" ? "tick" : "log");
     window.setTimeout(() => setFlash(null), kind === "no_rep" ? 700 : 420);
   }
 
@@ -315,6 +317,7 @@ export function BossFight({
   useEffect(() => {
     if (boss.status !== "victory" || victoryLoggedRef.current) return;
     victoryLoggedRef.current = true;
+    triggerHaptic("pr");
     void (async () => {
       const response = await fetch("/api/logs", {
         method: "POST",

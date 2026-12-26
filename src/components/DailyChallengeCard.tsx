@@ -24,14 +24,14 @@ export function DailyChallengeCard({
   const [claiming, setClaiming] = useState(false);
 
   return (
-    <section className="rq-card w-full max-w-full overflow-x-hidden rounded-[28px] border border-[#34d399]/25 bg-[#0b1018] p-4">
-      <p className="text-xs uppercase tracking-[0.24em] text-[#34d399]">Daily 2-min micro-challenge</p>
+    <section className="rq-card w-full max-w-full overflow-x-hidden rounded-[28px] border border-[#C8F135]/25 bg-[var(--surface-2)] p-4">
+      <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Daily 2-min micro-challenge</p>
       <h3 className="mt-1 font-[family-name:var(--font-bebas)] text-2xl leading-tight text-[#f4f7fb]">
         {challenge.title}
       </h3>
       <p className="mt-1 text-xs text-[#94A0B4]">~2 minutes · +25 XP · counts toward today&apos;s streak</p>
       {done ? (
-        <div className="mt-3 flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-emerald-400/40 bg-emerald-400/15 px-4 py-3 text-sm font-semibold text-emerald-100">
+        <div className="mt-3 flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-[#C8F135]/40 bg-[var(--accent-soft)] px-4 py-3 text-sm font-semibold text-[#C8F135]">
           Completed today ✓
         </div>
       ) : (
