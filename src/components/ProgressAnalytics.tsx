@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { TrophyIcon } from "@/components/Icons";
+import { pluralUnit } from "@/lib/plural";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import type { SetLogRecord } from "@/lib/db";
 import { ShareCardButton } from "@/components/ShareCardButton";
@@ -81,8 +82,11 @@ function SevenDayChart({ bars }: { bars: SevenDayBar[] }) {
         })}
       </svg>
       <p className="mt-1 text-xs text-[#94A0B4]">
-        {bars.filter((b) => b.active).length} active days ·{" "}
-        {bars.reduce((sum, bar) => sum + bar.repVolume, 0)} reps logged
+        {(() => {
+          const activeDays = bars.filter((b) => b.active).length;
+          return `${activeDays} active ${pluralUnit(activeDays, "day")}`;
+        })()}{" "}
+        · {bars.reduce((sum, bar) => sum + bar.repVolume, 0)} reps logged
       </p>
     </div>
   );
@@ -101,7 +105,8 @@ function PrCard({ record }: { record: ExercisePrSummary }) {
       </div>
       <p className="mt-1 text-xs text-[#C8F135]">{headline}</p>
       <p className="mt-2 text-xs text-[#94A0B4]">
-        {record.lifetimeReps.toLocaleString()} lifetime reps · {record.sessionCount} sets logged
+        {record.lifetimeReps.toLocaleString()} lifetime reps · {record.sessionCount}{" "}
+        {pluralUnit(record.sessionCount, "set")} logged
         {record.verifiedCount > 0
           ? ` · ${record.verifiedCount} verified · best form ${record.bestFormScore}%`
           : ""}

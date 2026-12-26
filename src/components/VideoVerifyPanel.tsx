@@ -85,7 +85,8 @@ export function VideoVerifyPanel({
   const [analyzeProgress, setAnalyzeProgress] = useState(0);
   const [analyzing, setAnalyzing] = useState(false);
   const [sampleMode, setSampleMode] = useState(false);
-  const [videoReady, setVideoReady] = useState(false);
+  const [hasUploadedClip, setHasUploadedClip] = useState(false);
+  const [sampleCanvasPinned, setSampleCanvasPinned] = useState(false);
   const [reps, setReps] = useState<RepSnapshot>({
     phase: "TOP",
     reps: 0,
@@ -186,10 +187,11 @@ export function VideoVerifyPanel({
     [exercise, movement],
   );
 
-  const finishAnalysis = useCallback((progress = 1) => {
+  const finishAnalysis = useCallback((progress = 1, fromSample = false) => {
     setAnalyzeProgress(progress);
     setAnalyzing(false);
     setPlaying(false);
+    if (fromSample) setSampleCanvasPinned(true);
     setSampleMode(false);
     const snap = counterRef.current.snapshot();
     const avg = Math.round(averageFormScore(formSamplesRef.current));
@@ -248,7 +250,7 @@ export function VideoVerifyPanel({
 
   function startSampleClip() {
     setSampleMode(true);
-    setVideoReady(true);
+    setSampleCanvasPinned(false);
     setUploadError(null);
     setResult(null);
     setAnalyzing(true);
@@ -271,7 +273,7 @@ export function VideoVerifyPanel({
       const landmarks = landmarksForDemo(movement, wave, false);
       drawFrame(landmarks);
       if (elapsed >= SAMPLE_CLIP_DURATION_MS) {
-        finishAnalysis(1);
+        finishAnalysis(1, true);
       }
     }, 1000 / 30);
     return () => window.clearInterval(timer);
@@ -285,6 +287,8 @@ export function VideoVerifyPanel({
       return;
     }
     setSampleMode(false);
+    setSampleCanvasPinned(false);
+    setHasUploadedClip(true);
     const url = URL.createObjectURL(file);
     const video = videoRef.current;
     if (!video) return;
@@ -292,7 +296,6 @@ export function VideoVerifyPanel({
     video.src = url;
     video.load();
     video.onloadedmetadata = () => {
-      setVideoReady(true);
       setStatus("Clip ready. Hit play or analyze to run pose verification.");
     };
   }
@@ -360,10 +363,12 @@ export function VideoVerifyPanel({
       <div className="relative mt-4 overflow-hidden rounded-2xl border border-white/10 bg-black">
         <video
           ref={videoRef}
-          className={`mx-auto max-h-[240px] w-full object-contain ${sampleMode ? "hidden" : ""}`}
+          className={`mx-auto max-h-[240px] w-full object-contain ${
+            hasUploadedClip && !sampleMode && !sampleCanvasPinned ? "" : "hidden"
+          }`}
           playsInline
           muted
-          controls={videoReady && !analyzing}
+          controls={hasUploadedClip && !analyzing}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
         />
@@ -371,21 +376,33 @@ export function VideoVerifyPanel({
           ref={canvasRef}
           width={640}
           height={400}
-          className={`mx-auto w-full max-w-full object-contain ${sampleMode || analyzing ? "" : "absolute inset-0 opacity-0"}`}
-          style={{ minHeight: sampleMode || analyzing ? 220 : 0 }}
+          className={`mx-auto w-full max-w-full object-contain ${
+            sampleMode || analyzing || sampleCanvasPinned ? "" : "absolute inset-0 opacity-0"
+          }`}
+          style={{ minHeight: sampleMode || analyzing || sampleCanvasPinned ? 220 : 0 }}
         />
         {analyzing ? (
-          <span className="absolute left-3 top-3 rounded-full bg-[#C8F135]/90 px-2 py-0.5 text-[10px] font-bold uppercase text-[#090c12]">
+          <span className="absolute right-3 top-3 rounded-full bg-[#C8F135]/90 px-2 py-0.5 text-[10px] font-bold uppercase text-[#090c12]">
             Analyzing
           </span>
         ) : null}
       </div>
 
+      {sampleCanvasPinned && result && !analyzing ? (
+        <button
+          type="button"
+          onClick={startSampleClip}
+          className="mt-2 min-h-[44px] w-full rounded-full border border-white/15 bg-white/[0.06] px-4 text-xs font-semibold text-[#F4F6F8] sm:w-auto"
+        >
+          Replay sample
+        </button>
+      ) : null}
+
       <MotionHud reps={reps} analyzeProgress={analyzeProgress} playing={playing} />
 
       <MotionActions
         analyzing={analyzing}
-        videoReady={videoReady}
+        hasUploadedClip={hasUploadedClip}
         sampleMode={sampleMode}
         onAnalyze={() => void runVideoAnalysis()}
       />
@@ -475,12 +492,12 @@ function MotionHud({
 
 function MotionActions({
   analyzing,
-  videoReady,
+  hasUploadedClip,
   sampleMode,
   onAnalyze,
 }: {
   analyzing: boolean;
-  videoReady: boolean;
+  hasUploadedClip: boolean;
   sampleMode: boolean;
   onAnalyze: () => void;
 }) {
@@ -489,7 +506,7 @@ function MotionActions({
     <div className="mt-3 flex flex-wrap gap-2">
       <button
         type="button"
-        disabled={!videoReady || analyzing}
+        disabled={!hasUploadedClip || analyzing}
         onClick={onAnalyze}
         className="min-h-[44px] rounded-full bg-white px-4 text-xs font-bold text-[#090c12] disabled:opacity-50"
       >

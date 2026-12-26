@@ -7,6 +7,7 @@ import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
 import { dailyChallengeForDate, isDailyChallengeComplete, todayDateKey } from "@/lib/dailyChallenge";
 import type { LanguageCode } from "@/lib/types";
 import type { CoachPersona } from "@/lib/userProfile";
+import { pluralUnit } from "@/lib/plural";
 import type { SoreMuscleGroup } from "@/lib/recovery";
 
 export function TodaysSessionCard({
@@ -49,7 +50,7 @@ export function TodaysSessionCard({
         Today&apos;s session
       </p>
       <p className="mt-1 tabular-nums text-sm text-[#94A0B4]">
-        {setsToday}/{dailyTargetSets} sets logged
+        {setsToday}/{dailyTargetSets} {pluralUnit(setsToday, "set")} logged
       </p>
       <button
         type="button"
