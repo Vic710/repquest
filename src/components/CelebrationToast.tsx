@@ -49,9 +49,9 @@ export function CelebrationToast({
   const punchy = kinds.some((kind) => kind === "pr" || kind === "rank");
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-36 z-[55] flex justify-center px-4 md:bottom-32">
+    <div className="pointer-events-none fixed bottom-36 left-1/2 z-[55] flex w-fit max-w-[calc(100vw-2rem)] -translate-x-1/2 justify-center md:bottom-32">
       <div
-        className={`rq-celebration-toast relative w-full overflow-hidden rounded-2xl border px-3 py-2.5 text-center text-xs font-bold sm:text-sm ${
+        className={`rq-celebration-toast relative min-w-0 overflow-hidden rounded-2xl border px-3 py-2.5 text-center text-xs font-bold sm:text-sm ${
           punchy
             ? "border-[#C8F135]/55 bg-[#12151C] text-[#C8F135]"
             : "border-white/[0.08] bg-[#12151C]/95 text-[#F4F6F8]"

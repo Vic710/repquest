@@ -62,6 +62,17 @@ function hasRealFault(faults: string[]): boolean {
   return faults.some((line) => !/No major fault/i.test(line));
 }
 
+const REP_CELEBRATION_HOLD_MS = 1200;
+const CLEAN_PHASE_LIVE_CUE = "Controlled descent — keep tension.";
+
+/** Maps analyzer fault copy to on-screen live coaching cues (unit-tested). */
+export function liveFaultCueText(movement: FormMovementId, faultText: string): string {
+  if (movement === "pull-up" && /incomplete pull|chin not over/i.test(faultText)) {
+    return "Pull higher — drive your chin over the bar!";
+  }
+  return faultCueForMovement(movement, faultText);
+}
+
 interface FormCheckerProps {
   busy: boolean;
   critique: string | null;
@@ -126,6 +137,8 @@ export function FormChecker({
   const tickRef = useRef(0);
   const demoStartRef = useRef(0);
   const prevRepsRef = useRef(0);
+  const lastLiveCueKindRef = useRef<"fault" | "rep" | "clean" | null>(null);
+  const lastRepCelebrationAtRef = useRef(0);
   const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
   const voiceThrottlerRef = useRef(new VoiceCueThrottler());
   const uploadObjectUrlRef = useRef<string | null>(null);
@@ -224,14 +237,26 @@ export function FormChecker({
       if (snap.reps > prevRepsRef.current) {
         prevRepsRef.current = snap.reps;
         const text = `Good rep, ${snap.reps}!`;
+        lastLiveCueKindRef.current = "rep";
+        lastRepCelebrationAtRef.current = performance.now();
         setLiveCue(text);
         if (liveVoice) void throttler.trySpeak(text);
         return;
       }
       if (hasRealFault(nextReport.faults)) {
-        const text = faultCueForMovement(movement, nextReport.faults[0] ?? "");
+        const text = liveFaultCueText(movement, nextReport.faults[0] ?? "");
+        lastLiveCueKindRef.current = "fault";
         setLiveCue(text);
         if (liveVoice) void throttler.trySpeak(text);
+        return;
+      }
+      const celebratingRep =
+        lastLiveCueKindRef.current === "rep" &&
+        performance.now() - lastRepCelebrationAtRef.current < REP_CELEBRATION_HOLD_MS;
+      if (celebratingRep) return;
+      if (lastLiveCueKindRef.current === "fault") {
+        lastLiveCueKindRef.current = "clean";
+        setLiveCue(CLEAN_PHASE_LIVE_CUE);
       }
     },
     [liveVoice, live, liveDemo, movement],
