@@ -269,6 +269,7 @@ export function RepQuestApp() {
             goal={goal && isResolutionGoal(goal) ? goal : "first_pullup"}
             level={level && isAthleteLevel(level) ? level : "beginner"}
             languageCode={journey?.profile.preferredLanguage ?? "en-IN"}
+            coachPersona={journey?.userProfile?.coachPersona ?? "encouraging"}
             completedDays={journey?.completedDays ?? []}
             onCompleteSet={completeGuidedSet}
             onCompleteDay={(dayNumber) => {
@@ -277,6 +278,20 @@ export function RepQuestApp() {
             onStartWorkout={(day) =>
               launchActiveWorkout(sessionFromPlanDay(day, planLanguage))
             }
+            onStartRecovery={launchActiveWorkout}
+            onRecoveryQuickComplete={async (group) => {
+              const response = await fetch("/api/profile", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action: "completeRecovery", soreGroup: group }),
+              });
+              if (response.ok) {
+                const data = (await response.json()) as { state: AthleteSnapshot };
+                setJourney(data.state);
+                setAnnounce("Recovery logged — +20 XP, streak protected.");
+              }
+            }}
+            onRecoveryAnnounce={setAnnounce}
           />
         </main>
       ) : (
@@ -289,6 +304,7 @@ export function RepQuestApp() {
           onAnnounce={setAnnounce}
           onOpenSarvamLab={() => setSarvamLabOpen(true)}
           onChangeView={openView}
+          onStartWorkout={launchActiveWorkout}
           formMovementPick={formMovementPick}
           onFormMovementPick={setFormMovementPick}
         />

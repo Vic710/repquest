@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import type { SetLogRecord } from "@/lib/db";
+import { ShareCardButton } from "@/components/ShareCardButton";
 import {
   buildExercisePrBoard,
   sevenDayConsistencyVolume,
@@ -168,6 +169,8 @@ export function ProgressAnalytics({
 
   return (
     <section className="space-y-4" aria-labelledby="progress-prs-heading">
+      <ShareCardButton snapshot={snapshot} className="sm:max-w-xs" />
+
       <article className="rq-card overflow-x-hidden rounded-[28px] p-5">
         <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Progress & PRs</p>
         <h2

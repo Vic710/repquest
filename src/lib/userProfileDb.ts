@@ -3,6 +3,13 @@ import {
   dailyChallengeForDate,
   todayDateKey,
 } from "@/lib/dailyChallenge";
+import {
+  RECOVERY_EXERCISE_ID,
+  RECOVERY_SESSION_XP,
+  SORE_GROUP_LABELS,
+  isSoreMuscleGroup,
+  type SoreMuscleGroup,
+} from "@/lib/recovery";
 import { getDb, ensureProfile, insertSetLog, listSetLogs, updateProfile } from "@/lib/db";
 import {
   DEFAULT_USER_PROFILE,
@@ -160,6 +167,58 @@ export function completeDailyChallenge(
   });
 
   saveUserProfile(userId, { dailyChallengeCompletedDate: dateKey });
+
+  return { alreadyCompleted: false };
+}
+
+export function completeRecoverySession(
+  userId: string,
+  soreGroup: SoreMuscleGroup,
+  dateKey = todayDateKey(),
+): { alreadyCompleted: boolean } {
+  const already = listSetLogs(userId, 80).some(
+    (log) =>
+      log.exerciseId === RECOVERY_EXERCISE_ID && dayStamp(log.loggedAt) === dateKey,
+  );
+  if (already) {
+    return { alreadyCompleted: true };
+  }
+
+  const profile = ensureUserProfile(userId);
+  const athlete = ensureProfile(userId);
+  const lastLog = listSetLogs(userId, 1)[0];
+  const streak = nextStreak({
+    currentStreak: athlete.currentStreak,
+    longestStreak: athlete.longestStreak,
+    streakFreezes: athlete.streakFreezes,
+    lastWorkoutDate: lastLog ? dayStamp(lastLog.loggedAt) : null,
+    today: dateKey,
+  });
+  const xp = athlete.xp + RECOVERY_SESSION_XP;
+
+  insertSetLog({
+    userId,
+    exerciseId: RECOVERY_EXERCISE_ID,
+    exerciseName: `Recovery · ${SORE_GROUP_LABELS[soreGroup]}`,
+    reps: 1,
+    sets: 1,
+    holdSeconds: null,
+    rpe: null,
+    xpEarned: RECOVERY_SESSION_XP,
+    source: "guided",
+    transcript: `5-min recovery flow for ${soreGroup}`,
+    coachCue: "Streak saved — mobility counts on low-energy days.",
+    languageCode: profile.language,
+    isNewPr: false,
+  });
+
+  updateProfile(userId, {
+    xp,
+    rank: rankForXp(xp),
+    currentStreak: streak.currentStreak,
+    longestStreak: streak.longestStreak,
+    streakFreezes: streak.streakFreezes,
+  });
 
   return { alreadyCompleted: false };
 }

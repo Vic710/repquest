@@ -1,8 +1,10 @@
 import { buildAthleteSnapshot } from "@/lib/athlete-state";
 import { requireAthleteId } from "@/lib/caller";
 import { dailyChallengeForDate, todayDateKey } from "@/lib/dailyChallenge";
+import { isSoreMuscleGroup } from "@/lib/recovery";
 import {
   completeDailyChallenge,
+  completeRecoverySession,
   ensureUserProfile,
   mergeUserProfilePatch,
 } from "@/lib/userProfileDb";
@@ -30,6 +32,27 @@ export async function POST(request: Request) {
   if (userId instanceof Response) return userId;
 
   const body = (await request.json()) as Record<string, unknown>;
+
+  if (body.action === "completeRecovery") {
+    if (!isSoreMuscleGroup(body.soreGroup)) {
+      return Response.json({ error: "soreGroup is invalid" }, { status: 400 });
+    }
+    const dateKey =
+      typeof body.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.date)
+        ? body.date
+        : todayDateKey();
+    const result = completeRecoverySession(userId, body.soreGroup, dateKey);
+    const snapshot = buildAthleteSnapshot(userId);
+    return Response.json(
+      {
+        profile: snapshot.userProfile,
+        state: snapshot,
+        alreadyCompleted: result.alreadyCompleted,
+        xpAwarded: result.alreadyCompleted ? 0 : 20,
+      },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
 
   if (body.action === "completeDailyChallenge") {
     const dateKey =

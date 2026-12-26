@@ -1,6 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { RecoveryModeCard } from "@/components/RecoveryModeCard";
+import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
+import type { LanguageCode } from "@/lib/types";
+import type { CoachPersona } from "@/lib/userProfile";
 import {
   ATHLETE_LEVELS,
   GOAL_LABELS,
@@ -17,6 +21,7 @@ import {
   type PrescribedExercise,
   type ResolutionGoal,
 } from "@/lib/workoutPlans";
+import type { SoreMuscleGroup } from "@/lib/recovery";
 
 const LANGUAGE_OPTIONS = [
   { code: "en-IN", label: "EN" },
@@ -43,6 +48,10 @@ export interface GuidedWorkoutModeProps {
   onCompleteSet?: (entry: GuidedSetLog) => void | Promise<void>;
   onCompleteDay?: (dayNumber: number) => void;
   onStartWorkout?: (day: PlanDay) => void;
+  coachPersona?: CoachPersona;
+  onStartRecovery?: (session: ActiveWorkoutSession) => void;
+  onRecoveryQuickComplete?: (group: SoreMuscleGroup) => Promise<void>;
+  onRecoveryAnnounce?: (message: string) => void;
 }
 
 interface RestTimerState {
@@ -176,6 +185,10 @@ export function GuidedWorkoutMode({
   onCompleteSet,
   onCompleteDay,
   onStartWorkout,
+  coachPersona = "encouraging",
+  onStartRecovery,
+  onRecoveryQuickComplete,
+  onRecoveryAnnounce,
 }: GuidedWorkoutModeProps) {
   const [selectedGoal, setSelectedGoal] = useState<ResolutionGoal>(resolveGoal(goal));
   const [selectedLevel, setSelectedLevel] = useState<AthleteLevel>(resolveLevel(level));
@@ -350,6 +363,22 @@ export function GuidedWorkoutMode({
           </p>
         </div>
       </header>
+
+      {onStartRecovery && onRecoveryQuickComplete ? (
+        <div className="mt-4">
+          <RecoveryModeCard
+            languageCode={
+              LANGUAGE_OPTIONS.some((o) => o.code === selectedLanguage)
+                ? (selectedLanguage as LanguageCode)
+                : "en-IN"
+            }
+            coachPersona={coachPersona}
+            onStartSession={onStartRecovery}
+            onQuickComplete={onRecoveryQuickComplete}
+            onAnnounce={onRecoveryAnnounce}
+          />
+        </div>
+      ) : null}
 
       <div className="mt-5 grid gap-3 md:grid-cols-3">
         <label className="text-xs uppercase tracking-wider text-[#93a0b5]">

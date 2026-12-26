@@ -69,4 +69,27 @@ describe("/api/profile", () => {
     const again = (await hydrated.json()) as { profile: { coachPersona: string } };
     expect(again.profile.coachPersona).toBe("gym_bro");
   });
+
+  it("awards recovery XP and rejects invalid soreGroup", async () => {
+    const bad = await POST(
+      new Request("http://localhost/api/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "completeRecovery", soreGroup: "invalid" }),
+      }),
+    );
+    expect(bad.status).toBe(400);
+
+    const good = await POST(
+      new Request("http://localhost/api/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "completeRecovery", soreGroup: "upper_back" }),
+      }),
+    );
+    expect(good.status).toBe(200);
+    const payload = (await good.json()) as { xpAwarded: number; state: { profile: { currentStreak: number } } };
+    expect(payload.xpAwarded).toBe(20);
+    expect(payload.state.profile.currentStreak).toBeGreaterThanOrEqual(1);
+  });
 });
