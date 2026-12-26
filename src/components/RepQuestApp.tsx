@@ -28,6 +28,7 @@ import {
   type GuidedSetLog,
 } from "@/components/GuidedWorkoutMode";
 import { UndoToast, type UndoToastState } from "@/components/UndoToast";
+import { BossFight, type BossFightLaunch } from "@/components/BossFight";
 import { WarmupCollapsibleCard } from "@/components/WarmupCollapsibleCard";
 import { ProgramsLibrary } from "@/components/ProgramsLibrary";
 import { WorkoutBuilderCard } from "@/components/WorkoutBuilderCard";
@@ -63,6 +64,7 @@ export function RepQuestApp() {
     undefined,
   );
   const [formMovementPick, setFormMovementPick] = useState<FormMovementId | null>(null);
+  const [bossFight, setBossFight] = useState<BossFightLaunch | null>(null);
 
   useEffect(() => {
     try {
@@ -197,6 +199,7 @@ export function RepQuestApp() {
         setShowShortcuts(false);
         setSarvamLabOpen(false);
         setActiveSession(null);
+        setBossFight(null);
         window.dispatchEvent(new Event("repquest:escape"));
       } else if (event.key === "?") {
         setShowShortcuts((value) => !value);
@@ -386,8 +389,18 @@ export function RepQuestApp() {
           onStartWorkout={launchActiveWorkout}
           formMovementPick={formMovementPick}
           onFormMovementPick={setFormMovementPick}
+          onLaunchBossFight={setBossFight}
         />
       )}
+
+      {bossFight ? (
+        <BossFight
+          launch={bossFight}
+          languageCode={planLanguage}
+          onClose={() => setBossFight(null)}
+          onPersistedLog={notePersistedLog}
+        />
+      ) : null}
 
       <SarvamLabDrawer
         open={sarvamLabOpen}

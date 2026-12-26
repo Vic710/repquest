@@ -3,7 +3,13 @@ import { levelFromXp, rankTitle } from "@/lib/progress";
 
 export type AthleteGoal = "first_pullup" | "muscle_up" | "handstand" | "daily_consistency";
 export type AthleteLevel = "beginner" | "intermediate" | "advanced";
-export type SetSource = "voice" | "quick_chip" | "form_checker" | "guided" | "manual";
+export type SetSource =
+  | "voice"
+  | "quick_chip"
+  | "form_checker"
+  | "guided"
+  | "manual"
+  | "pose_boss";
 export type SkillProgressStatus = "locked" | "unlocked" | "mastered";
 export type UsageEventType =
   | "set_logged"
@@ -27,6 +33,7 @@ export const SET_SOURCES: SetSource[] = [
   "form_checker",
   "guided",
   "manual",
+  "pose_boss",
 ];
 export const EVENT_TYPES: UsageEventType[] = [
   "set_logged",

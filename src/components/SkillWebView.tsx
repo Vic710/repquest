@@ -56,6 +56,7 @@ export function SkillWebView({
   onVerifyVideo,
   onAskCoach,
   onQuickLogSet,
+  onBossSet,
 }: {
   logs: ProgressLogSlice[];
   masteredNodeIds: string[];
@@ -70,6 +71,7 @@ export function SkillWebView({
     reps: number;
     holdSeconds?: number | null;
   }) => Promise<void>;
+  onBossSet?: (node: SkillWebNodeState, entry: SkillRoadmapEntry) => void;
 }) {
   const graph = useMemo(
     () => buildSkillWebGraph(logs, masteredNodeIds),
@@ -250,6 +252,7 @@ export function SkillWebView({
           onVerifyVideo={() => onVerifyVideo(skillNode, entry)}
           onAskCoach={() => onAskCoach(skillNode)}
           onQuickLogSet={onQuickLogSet}
+          onBossSet={() => onBossSet?.(selected, entry)}
         />
       ) : null}
     </div>
@@ -421,6 +424,7 @@ function SkillWebInspector({
   onVerifyVideo,
   onAskCoach,
   onQuickLogSet,
+  onBossSet,
 }: {
   node: SkillWebNodeState;
   entry: SkillRoadmapEntry;
@@ -435,6 +439,7 @@ function SkillWebInspector({
     reps: number;
     holdSeconds?: number | null;
   }) => Promise<void>;
+  onBossSet?: () => void;
 }) {
   const status =
     node.status === "unlocked"
@@ -501,6 +506,15 @@ function SkillWebInspector({
       ) : null}
 
       <div className="mt-4 flex w-full flex-col gap-2">
+        {onBossSet && entry.formMovementId ? (
+          <button
+            type="button"
+            onClick={onBossSet}
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#C8F135]/45 bg-[#C8F135]/10 px-3 text-xs font-semibold text-[#C8F135]"
+          >
+            Boss set
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={onPractice3D}

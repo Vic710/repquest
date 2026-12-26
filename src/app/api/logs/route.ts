@@ -71,8 +71,9 @@ export async function POST(request: Request) {
     }
   }
 
-  const xpEarned = wantsVerified ? verifiedXpTotal(baseXp) : baseXp;
-  const xpBonus = wantsVerified ? verifiedXpBonus(baseXp) : 0;
+  const bossClearBonus = source === "pose_boss" ? 75 : 0;
+  const xpEarned = (wantsVerified ? verifiedXpTotal(baseXp) : baseXp) + bossClearBonus;
+  const xpBonus = (wantsVerified ? verifiedXpBonus(baseXp) : 0) + bossClearBonus;
   const previous = listExerciseLogs(userId, exerciseName);
   const isNewPR = isPersonalRecord(previous, { reps, holdSeconds });
   const lastLog = listSetLogs(userId, 1)[0];
