@@ -35,11 +35,27 @@ const CONNECTIONS: [number, number][] = [
 
 interface FormCheckerProps {
   busy: boolean;
+  critique: string | null;
+  critiqueLoading: boolean;
+  audioReady: boolean;
+  playing: boolean;
+  error: string | null;
   onAnalyze: (telemetry: string) => void;
   onLogSet: (reps: number, exercise: string, formScore: number) => void;
+  onReplay: () => void;
 }
 
-export function FormChecker({ busy, onAnalyze, onLogSet }: FormCheckerProps) {
+export function FormChecker({
+  busy,
+  critique,
+  critiqueLoading,
+  audioReady,
+  playing,
+  error,
+  onAnalyze,
+  onLogSet,
+  onReplay,
+}: FormCheckerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const landmarkerRef = useRef<{
@@ -206,16 +222,16 @@ export function FormChecker({ busy, onAnalyze, onLogSet }: FormCheckerProps) {
   }
 
   return (
-    <section className="rq-card rounded-[28px] p-5">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <section className="rq-card rounded-[28px] p-4">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">AI Form Checker</p>
-          <h2 className="font-[family-name:var(--font-bebas)] text-4xl">MediaPipe pose + spoken correction</h2>
+          <h2 className="font-[family-name:var(--font-bebas)] text-3xl">MediaPipe pose + spoken correction</h2>
         </div>
         <p className="max-w-md text-sm text-[#93a0b5]">{status}</p>
       </div>
 
-      <div className="mb-3 flex flex-wrap gap-2">
+      <div className="mb-2 flex flex-wrap gap-2">
         {DEMO_POSES.map((pose) => (
           <button
             key={pose.id}
@@ -237,7 +253,7 @@ export function FormChecker({ busy, onAnalyze, onLogSet }: FormCheckerProps) {
       <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-black">
           <video ref={videoRef} className="hidden" playsInline muted />
-          <canvas ref={canvasRef} width={640} height={420} className="h-auto w-full" />
+          <canvas ref={canvasRef} width={640} height={420} className="mx-auto h-[280px] w-full object-contain" />
         </div>
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">
@@ -274,15 +290,46 @@ export function FormChecker({ busy, onAnalyze, onLogSet }: FormCheckerProps) {
               <p className="text-sm font-semibold">{reps.phase}</p>
             </div>
           </div>
+          {critiqueLoading ? (
+            <div className="rounded-2xl border border-[#b8ff2c]/30 bg-[#b8ff2c]/10 px-4 py-2 text-sm text-[#eaffb0]">
+              Sarvam 105B is writing the form critique…
+            </div>
+          ) : null}
+          {error ? (
+            <p className="rounded-2xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
+              {error}
+            </p>
+          ) : null}
+          {critique ? (
+            <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-2 text-sm leading-6 text-emerald-50">
+              <p className="mb-1 text-xs uppercase tracking-wider text-emerald-200">Sarvam form critique</p>
+              <p>{critique}</p>
+            </div>
+          ) : null}
+          {audioReady ? (
+            <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-black/30 px-4 py-2">
+              <div>
+                <p className="text-sm font-semibold">Spoken by Sarvam Bulbul</p>
+                <p className="text-xs text-[#93a0b5]">{playing ? "Playing form correction" : "Ready to replay"}</p>
+              </div>
+              <button
+                type="button"
+                onClick={onReplay}
+                className="rounded-full border border-[#b8ff2c]/40 px-3 py-1 text-xs font-semibold text-[#b8ff2c]"
+              >
+                Replay
+              </button>
+            </div>
+          ) : null}
           {report ? (
-            <div className="rounded-2xl bg-white/5 p-4 text-sm leading-6">
+            <div className="rounded-2xl bg-white/5 p-3 text-sm leading-6">
               <p className="font-semibold text-[#b8ff2c]">Measured telemetry</p>
               <p>{report.summary}</p>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => onAnalyze(report.summary)}
-                className="mt-3 rounded-2xl bg-white px-4 py-2 text-sm font-bold text-[#090c12] disabled:opacity-50"
+                className="mt-2 rounded-2xl bg-white px-4 py-2 text-sm font-bold text-[#090c12] disabled:opacity-50"
               >
                 Speak form correction
               </button>

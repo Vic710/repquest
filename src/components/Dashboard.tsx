@@ -416,7 +416,7 @@ export function Dashboard() {
   return (
     <div className="rq-grid min-h-screen">
       <header className="sticky top-0 z-20 border-b border-white/5 bg-[#090c12]/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-2 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#b8ff2c] text-lg font-black text-[#090c12] shadow-[0_0_24px_rgba(184,255,44,0.35)]">
               RQ
@@ -471,7 +471,7 @@ export function Dashboard() {
         </div>
       </header>
 
-      <nav className="mx-auto flex max-w-7xl flex-wrap gap-2 px-4 pt-4">
+      <nav className="mx-auto flex max-w-7xl flex-wrap gap-2 px-4 pt-2">
         {(
           [
             ["dashboard", "Dashboard"],
@@ -493,8 +493,8 @@ export function Dashboard() {
         ))}
       </nav>
 
-      <main className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4">
-        <section className="rq-card flex flex-wrap items-center justify-between gap-3 rounded-3xl px-4 py-3 text-sm">
+      <main className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3">
+        <section className="rq-card flex flex-wrap items-center justify-between gap-2 rounded-3xl px-4 py-2 text-sm">
           <div className="flex flex-wrap gap-2">
             {RANK_LADDER.map((rank) => (
               <span
@@ -530,6 +530,12 @@ export function Dashboard() {
         {view === "form" ? (
           <FormChecker
             busy={busy}
+            critique={coach ? (doubtResult?.answer ?? coach.coachCue) : null}
+            critiqueLoading={busy}
+            audioReady={Boolean(audioUrl)}
+            playing={playing}
+            error={error}
+            onReplay={replayAudio}
             onAnalyze={(telemetry) =>
               void runCoachLoop(`Form check telemetry: ${telemetry}`, {
                 skipStt: true,
@@ -582,41 +588,14 @@ export function Dashboard() {
           </section>
         ) : null}
 
-        <section className={`grid gap-4 xl:grid-cols-[0.92fr_1.08fr] ${view === "dashboard" ? "" : "hidden"}`}>
-          <article className="rq-card rounded-[28px] p-6">
-            <div className="mb-5 flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Today&apos;s Quest</p>
-                <h1 className="mt-2 font-[family-name:var(--font-bebas)] text-4xl leading-none">
-                  Pull Progression: 3×8 Clean Pull-Ups
-                </h1>
-                <p className="mt-2 text-sm text-[#93a0b5]">
-                  Unlock target: <span className="text-white">{nextUnlock}</span>
-                </p>
-              </div>
-              <QuestRing progress={questProgress} />
-            </div>
-            <div className="mb-4 h-2 overflow-hidden rounded-full bg-white/10">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#b8ff2c] to-emerald-400 transition-all duration-700"
-                style={{ width: `${questProgress}%` }}
-              />
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              <Stat label="Sets today" value={`${questSets}/${questTarget}`} />
-              <Stat label="Benchmark" value={questNode.targetReps ? `3×${questNode.targetReps}` : "Hold"} />
-              <Stat label="Total XP" value={String(player.xp)} />
-            </div>
-            <p className="mt-4 text-sm leading-6 text-[#c5d0e0]">{questNode.unlockBenchmark}</p>
-          </article>
-
-          <article className="rq-card rq-glow rounded-[28px] p-4">
-            <div className="mb-4 flex items-center justify-between gap-3">
+        <section className={`grid gap-3 lg:grid-cols-12 ${view === "dashboard" ? "" : "hidden"}`}>
+          <article className="rq-card rq-glow rounded-[28px] p-4 lg:col-span-5">
+            <div className="mb-3 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Hands-Free Sarvam Voice Coach</p>
-            <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-none">
-                Speak the set. Hear the next cue.
-              </h2>
+                <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-none">
+                  Speak the set. Hear the next cue.
+                </h2>
               </div>
               <span className="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-300">
                 Live pipeline
@@ -642,7 +621,7 @@ export function Dashboard() {
               </p>
             </div>
 
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               {QUICK_SETS.map((chip) => (
                 <button
                   key={chip}
@@ -669,18 +648,44 @@ export function Dashboard() {
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder='Type a set: "aaj 8 pull ups kiye…"'
-                className="flex-1 rounded-2xl border border-white/10 bg-[#0b1018] px-4 py-3 text-sm outline-none focus:border-[#b8ff2c]"
+                className="flex-1 rounded-2xl border border-white/10 bg-[#0b1018] px-4 py-2 text-sm outline-none focus:border-[#b8ff2c]"
               />
               <button
                 type="submit"
                 disabled={busy || !draft.trim()}
-                className="whitespace-nowrap rounded-2xl bg-[#b8ff2c] px-4 py-3 text-sm font-bold text-[#090c12] disabled:opacity-50"
+                className="whitespace-nowrap rounded-2xl bg-[#b8ff2c] px-4 py-2 text-sm font-bold text-[#090c12] disabled:opacity-50"
               >
                 Log set
               </button>
             </form>
 
             <PipelineStrip pipeline={pipeline} />
+          </article>
+
+          <article className="rq-card rounded-[28px] p-4 lg:col-span-7">
+            <div className="mb-3 flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Today&apos;s Quest</p>
+                <h1 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-none">
+                  Pull Progression: 3×8 Clean Pull-Ups
+                </h1>
+                <p className="mt-1 text-sm text-[#93a0b5]">
+                  Unlock target: <span className="text-white">{nextUnlock}</span>
+                </p>
+              </div>
+              <QuestRing progress={questProgress} />
+            </div>
+            <div className="mb-3 h-2 overflow-hidden rounded-full bg-white/10">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#b8ff2c] to-emerald-400 transition-all duration-700"
+                style={{ width: `${questProgress}%` }}
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <Stat label="Sets today" value={`${questSets}/${questTarget}`} />
+              <Stat label="Benchmark" value={questNode.targetReps ? `3×${questNode.targetReps}` : "Hold"} />
+              <Stat label="Total XP" value={String(player.xp)} />
+            </div>
 
             {error ? (
               <p className="mt-3 rounded-2xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
@@ -689,14 +694,16 @@ export function Dashboard() {
             ) : null}
 
             {transcript ? (
-              <p className="mt-4 rounded-2xl bg-white/5 px-4 py-3 text-sm text-[#d7e0ee]">
+              <p className="mt-3 rounded-2xl bg-white/5 px-4 py-2 text-sm text-[#d7e0ee]">
                 <span className="text-[#93a0b5]">Transcript · </span>
                 {transcript}
               </p>
-            ) : null}
+            ) : (
+              <p className="mt-3 text-sm text-[#93a0b5]">Log a set to see the coach response and Bulbul audio here.</p>
+            )}
 
             {setResult ? (
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-2 flex flex-wrap gap-2">
                 <span className="rounded-full bg-[#b8ff2c] px-3 py-1 text-xs font-bold text-[#090c12]">
                   +{setResult.xpEarned} XP · +{loggedSets} Set
                 </span>
@@ -707,11 +714,11 @@ export function Dashboard() {
             ) : null}
 
             {coach ? (
-              <div className="mt-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-3 text-sm leading-6 text-emerald-50">
+              <div className="mt-2 rounded-2xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-2 text-sm leading-6 text-emerald-50">
                 {setResult?.formNote ? <p className="mb-1 text-emerald-200">{setResult.formNote}</p> : null}
                 <p>{doubtResult?.answer ?? coach.coachCue}</p>
                 {coach.ragNodeIds?.length ? (
-                  <p className="mt-2 text-xs text-emerald-200">
+                  <p className="mt-1 text-xs text-emerald-200">
                     Sources · {coach.ragNodeIds.join(", ")}
                   </p>
                 ) : null}
@@ -719,7 +726,7 @@ export function Dashboard() {
             ) : null}
 
             {audioUrl ? (
-              <div className="mt-4 flex items-center justify-between rounded-2xl border border-white/10 bg-black/30 px-4 py-3">
+              <div className="mt-2 flex items-center justify-between rounded-2xl border border-white/10 bg-black/30 px-4 py-2">
                 <div className="flex items-center gap-3">
                   <div className={`rq-wave flex items-end gap-1 ${playing ? "" : "opacity-40"}`}>
                     <span />
@@ -747,7 +754,8 @@ export function Dashboard() {
           </article>
         </section>
 
-        <section className={`rq-card rounded-[28px] p-6 ${view === "tree" || view === "dashboard" ? "" : "hidden"}`}>
+
+        <section className={`rq-card rounded-[28px] p-6 ${view === "tree" ? "" : "hidden"}`}>
           <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Skill Tree & Knowledge Base</p>
