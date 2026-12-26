@@ -81,7 +81,7 @@ export function SkillWebView({
   logs: ProgressLogSlice[];
   masteredNodeIds: string[];
   selectedNodeId: string;
-  onSelectNode: (nodeId: string) => void;
+  onSelectNode: (nodeId: string, options?: { recordHistory?: boolean }) => void;
   onPractice3D: (node: SkillNode, entry: SkillRoadmapEntry) => void;
   onVerifyVideo: (node: SkillNode, entry: SkillRoadmapEntry) => void;
   onAskCoach: (node: SkillNode) => void;
@@ -113,12 +113,12 @@ export function SkillWebView({
       const el = containerRef.current;
       const activeZoom = zoomOverride ?? zoom;
       if (!el) {
-        onSelectNode(node.id);
+        onSelectNode(node.id, { recordHistory: true });
         return;
       }
       setPanSmooth(true);
       setPan(panOffsetForNode(node, el, activeZoom));
-      onSelectNode(node.id);
+      onSelectNode(node.id, { recordHistory: true });
       window.setTimeout(() => setPanSmooth(false), 420);
     },
     [onSelectNode, zoom],
@@ -137,7 +137,7 @@ export function SkillWebView({
       mobileFocusedRef.current = true;
       setZoom(MOBILE_SKILL_WEB_ZOOM);
       setPan(panOffsetForNode(nextRecommended, el, MOBILE_SKILL_WEB_ZOOM));
-      onSelectNode(nextRecommended.id);
+      onSelectNode(nextRecommended.id, { recordHistory: false });
       return true;
     };
 
@@ -159,7 +159,7 @@ export function SkillWebView({
       graph.nodes[0];
     if (!focus) return;
     if (graph.nodeById.has(selectedNodeId)) return;
-    onSelectNode(focus.id);
+    onSelectNode(focus.id, { recordHistory: false });
   }, [graph, nextRecommended, onSelectNode, selectedNodeId]);
 
   const selected =

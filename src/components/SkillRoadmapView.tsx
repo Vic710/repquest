@@ -91,7 +91,11 @@ export function SkillRoadmapPanel({
   viewMode?: "web" | "list";
   onViewModeChange?: (mode: "web" | "list") => void;
   webNodeId?: string;
-  onWebNodeSelect?: (webNodeId: string, skillNodeId?: string) => void;
+  onWebNodeSelect?: (
+    webNodeId: string,
+    skillNodeId?: string,
+    options?: { recordHistory?: boolean },
+  ) => void;
 }) {
   const [viewInternal, setViewInternal] = useState<"web" | "list">("web");
   const [webNodeInternal, setWebNodeInternal] = useState("pullup");
@@ -108,11 +112,14 @@ export function SkillRoadmapPanel({
     onViewModeChange?.(mode);
   }
 
-  function handleWebSelect(id: string) {
+  function handleWebSelect(id: string, options?: { recordHistory?: boolean }) {
     if (webNodeIdControlled == null) setWebNodeInternal(id);
     const def = SKILL_WEB_NODES.find((node) => node.id === id);
-    onWebNodeSelect?.(id, def?.skillId);
-    if (def?.skillId) onSelectNode(def.skillId);
+    if (onWebNodeSelect) {
+      onWebNodeSelect(id, def?.skillId, options);
+    } else if (def?.skillId) {
+      onSelectNode(def.skillId);
+    }
   }
 
   return (

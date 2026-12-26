@@ -402,8 +402,9 @@ export function Exercise3DViewer({
 
   return (
     <div className="w-full max-w-full overflow-x-hidden">
+      <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Form Guide</p>
       {title ? (
-        <h2 className="font-[family-name:var(--font-bebas)] text-3xl md:text-4xl">{title}</h2>
+        <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl md:text-4xl">{title}</h2>
       ) : null}
       {proxyReference ? (
         <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#94A0B4]">

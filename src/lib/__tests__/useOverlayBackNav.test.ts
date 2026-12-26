@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   commitAppScreen,
   getIgnoringPopCountForTests,
+  getLastPopStateStoppedForTests,
   getOverlayStackDepthForTests,
   registerOverlayClose,
   registerOverlayOpen,
@@ -60,6 +61,7 @@ describe("useOverlayBackNav / rqBackNav overlays", () => {
     simulatePopStateForTests(under);
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(getOverlayStackDepthForTests()).toBe(0);
+    expect(getLastPopStateStoppedForTests()).toBe(true);
   });
 
   it("nested overlays close in LIFO order", () => {
@@ -134,5 +136,28 @@ describe("rqBackNav screen stack", () => {
     expect(history.pushState).toHaveBeenCalledTimes(1);
     commitAppScreen({ rqTab: "progress" });
     expect(history.pushState).toHaveBeenCalledTimes(2);
+  });
+
+  it("preserves Next.js App Router __NA on push and replace", () => {
+    (history as { state: unknown }).state = {
+      __PRIVATE_NEXTJS_INTERNALS_TREE: ["layout"],
+      rqTab: "dashboard",
+      rqSeq: 0,
+    };
+    commitAppScreen({ rqTab: "tree" });
+    const state = (history as { state: unknown }).state as {
+      __NA?: boolean;
+      __PRIVATE_NEXTJS_INTERNALS_TREE?: string[];
+      rqTab?: string;
+    };
+    expect(state.__NA).toBe(true);
+    expect(state.__PRIVATE_NEXTJS_INTERNALS_TREE).toEqual(["layout"]);
+    expect(state.rqTab).toBe("tree");
+  });
+
+  it("stops popstate propagation when restoring an rq screen", () => {
+    commitAppScreen({ rqTab: "tree" });
+    simulatePopStateForTests({ rqTab: "dashboard", rqSeq: 0 });
+    expect(getLastPopStateStoppedForTests()).toBe(true);
   });
 });
