@@ -39,6 +39,7 @@ let listenersInstalled = false;
 let ignoringPopCount = 0;
 let suppressNextPush = false;
 let lastCommitted: RqHistoryState = DEFAULT_SCREEN;
+let lastPopStateStopped = false;
 
 const overlayStack: OverlayEntry[] = [];
 const overlayClosedByPop = new Set<string>();
@@ -46,6 +47,31 @@ const appListeners = new Set<AppHistoryListener>();
 
 function isBrowser(): boolean {
   return typeof window !== "undefined" && typeof window.history !== "undefined";
+}
+
+/** Keep Next.js App Router markers so client navigations do not full-reload on back. */
+export function mergeNextHistoryState(rqPartial: Record<string, unknown>): Record<string, unknown> {
+  const current =
+    isBrowser() && window.history.state && typeof window.history.state === "object"
+      ? (window.history.state as Record<string, unknown>)
+      : {};
+  return {
+    ...current,
+    __NA: true,
+    ...rqPartial,
+  };
+}
+
+function writeHistoryState(
+  method: "push" | "replace",
+  rqState: RqHistoryState & Record<string, unknown>,
+): void {
+  const merged = mergeNextHistoryState(rqState);
+  if (method === "push") {
+    window.history.pushState(merged, "");
+  } else {
+    window.history.replaceState(merged, "");
+  }
 }
 
 function readPayload(raw: unknown): RqHistoryState | null {
@@ -89,25 +115,41 @@ function popOverlayFromStack(byPopstate: boolean): boolean {
   return true;
 }
 
+function stopPopStateIfHandled(event: PopStateEvent): void {
+  event.stopImmediatePropagation();
+  lastPopStateStopped = true;
+}
+
 function onPopState(event: PopStateEvent) {
   if (!isBrowser()) return;
+  lastPopStateStopped = false;
 
   if (ignoringPopCount > 0) {
     ignoringPopCount -= 1;
     const payload = readPayload(event.state) ?? readCurrentPayload();
     lastCommitted = payload;
     notifyApp(payload, "pop");
+    stopPopStateIfHandled(event);
     return;
   }
 
+  const payload = readPayload(event.state);
   const hadOverlay = overlayStack.length > 0;
+
   if (hadOverlay) {
     popOverlayFromStack(true);
+    const after = payload ?? readCurrentPayload();
+    lastCommitted = after;
+    notifyApp(after, "pop");
+    stopPopStateIfHandled(event);
+    return;
   }
 
-  const payload = readPayload(event.state) ?? readCurrentPayload();
-  lastCommitted = payload;
-  notifyApp(payload, "pop");
+  if (payload) {
+    lastCommitted = payload;
+    notifyApp(payload, "pop");
+    stopPopStateIfHandled(event);
+  }
 }
 
 function onKeyDown(event: KeyboardEvent) {
@@ -125,7 +167,7 @@ function onKeyDown(event: KeyboardEvent) {
 
 export function ensureRqBackNavListeners(): void {
   if (!isBrowser() || listenersInstalled) return;
-  window.addEventListener("popstate", onPopState);
+  window.addEventListener("popstate", onPopState, true);
   window.addEventListener("keydown", onKeyDown);
   listenersInstalled = true;
 }
@@ -139,7 +181,7 @@ export function seedAppHistory(initial?: Partial<RqHistoryState>): void {
     ...initial,
     rqSeq: ++seq,
   };
-  window.history.replaceState(next, "");
+  writeHistoryState("replace", next as RqHistoryState & Record<string, unknown>);
   lastCommitted = next;
   suppressNextPush = true;
   notifyApp(next, "replace");
@@ -177,20 +219,20 @@ export function commitAppScreen(
 
   if (suppressNextPush) {
     suppressNextPush = false;
-    window.history.replaceState(next, "");
+    writeHistoryState("replace", next as RqHistoryState & Record<string, unknown>);
     lastCommitted = next;
     notifyApp(next, "replace");
     return next;
   }
 
   if (options?.replace) {
-    window.history.replaceState(next, "");
+    writeHistoryState("replace", next as RqHistoryState & Record<string, unknown>);
     lastCommitted = next;
     notifyApp(next, "replace");
     return next;
   }
 
-  window.history.pushState(next, "");
+  writeHistoryState("push", next as RqHistoryState & Record<string, unknown>);
   lastCommitted = next;
   notifyApp(next, "push");
   return next;
@@ -212,13 +254,12 @@ export function registerOverlayOpen(id: string, onClose: () => void): void {
   }
 
   const base = readCurrentPayload();
-  const depth = overlayStack.length;
   const state: RqHistoryState = {
     ...base,
     rqSeq: ++seq,
     rqOverlayId: id,
   };
-  window.history.pushState(state, "");
+  writeHistoryState("push", state as RqHistoryState & Record<string, unknown>);
   lastCommitted = state;
   overlayStack.push({ id, onClose });
 }
@@ -258,6 +299,10 @@ export function getOverlayStackDepthForTests(): number {
   return overlayStack.length;
 }
 
+export function getLastPopStateStoppedForTests(): boolean {
+  return lastPopStateStopped;
+}
+
 export function resetRqBackNavForTests(): void {
   overlayStack.length = 0;
   overlayClosedByPop.clear();
@@ -265,17 +310,23 @@ export function resetRqBackNavForTests(): void {
   suppressNextPush = false;
   seq = 0;
   lastCommitted = { ...DEFAULT_SCREEN };
+  lastPopStateStopped = false;
   appListeners.clear();
   if (isBrowser() && listenersInstalled) {
-    window.removeEventListener("popstate", onPopState);
+    window.removeEventListener("popstate", onPopState, true);
     window.removeEventListener("keydown", onKeyDown);
     listenersInstalled = false;
   }
 }
 
 export function simulatePopStateForTests(state: unknown): void {
-  const event = new Event("popstate") as PopStateEvent;
+  const event = new Event("popstate") as PopStateEvent & {
+    stopImmediatePropagation: () => void;
+  };
   Object.defineProperty(event, "state", { value: state });
+  event.stopImmediatePropagation = () => {
+    lastPopStateStopped = true;
+  };
   onPopState(event);
 }
 

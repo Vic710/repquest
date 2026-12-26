@@ -198,13 +198,37 @@ export function youtubeThumbnailUrl(videoId: string): string {
 
 export type CameraPresetId = "side" | "front" | "threeQuarter";
 
+const CAMERA_TARGET: [number, number, number] = [0, 0.95, 0];
+/** Pull camera back so the full figure fits mobile 3D preview frames. */
+const CAMERA_DISTANCE_SCALE = 1.6;
+
+function scaledCameraPosition(position: [number, number, number]): [number, number, number] {
+  return [
+    CAMERA_TARGET[0] + (position[0] - CAMERA_TARGET[0]) * CAMERA_DISTANCE_SCALE,
+    CAMERA_TARGET[1] + (position[1] - CAMERA_TARGET[1]) * CAMERA_DISTANCE_SCALE,
+    CAMERA_TARGET[2] + (position[2] - CAMERA_TARGET[2]) * CAMERA_DISTANCE_SCALE,
+  ];
+}
+
+const CAMERA_BASE: Record<
+  CameraPresetId,
+  { position: [number, number, number]; target: [number, number, number]; fov: number }
+> = {
+  side: { position: [1.55, 1.05, 0.25], target: CAMERA_TARGET, fov: 34 },
+  front: { position: [0.05, 1.05, 1.65], target: CAMERA_TARGET, fov: 34 },
+  threeQuarter: { position: [1.15, 1.12, 1.15], target: CAMERA_TARGET, fov: 34 },
+};
+
 export const CAMERA_PRESETS: Record<
   CameraPresetId,
   { position: [number, number, number]; target: [number, number, number]; fov: number }
 > = {
-  side: { position: [1.55, 1.05, 0.25], target: [0, 0.95, 0], fov: 34 },
-  front: { position: [0.05, 1.05, 1.65], target: [0, 0.95, 0], fov: 34 },
-  threeQuarter: { position: [1.15, 1.12, 1.15], target: [0, 0.95, 0], fov: 34 },
+  side: { ...CAMERA_BASE.side, position: scaledCameraPosition(CAMERA_BASE.side.position) },
+  front: { ...CAMERA_BASE.front, position: scaledCameraPosition(CAMERA_BASE.front.position) },
+  threeQuarter: {
+    ...CAMERA_BASE.threeQuarter,
+    position: scaledCameraPosition(CAMERA_BASE.threeQuarter.position),
+  },
 };
 
 export function movementPhaseLabel(move: TutorialMove, phase: number): string {

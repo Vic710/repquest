@@ -1529,7 +1529,6 @@ export function Dashboard({
 
         {view === "tutorial" ? (
           <section className="rq-card overflow-x-hidden rounded-[28px] p-4 md:p-5">
-            <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Interactive 3D Tutorial</p>
             <h2 className="font-[family-name:var(--font-bebas)] text-4xl">
               {CORE_TUTORIAL_MOVES.find((item) => item.id === tutorialMove)?.label ?? selectedNode.name}
             </h2>
@@ -1871,9 +1870,10 @@ export function Dashboard({
               }}
               viewMode={roadmapSubView}
               webNodeId={skillsWebNode}
-              onWebNodeSelect={(webId, skillId) => {
+              onWebNodeSelect={(webId, skillId, options) => {
                 setSkillsWebNode(webId);
                 if (skillId) setSelectedNodeId(skillId);
+                if (options?.recordHistory === false) return;
                 commitScreen({
                   rqTab: "tree",
                   rqSkillsMode: "web",
