@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FormChecker } from "@/components/FormChecker";
 import { OnboardingModal } from "@/components/OnboardingModal";
 import { ProgressJourney } from "@/components/ProgressJourney";
@@ -98,7 +98,17 @@ async function readError(response: Response): Promise<string> {
   }
 }
 
-export function Dashboard() {
+export function Dashboard({
+  view: controlledView,
+  hideNav = false,
+  snapshot = null,
+  onSnapshot,
+}: {
+  view?: AppView;
+  hideNav?: boolean;
+  snapshot?: AthleteSnapshot | null;
+  onSnapshot?: (snapshot: AthleteSnapshot) => void;
+} = {}) {
   const [player, setPlayer] = useState<PlayerState>(DEFAULT_PLAYER);
   const [hydrated, setHydrated] = useState(false);
   const [sarvamConfigured, setSarvamConfigured] = useState<boolean | null>(null);
@@ -114,8 +124,18 @@ export function Dashboard() {
   const [pipeline, setPipeline] = useState<PipelineState>(IDLE_PIPELINE);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
-  const [view, setView] = useState<AppView>("dashboard");
-  const [journey, setJourney] = useState<AthleteSnapshot | null>(null);
+  const [internalView, setInternalView] = useState<AppView>("dashboard");
+  const view = controlledView ?? internalView;
+  const setView = setInternalView;
+  const [journey, setJourneyState] = useState<AthleteSnapshot | null>(null);
+  const onSnapshotRef = useRef(onSnapshot);
+  useEffect(() => {
+    onSnapshotRef.current = onSnapshot;
+  }, [onSnapshot]);
+  const setJourney = useCallback((next: AthleteSnapshot | null) => {
+    setJourneyState(next);
+    if (next) onSnapshotRef.current?.(next);
+  }, []);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [tutorialPlaying, setTutorialPlaying] = useState(true);
   const [tutorialSpeed, setTutorialSpeed] = useState(1);
@@ -162,7 +182,20 @@ export function Dashboard() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [setJourney]);
+
+  useEffect(() => {
+    if (!snapshot?.player) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setJourneyState(snapshot);
+      setPlayer(snapshot.player);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [snapshot]);
 
   useEffect(() => {
     if (hydrated) {
@@ -535,7 +568,7 @@ export function Dashboard() {
         </div>
       </header>
 
-      <nav className="mx-auto flex max-w-7xl flex-wrap gap-2 px-4 pt-2">
+      <nav className={`mx-auto flex max-w-7xl flex-wrap gap-2 px-4 pt-2 ${hideNav ? "hidden" : ""}`}>
         {(
           [
             ["dashboard", "Dashboard"],

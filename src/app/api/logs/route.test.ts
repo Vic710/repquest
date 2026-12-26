@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as getState } from "@/app/api/state/route";
 import { POST as postLog } from "@/app/api/logs/route";
 import { POST as postOnboarding } from "@/app/api/onboarding/route";
+import { POST as postPlanDay } from "@/app/api/plan-days/route";
 import { resetDbForTests } from "@/lib/db";
 
 let dataDir = "";
@@ -83,6 +84,23 @@ describe("athlete persistence routes", () => {
     expect(data.profile.goal).toBe("handstand");
     expect(data.profile.preferredLanguage).toBe("hi-IN");
     expect(data.profile.onboardingCompleted).toBe(true);
+  });
+
+  it("persists a completed plan day and returns it from state", async () => {
+    const response = await postPlanDay(
+      new Request("http://localhost/api/plan-days", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dayNumber: 2 }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    const saved = (await response.json()) as { completedDays: number[] };
+    expect(saved.completedDays).toEqual([2]);
+
+    const stateResponse = await getState(new Request("http://localhost/api/state"));
+    const state = (await stateResponse.json()) as { completedDays: number[] };
+    expect(state.completedDays).toEqual([2]);
   });
 
   it("returns 401 in production when the caller is not verified", async () => {

@@ -7,8 +7,10 @@ import {
   insertSetLog,
   listSetLogs,
   resetDbForTests,
+  saveCompletedPlanDays,
   updateProfile,
 } from "@/lib/db";
+import { buildAthleteSnapshot } from "@/lib/athlete-state";
 
 let dataDir = "";
 
@@ -57,5 +59,17 @@ describe("sqlite persistence", () => {
 
     expect(listSetLogs("athlete-a")).toHaveLength(1);
     expect(listSetLogs("athlete-b")).toHaveLength(0);
+  });
+
+  it("persists completed plan days per athlete and returns them from state", () => {
+    ensureProfile("athlete-a");
+    ensureProfile("athlete-b");
+    saveCompletedPlanDays("athlete-a", [3, 1, 1, 40]);
+
+    resetDbForTests();
+
+    expect(ensureProfile("athlete-a").completedPlanDays).toEqual([1, 3]);
+    expect(ensureProfile("athlete-b").completedPlanDays).toEqual([]);
+    expect(buildAthleteSnapshot("athlete-a").completedDays).toEqual([1, 3]);
   });
 });

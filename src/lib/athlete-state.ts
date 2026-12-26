@@ -36,6 +36,7 @@ export interface AthleteSnapshot {
     languagesUsed: string[];
   };
   recentLogs: SetLogRecord[];
+  completedDays: number[];
 }
 
 export function buildAthleteSnapshot(userId: string): AthleteSnapshot {
@@ -119,5 +120,6 @@ export function buildAthleteSnapshot(userId: string): AthleteSnapshot {
       languagesUsed,
     },
     recentLogs: logs.slice(0, 20),
+    completedDays: profile.completedPlanDays,
   };
 }
