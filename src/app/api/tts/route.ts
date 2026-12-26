@@ -1,17 +1,32 @@
+import { requireSignedInCaller } from "@/lib/caller";
 import { isLanguageCode } from "@/lib/languages";
+import { enforceRateLimit, readLimitedBytes } from "@/lib/rate-limit";
 import { jsonError, synthesizeSpeech } from "@/lib/sarvam";
 
 export async function POST(request: Request) {
   const started = Date.now();
+  const unauthorized = await requireSignedInCaller(request);
+  if (unauthorized) return unauthorized;
+
+  const limited = enforceRateLimit("tts");
+  if (limited) return limited;
 
   try {
-    const body = (await request.json()) as {
+    const raw = await readLimitedBytes(request, 4_096);
+    if (raw instanceof Response) return raw;
+    const body = JSON.parse(new TextDecoder().decode(raw)) as {
       text?: string;
       language_code?: string;
     };
     const text = body.text?.trim() ?? "";
     if (!text) {
       return Response.json({ error: "text is required" }, { status: 400 });
+    }
+    if (text.length > 400) {
+      return Response.json(
+        { error: "Spoken cues must stay under 400 characters." },
+        { status: 400 },
+      );
     }
 
     const languageCode = isLanguageCode(body.language_code ?? "")

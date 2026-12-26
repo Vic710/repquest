@@ -1,4 +1,5 @@
 import { getNode } from "@/data/calisthenics-kb";
+import { requireSignedInCaller } from "@/lib/caller";
 import { isLanguageCode, languageInstruction } from "@/lib/languages";
 import {
   extractJsonObject,
@@ -6,6 +7,7 @@ import {
   normalizeSetResult,
 } from "@/lib/parse";
 import { detectCoachMode, retrieveGrounding } from "@/lib/rag";
+import { enforceRateLimit, readLimitedBytes } from "@/lib/rate-limit";
 import { chatComplete, jsonError } from "@/lib/sarvam";
 import type { CoachRequest, LanguageCode } from "@/lib/types";
 
@@ -42,12 +44,25 @@ function doubtSystemPrompt(language: LanguageCode, context: string): string {
 
 export async function POST(request: Request) {
   const started = Date.now();
+  const unauthorized = await requireSignedInCaller(request);
+  if (unauthorized) return unauthorized;
+
+  const limited = enforceRateLimit("coach");
+  if (limited) return limited;
 
   try {
-    const body = (await request.json()) as Partial<CoachRequest>;
+    const raw = await readLimitedBytes(request, 8_192);
+    if (raw instanceof Response) return raw;
+    const body = JSON.parse(new TextDecoder().decode(raw)) as Partial<CoachRequest>;
     const text = body.text?.trim() ?? "";
     if (!text) {
       return Response.json({ error: "text is required" }, { status: 400 });
+    }
+    if (text.length > 500) {
+      return Response.json(
+        { error: "Keep the set log or question under 500 characters." },
+        { status: 400 },
+      );
     }
 
     const language: LanguageCode = isLanguageCode(body.language_code ?? "")

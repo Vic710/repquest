@@ -1,14 +1,32 @@
+import { requireSignedInCaller } from "@/lib/caller";
 import { isLanguageCode } from "@/lib/languages";
+import { enforceRateLimit, rejectOversizedBody } from "@/lib/rate-limit";
 import { jsonError, transcribeAudio } from "@/lib/sarvam";
+
+const MAX_AUDIO_BYTES = 2_500_000;
 
 export async function POST(request: Request) {
   const started = Date.now();
+  const unauthorized = await requireSignedInCaller(request);
+  if (unauthorized) return unauthorized;
+
+  const oversized = rejectOversizedBody(request, MAX_AUDIO_BYTES);
+  if (oversized) return oversized;
+
+  const limited = enforceRateLimit("stt");
+  if (limited) return limited;
 
   try {
     const form = await request.formData();
     const file = form.get("file");
     if (!(file instanceof Blob) || file.size === 0) {
       return Response.json({ error: "Audio file is required" }, { status: 400 });
+    }
+    if (file.size > MAX_AUDIO_BYTES) {
+      return Response.json(
+        { error: "Audio is too large. Keep recordings under 30 seconds." },
+        { status: 413 },
+      );
     }
 
     const requestedLanguage = String(form.get("language_code") ?? "unknown");
