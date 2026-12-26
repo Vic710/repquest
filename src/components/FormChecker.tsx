@@ -181,21 +181,36 @@ export function FormChecker({
     });
   }, [speakLiveCue]);
 
-  const handleVoiceEvents = useCallback(
+  const updateLiveCoaching = useCallback(
     (snap: RepSnapshot, nextReport: FormReport) => {
-      if (!liveVoice || (!live && !liveDemo)) return;
+      if (!live && !liveDemo) return;
       const throttler = voiceThrottlerRef.current;
       if (snap.reps > prevRepsRef.current) {
         prevRepsRef.current = snap.reps;
-        void throttler.trySpeak(`Good rep, ${snap.reps}!`);
+        const text = `Good rep, ${snap.reps}!`;
+        setLiveCue(text);
+        if (liveVoice) void throttler.trySpeak(text);
+        return;
       }
       if (hasRealFault(nextReport.faults)) {
-        const cue = faultCueForMovement(movement, nextReport.faults[0] ?? "");
-        void throttler.trySpeak(cue);
+        const text = faultCueForMovement(movement, nextReport.faults[0] ?? "");
+        setLiveCue(text);
+        if (liveVoice) void throttler.trySpeak(text);
       }
     },
     [liveVoice, live, liveDemo, movement],
   );
+
+  const sessionActive = live || liveDemo;
+  const liveCueDisplay = liveCue
+    ? liveVoice
+      ? liveCue
+      : `${liveCue} (voice muted)`
+    : sessionActive
+      ? liveVoice
+        ? "Listening for reps & form faults…"
+        : "Live coaching text — turn on Live Voice Cues for Bulbul audio."
+      : "Start Live Demo or camera for real-time coaching cues.";
 
   function stopStreams() {
     const video = videoRef.current;
@@ -254,7 +269,7 @@ export function FormChecker({
     tickRef.current += 33;
     const snap = counterRef.current.step(angle, tickRef.current, Math.round((line + 100) / 2));
     setReps(snap);
-    handleVoiceEvents(snap, nextReport);
+    updateLiveCoaching(snap, nextReport);
     const angleColor = faultActive ? "#fbbf24" : "#f4f7fb";
     ctx.fillStyle = angleColor;
     ctx.font = "14px sans-serif";
@@ -286,6 +301,8 @@ export function FormChecker({
       setHoldSeconds(0);
     }
     setLiveDemo(true);
+    voiceThrottlerRef.current.reset();
+    setLiveCue(null);
     setStatus("Live demo running — synthetic skeleton @ 30fps through the real analyzer.");
   }
 
@@ -297,6 +314,8 @@ export function FormChecker({
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
         setLive(true);
+        voiceThrottlerRef.current.reset();
+        setLiveCue(null);
         setStatus("Webcam live. Reps count automatically from pose angles.");
       }
     } catch {
@@ -330,7 +349,7 @@ export function FormChecker({
       if (landmarks) draw(landmarks, exercise);
     }, 33);
     return () => window.clearInterval(timer);
-  }, [live, exercise, movement, liveVoice, handleVoiceEvents]);
+  }, [live, exercise, movement, liveVoice, updateLiveCoaching]);
 
   useEffect(() => {
     if (!liveDemo) return;
@@ -341,7 +360,7 @@ export function FormChecker({
       draw(landmarks, exercise, simulateFault && hasRealFault(analyzeForm(landmarks, exercise).faults));
     }, 1000 / 30);
     return () => window.clearInterval(timer);
-  }, [liveDemo, movement, exercise, simulateFault, handleVoiceEvents]);
+  }, [liveDemo, movement, exercise, simulateFault, updateLiveCoaching]);
 
   useEffect(() => {
     if (!holding || movement !== "plank" || (!liveDemo && !live)) return;
@@ -352,10 +371,12 @@ export function FormChecker({
   }, [holding, movement, liveDemo, live]);
 
   useEffect(() => {
-    if (!liveVoice) {
-      voiceThrottlerRef.current.stop();
-      voiceAudioRef.current?.pause();
+    if (liveVoice) {
+      voiceThrottlerRef.current.reset();
+      return;
     }
+    voiceThrottlerRef.current.stop();
+    voiceAudioRef.current?.pause();
   }, [liveVoice]);
 
   async function onUpload(file: File) {
@@ -419,9 +440,7 @@ export function FormChecker({
         </div>
         <div className="col-span-2 min-w-0 rounded-2xl border border-white/10 bg-black/40 px-2 py-2 sm:col-span-1">
           <p className="text-[10px] uppercase tracking-wide text-[#93a0b5]">Live cue</p>
-          <p className="line-clamp-2 text-xs leading-snug text-[#eaffb0]">
-            {liveCue ?? (liveVoice ? "Listening for reps & form faults…" : "Enable Live Voice Cues")}
-          </p>
+          <p className="line-clamp-3 text-xs leading-snug text-[#eaffb0]">{liveCueDisplay}</p>
         </div>
       </div>
 
@@ -474,7 +493,13 @@ export function FormChecker({
           <input
             type="checkbox"
             checked={liveVoice}
-            onChange={(event) => setLiveVoice(event.target.checked)}
+            onChange={(event) => {
+              const enabled = event.target.checked;
+              setLiveVoice(enabled);
+              if (enabled) {
+                voiceThrottlerRef.current.reset();
+              }
+            }}
             className="h-4 w-4 accent-[#b8ff2c]"
           />
           Live Voice Cues
