@@ -12,6 +12,7 @@ import { ShareCardButton } from "@/components/ShareCardButton";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import {
   buildHypeCue,
+  buildSetCompleteCue,
   formatActiveWorkoutTitle,
   formatElapsed,
   type ActiveWorkoutSession,
@@ -202,6 +203,7 @@ export function LiveWorkoutSession({
   const [recording, setRecording] = useState(false);
   const [lastSnapshot, setLastSnapshot] = useState<AthleteSnapshot | null>(null);
   const [lastRestTotal, setLastRestTotal] = useState(90);
+  const [restXpBurst, setRestXpBurst] = useState<number | null>(null);
   const restCuePlayed = useRef(false);
   const mediaRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -254,9 +256,32 @@ export function LiveWorkoutSession({
     [flat, session.languageCode, voiceOn],
   );
 
+  const playSetCompleteCue = useCallback(
+    async (xpEarned: number) => {
+      if (!voiceOn) return;
+      const text = buildSetCompleteCue(xpEarned, session.languageCode);
+      try {
+        const response = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, language_code: session.languageCode }),
+        });
+        if (!response.ok) throw new Error("tts");
+        const data = (await response.json()) as { audioBase64?: string };
+        if (!data.audioBase64) throw new Error("no audio");
+        const played = await playBase64Wav(data.audioBase64);
+        if (!played) speakFallback(text, session.languageCode);
+      } catch {
+        speakFallback(text, session.languageCode);
+      }
+    },
+    [session.languageCode, voiceOn],
+  );
+
   useEffect(() => {
     if (workout.phase !== "resting") {
       restCuePlayed.current = false;
+      setRestXpBurst(null);
       return;
     }
     if (workout.restRemainingSec > 0) {
@@ -313,6 +338,8 @@ export function LiveWorkoutSession({
       };
       onPersistedLog?.(saved);
       setLastSnapshot(saved.state);
+      setRestXpBurst(saved.log.xpEarned);
+      void playSetCompleteCue(saved.log.xpEarned);
       setWorkout((state) =>
         completeCurrentSet(state, workout.entryValue, {
           xpEarned: saved.log.xpEarned,
@@ -566,6 +593,14 @@ export function LiveWorkoutSession({
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
               Rest
             </p>
+            {restXpBurst != null ? (
+              <p
+                className="mt-2 inline-flex animate-pulse rounded-full bg-[#C8F135] px-4 py-1.5 text-sm font-bold tabular-nums text-[#0A0C10]"
+                role="status"
+              >
+                +{restXpBurst} XP
+              </p>
+            ) : null}
             <RestCountdownRing
               remaining={workout.restRemainingSec}
               total={Math.max(lastRestTotal, workout.restRemainingSec)}

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { SlidersIcon, XIcon } from "@/components/Icons";
+import { ToolsDeveloperPanel } from "@/components/PipelineStrip";
 import { SarvamStudioPanel } from "@/components/SarvamStudioPanel";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import { isLanguageCode } from "@/lib/languages";
@@ -14,12 +15,14 @@ export function SarvamLabDrawer({
   onClose,
   onRefreshState,
   onStartWorkout,
+  onResetDemo,
 }: {
   open: boolean;
   languageCode: LanguageCode;
   onClose: () => void;
   onRefreshState?: (state: AthleteSnapshot) => void;
   onStartWorkout?: (session: ActiveWorkoutSession) => void;
+  onResetDemo?: () => void;
 }) {
   useEffect(() => {
     if (!open) return;
@@ -73,6 +76,7 @@ export function SarvamLabDrawer({
             onRefreshState={onRefreshState}
             onStartWorkout={onStartWorkout}
           />
+          {onResetDemo ? <ToolsDeveloperPanel onResetDemo={onResetDemo} /> : null}
         </div>
       </div>
     </div>
