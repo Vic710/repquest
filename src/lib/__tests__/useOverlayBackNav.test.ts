@@ -5,11 +5,13 @@ import {
   getIgnoringPopCountForTests,
   getLastPopStateStoppedForTests,
   getOverlayStackDepthForTests,
+  navigateAppTab,
   registerOverlayClose,
   registerOverlayOpen,
   resetRqBackNavForTests,
   seedAppHistory,
   simulatePopStateForTests,
+  subscribeAppHistory,
 } from "@/lib/rqBackNav";
 
 describe("useOverlayBackNav / rqBackNav overlays", () => {
@@ -133,9 +135,38 @@ describe("rqBackNav screen stack", () => {
   it("pushes when switching main tabs", () => {
     commitAppScreen({ rqTab: "tree" });
     commitAppScreen({ rqTab: "form" });
-    expect(history.pushState).toHaveBeenCalledTimes(1);
-    commitAppScreen({ rqTab: "progress" });
     expect(history.pushState).toHaveBeenCalledTimes(2);
+    commitAppScreen({ rqTab: "progress" });
+    expect(history.pushState).toHaveBeenCalledTimes(3);
+  });
+
+  it("first tab navigation after seed pushes so dashboard stays in the stack", () => {
+    resetRqBackNavForTests();
+    vi.stubGlobal("history", {
+      state: { rqTab: "dashboard", rqSeq: 0 },
+      pushState: vi.fn((state: unknown) => {
+        (history as { state: unknown }).state = state;
+      }),
+      replaceState: vi.fn((state: unknown) => {
+        (history as { state: unknown }).state = state;
+      }),
+      back: vi.fn(),
+    });
+
+    const pops: Array<string | undefined> = [];
+    seedAppHistory({ rqTab: "dashboard" });
+    const unsubscribe = subscribeAppHistory((state) => {
+      pops.push(state?.rqTab);
+    });
+
+    navigateAppTab("tree");
+    expect(history.replaceState).toHaveBeenCalledTimes(1);
+    expect(history.pushState).toHaveBeenCalledTimes(1);
+    expect(((history as { state: unknown }).state as { rqTab?: string }).rqTab).toBe("tree");
+
+    simulatePopStateForTests({ rqTab: "dashboard", rqSeq: 1 });
+    expect(pops[pops.length - 1]).toBe("dashboard");
+    unsubscribe();
   });
 
   it("preserves Next.js App Router __NA on push and replace", () => {
