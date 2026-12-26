@@ -12,7 +12,11 @@ import {
   SlidersIcon,
   TargetIcon,
 } from "@/components/Icons";
-import { ActiveWorkoutPlayer } from "@/components/ActiveWorkoutPlayer";
+import {
+  LiveWorkoutSession,
+  PAUSED_WORKOUT_STORAGE_KEY,
+  type PausedWorkoutBundle,
+} from "@/components/LiveWorkoutSession";
 import { SarvamLabDrawer } from "@/components/SarvamLabDrawer";
 import {
   sessionFromBuilderPlan,
@@ -53,7 +57,24 @@ export function RepQuestApp() {
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [sarvamLabOpen, setSarvamLabOpen] = useState(false);
   const [activeSession, setActiveSession] = useState<ActiveWorkoutSession | null>(null);
+  const [pausedWorkout, setPausedWorkout] = useState<PausedWorkoutBundle | null>(null);
+  const [resumedWorkout, setResumedWorkout] = useState<PausedWorkoutBundle["workout"] | undefined>(
+    undefined,
+  );
   const [formMovementPick, setFormMovementPick] = useState<FormMovementId | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(PAUSED_WORKOUT_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as PausedWorkoutBundle;
+      if (parsed?.session?.exercises?.length && parsed.workout) {
+        setPausedWorkout(parsed);
+      }
+    } catch {
+      window.sessionStorage.removeItem(PAUSED_WORKOUT_STORAGE_KEY);
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -229,10 +250,39 @@ export function RepQuestApp() {
     setJourney(state);
   }
 
+  function clearPausedWorkout() {
+    setPausedWorkout(null);
+    setResumedWorkout(undefined);
+    window.sessionStorage.removeItem(PAUSED_WORKOUT_STORAGE_KEY);
+  }
+
   function launchActiveWorkout(session: ActiveWorkoutSession) {
+    clearPausedWorkout();
     setActiveSession(session);
     setSarvamLabOpen(false);
     setAnnounce(`Starting ${session.title}`);
+  }
+
+  function resumePausedWorkout() {
+    if (!pausedWorkout) return;
+    setResumedWorkout(pausedWorkout.workout);
+    setActiveSession(pausedWorkout.session);
+    setPausedWorkout(null);
+    window.sessionStorage.removeItem(PAUSED_WORKOUT_STORAGE_KEY);
+    setAnnounce(`Resuming ${pausedWorkout.session.title}`);
+  }
+
+  function pauseLiveWorkout(bundle: PausedWorkoutBundle) {
+    setPausedWorkout(bundle);
+    setActiveSession(null);
+    setResumedWorkout(undefined);
+    window.sessionStorage.setItem(PAUSED_WORKOUT_STORAGE_KEY, JSON.stringify(bundle));
+    setAnnounce("Workout paused — tap Resume on Plan when you are ready.");
+  }
+
+  function endLiveWorkout() {
+    clearPausedWorkout();
+    setActiveSession(null);
   }
 
   return (
@@ -264,6 +314,19 @@ export function RepQuestApp() {
               Tools
             </button>
           </div>
+          {pausedWorkout ? (
+            <div className="mb-3 rounded-[24px] border border-[#C8F135]/30 bg-[#12151C] p-4">
+              <p className="text-sm font-semibold text-[#F4F6F8]">Workout in progress</p>
+              <p className="mt-1 text-xs text-[#94A0B4]">{pausedWorkout.session.title}</p>
+              <button
+                type="button"
+                onClick={resumePausedWorkout}
+                className="mt-3 min-h-[48px] w-full rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10]"
+              >
+                Resume workout
+              </button>
+            </div>
+          ) : null}
           <WarmupCollapsibleCard languageCode={planLanguage} />
           <WorkoutBuilderCard
             language={journey?.profile.preferredLanguage ?? "en-IN"}
@@ -329,14 +392,25 @@ export function RepQuestApp() {
         onStartWorkout={launchActiveWorkout}
       />
       {activeSession ? (
-        <ActiveWorkoutPlayer
+        <LiveWorkoutSession
           session={activeSession}
-          onExit={() => setActiveSession(null)}
+          initialWorkout={resumedWorkout}
+          onPause={pauseLiveWorkout}
+          onEnd={endLiveWorkout}
           onComplete={(state) => {
             applyServerState(state);
+            clearPausedWorkout();
             setView("progress");
           }}
           onPersistedLog={notePersistedLog}
+          onOpenForm={(movement) => {
+            setFormMovementPick(movement);
+            setView("form");
+          }}
+          onOpenVerify={(movement) => {
+            setFormMovementPick(movement);
+            setView("form");
+          }}
         />
       ) : null}
 

@@ -214,3 +214,21 @@ export function HomeIcon(props: IconProps) {
 export function StopIcon(props: IconProps) {
   return base(props, <rect fill="currentColor" x="7" y="7" width="10" height="10" rx="1.5" />);
 }
+
+export function SkipForwardIcon(props: IconProps) {
+  return base(props, (
+    <>
+      <path {...stroke} d="M5 5v14l9-7-9-7z" fill="currentColor" stroke="none" />
+      <path {...stroke} d="M18 5v14" />
+    </>
+  ));
+}
+
+export function VolumeOffIcon(props: IconProps) {
+  return base(props, (
+    <>
+      <path {...stroke} d="M11 5 6 9H3v6h3l5 4V5z" />
+      <path {...stroke} d="m16 9 5 5M21 9l-5 5" />
+    </>
+  ));
+}
