@@ -34,6 +34,7 @@ export function WorkoutBuilderCard({
   language,
   level,
   onLogged,
+  onStartWorkout,
 }: {
   language: string;
   level: string;
@@ -48,6 +49,7 @@ export function WorkoutBuilderCard({
     celebrations?: string[];
     state: AthleteSnapshot;
   }) => void;
+  onStartWorkout?: (plan: WorkoutPlan) => void;
 }) {
   const [equipment, setEquipment] = useState<(typeof EQUIPMENT)[number]["id"]>("none");
   const [durationMin, setDurationMin] = useState<(typeof DURATIONS)[number]>(20);
@@ -170,6 +172,15 @@ export function WorkoutBuilderCard({
           <h3 className="font-[family-name:var(--font-bebas)] text-2xl">{plan.title}</h3>
           <p className="text-sm text-[#d7e0ee]">{plan.coachIntro}</p>
           <p className="text-xs text-[#93a0b5]">{plan.warmupNote}</p>
+          {onStartWorkout ? (
+            <button
+              type="button"
+              onClick={() => onStartWorkout(plan)}
+              className="min-h-[48px] w-full rounded-full bg-[#b8ff2c] px-4 text-sm font-bold text-[#090c12]"
+            >
+              Start workout
+            </button>
+          ) : null}
           {plan.exercises.map((exercise) => (
             <div key={exercise.name} className="rounded-2xl border border-white/10 bg-white/5 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">

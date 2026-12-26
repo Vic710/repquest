@@ -909,7 +909,10 @@ export function Dashboard({
                 onClick={onOpenSarvamLab}
                 className={SARVAM_LAB_BUTTON_CLASS}
               >
-                Sarvam Lab (8)
+                <span aria-hidden className="mr-1">
+                  ✨
+                </span>
+                AI Tools
               </button>
             ) : null}
             <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#93a0b5]">

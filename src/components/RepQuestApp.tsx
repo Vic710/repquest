@@ -3,7 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { CelebrationToast } from "@/components/CelebrationToast";
 import { Dashboard, SARVAM_LAB_BUTTON_CLASS } from "@/components/Dashboard";
+import { ActiveWorkoutPlayer } from "@/components/ActiveWorkoutPlayer";
 import { SarvamLabDrawer } from "@/components/SarvamLabDrawer";
+import {
+  sessionFromBuilderPlan,
+  sessionFromPlanDay,
+  type ActiveWorkoutSession,
+} from "@/lib/activeWorkout";
 import {
   GuidedWorkoutMode,
   type GuidedSetLog,
@@ -36,6 +42,7 @@ export function RepQuestApp() {
   const [announce, setAnnounce] = useState("");
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [sarvamLabOpen, setSarvamLabOpen] = useState(false);
+  const [activeSession, setActiveSession] = useState<ActiveWorkoutSession | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -156,6 +163,7 @@ export function RepQuestApp() {
       } else if (event.key === "Escape") {
         setShowShortcuts(false);
         setSarvamLabOpen(false);
+        setActiveSession(null);
         window.dispatchEvent(new Event("repquest:escape"));
       } else if (event.key === "?") {
         setShowShortcuts((value) => !value);
@@ -206,6 +214,12 @@ export function RepQuestApp() {
     setJourney(state);
   }
 
+  function launchActiveWorkout(session: ActiveWorkoutSession) {
+    setActiveSession(session);
+    setSarvamLabOpen(false);
+    setAnnounce(`Starting ${session.title}`);
+  }
+
   return (
     <div className="rq-grid min-h-screen overflow-x-hidden max-md:pb-[calc(108px+env(safe-area-inset-bottom,0px))] md:pb-8">
       <nav className="mx-auto hidden max-w-7xl flex-wrap gap-2 px-4 pt-2 md:flex">
@@ -231,7 +245,10 @@ export function RepQuestApp() {
               onClick={() => setSarvamLabOpen(true)}
               className={SARVAM_LAB_BUTTON_CLASS}
             >
-              Sarvam Lab (8)
+              <span aria-hidden className="mr-1">
+                ✨
+              </span>
+              AI Tools
             </button>
           </div>
           <WarmupCollapsibleCard languageCode={planLanguage} />
@@ -239,6 +256,11 @@ export function RepQuestApp() {
             language={journey?.profile.preferredLanguage ?? "en-IN"}
             level={level && isAthleteLevel(level) ? level : "beginner"}
             onLogged={notePersistedLog}
+            onStartWorkout={(plan) =>
+              launchActiveWorkout(
+                sessionFromBuilderPlan(plan.title, plan.exercises, planLanguage),
+              )
+            }
           />
           <GuidedWorkoutMode
             key={`${goal ?? "first_pullup"}-${level ?? "beginner"}-${journey?.profile.preferredLanguage ?? "en-IN"}`}
@@ -250,6 +272,9 @@ export function RepQuestApp() {
             onCompleteDay={(dayNumber) => {
               void completeGuidedDay(dayNumber);
             }}
+            onStartWorkout={(day) =>
+              launchActiveWorkout(sessionFromPlanDay(day, planLanguage))
+            }
           />
         </main>
       ) : (
@@ -269,7 +294,19 @@ export function RepQuestApp() {
         languageCode={planLanguage}
         onClose={() => setSarvamLabOpen(false)}
         onRefreshState={applyServerState}
+        onStartWorkout={launchActiveWorkout}
       />
+      {activeSession ? (
+        <ActiveWorkoutPlayer
+          session={activeSession}
+          onExit={() => setActiveSession(null)}
+          onComplete={(state) => {
+            applyServerState(state);
+            setView("progress");
+          }}
+          onPersistedLog={notePersistedLog}
+        />
+      ) : null}
 
       <UndoToast toast={undo} onUndo={(logId) => void undoLog(logId)} onDismiss={dismissUndo} />
       <CelebrationToast kinds={celebrations} onDone={dismissCelebration} />

@@ -2,19 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
+import { sessionFromScan, type ActiveWorkoutSession } from "@/lib/activeWorkout";
 import { LANGUAGES, isLanguageCode } from "@/lib/languages";
 import type { LanguageCode } from "@/lib/types";
-
-const PRODUCTS = [
-  "sarvam-105b",
-  "saaras:v4",
-  "bulbul:v4-flash",
-  "mayura:v1",
-  "text-lid",
-  "transliterate",
-  "sarvam-vision",
-  "voices/clone",
-] as const;
 
 interface ScanExercise {
   name: string;
@@ -35,18 +25,16 @@ async function readError(response: Response): Promise<string> {
 export function SarvamStudioPanel({
   languageCode: languageCodeProp,
   onRefreshState,
+  onStartWorkout,
 }: {
   languageCode?: LanguageCode;
   onRefreshState?: (state: AthleteSnapshot) => void;
+  onStartWorkout?: (session: ActiveWorkoutSession) => void;
 } = {}) {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [language, setLanguage] = useState<LanguageCode>(languageCodeProp ?? "hi-IN");
-  const [lidInput, setLidInput] = useState("Bhai, kipping band karo");
-  const [lidResult, setLidResult] = useState("");
-  const [scriptText, setScriptText] = useState("Bhai, kipping band karo");
-  const [scriptNative, setScriptNative] = useState(false);
   const [voiceName, setVoiceName] = useState("Gym buddy");
   const [voiceId, setVoiceId] = useState("");
   const [cloneText, setCloneText] = useState("Dead hang first, then pull. No kipping.");
@@ -58,67 +46,13 @@ export function SarvamStudioPanel({
     exercises: ScanExercise[];
     source: string;
   } | null>(null);
-  const [status, setStatus] = useState("Pick a Sarvam tool and try it.");
+  const [status, setStatus] = useState("Scan a whiteboard or clone your coach voice.");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (languageCodeProp) setLanguage(languageCodeProp);
   }, [languageCodeProp]);
-
-  async function runLid() {
-    setBusy(true);
-    setError(null);
-    try {
-      const response = await fetch("/api/sarvam/lid", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ input: lidInput }),
-      });
-      if (!response.ok) throw new Error(await readError(response));
-      const data = (await response.json()) as {
-        language_code: string;
-        script_code: string;
-        source: string;
-      };
-      setLidResult(`${data.language_code} · ${data.script_code} · ${data.source}`);
-      if (isLanguageCode(data.language_code)) {
-        setLanguage(data.language_code);
-      }
-      setStatus("Language identified.");
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "LID failed");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function toggleScript() {
-    setBusy(true);
-    setError(null);
-    try {
-      const target = scriptNative ? "en-IN" : language === "en-IN" ? "hi-IN" : language;
-      const source = scriptNative ? language : "en-IN";
-      const response = await fetch("/api/sarvam/transliterate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          input: scriptText,
-          source_language_code: source,
-          target_language_code: target,
-        }),
-      });
-      if (!response.ok) throw new Error(await readError(response));
-      const data = (await response.json()) as { transliterated_text: string; source: string };
-      setScriptText(data.transliterated_text);
-      setScriptNative((value) => !value);
-      setStatus(`Script toggled via ${data.source}.`);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Transliteration failed");
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function startRecording() {
     setError(null);
@@ -141,7 +75,7 @@ export function SarvamStudioPanel({
     recorderRef.current = recorder;
     recorder.start();
     setRecording(true);
-    setStatus("Recording… stop after about 10 seconds.");
+    setStatus("Recording… stop after about 10–15 seconds.");
   }
 
   function stopRecording() {
@@ -150,7 +84,7 @@ export function SarvamStudioPanel({
 
   async function createVoice() {
     if (!clip) {
-      setError("Record or wait for a clip first.");
+      setError("Record or upload a clip first.");
       return;
     }
     setBusy(true);
@@ -165,7 +99,7 @@ export function SarvamStudioPanel({
       if (!response.ok) throw new Error(await readError(response));
       const data = (await response.json()) as { voice_id: string; reference_text: string };
       setVoiceId(data.voice_id);
-      setStatus(`Voice ready: ${data.voice_id}. ${data.reference_text}`);
+      setStatus(`Coach voice ready: ${data.voice_id}`);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Voice create failed");
     } finally {
@@ -191,7 +125,7 @@ export function SarvamStudioPanel({
         source: string;
       };
       if (!data.audio_b64) {
-        setStatus("Clone speak needs SARVAM_API_KEY. Offline demo stayed silent.");
+        setStatus("Clone speak needs SARVAM_API_KEY on the server.");
         return;
       }
       const binary = atob(data.audio_b64);
@@ -273,7 +207,7 @@ export function SarvamStudioPanel({
       if (latestState) {
         onRefreshState?.(latestState);
       }
-      setStatus(`Logged ${scan.exercises.length} extracted exercises to SQLite.`);
+      setStatus(`Logged ${scan.exercises.length} extracted exercises.`);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not log extracted sets");
     } finally {
@@ -281,27 +215,27 @@ export function SarvamStudioPanel({
     }
   }
 
+  function startScannedWorkout() {
+    if (!scan) return;
+    const session = sessionFromScan(scan.title || "Scanned workout", scan.exercises, language);
+    onStartWorkout?.(session);
+    setStatus("Launching active workout player…");
+  }
+
   return (
     <div className="flex w-full flex-col gap-3 overflow-x-hidden text-[#f4f7fb]">
       <section className="rq-card rounded-[28px] p-4">
-        <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Sarvam AI</p>
+        <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">AI Tools</p>
         <h1 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none">
-          8 Sarvam AI Products Powered
+          Vision scan & coach voice
         </h1>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {PRODUCTS.map((product) => (
-            <span
-              key={product}
-              className="rounded-full border border-[#b8ff2c]/30 bg-[#b8ff2c]/10 px-3 py-1 text-xs font-semibold"
-            >
-              {product}
-            </span>
-          ))}
-        </div>
+        <p className="mt-2 text-sm text-[#93a0b5]">
+          Language detection and script toggle live on the Dashboard coach — use them there while you train.
+        </p>
       </section>
 
       <label className="text-sm text-[#93a0b5]" htmlFor="studio-language">
-        Studio language
+        Tool language
       </label>
       <select
         id="studio-language"
@@ -320,43 +254,82 @@ export function SarvamStudioPanel({
       </select>
 
       <section className="rq-card rounded-[28px] p-4">
-        <h2 className="font-[family-name:var(--font-bebas)] text-3xl">Auto Language ID</h2>
-        <textarea
-          value={lidInput}
-          onChange={(event) => setLidInput(event.target.value)}
-          className="mt-2 min-h-[88px] w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-base"
+        <h2 className="font-[family-name:var(--font-bebas)] text-3xl">Whiteboard & PDF workout scanner</h2>
+        <p className="mt-1 text-sm text-[#93a0b5]">
+          Upload a gym whiteboard photo or PDF, or try the sample board.
+        </p>
+        <input
+          type="file"
+          accept="image/png,image/jpeg,application/pdf"
+          className="mt-3 min-h-[44px] w-full text-base"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) void scanFile(file);
+          }}
         />
         <button
           type="button"
           disabled={busy}
-          onClick={() => void runLid()}
+          onClick={() => void scanSample()}
           className="mt-2 min-h-[44px] w-full rounded-full bg-[#b8ff2c] px-4 text-sm font-bold text-[#090c12]"
         >
-          Detect language
+          Try sample gym whiteboard
         </button>
-        {lidResult ? <p className="mt-2 text-sm text-[#93a0b5]">{lidResult}</p> : null}
+        {scan ? (
+          <div className="mt-3 space-y-2">
+            <p className="text-sm font-semibold">{scan.title}</p>
+            <ul className="space-y-1 text-sm text-[#93a0b5]">
+              {scan.exercises.map((exercise) => (
+                <li key={`${exercise.name}-${exercise.sets}`}>
+                  {exercise.name} · {exercise.sets}×{exercise.reps}
+                </li>
+              ))}
+            </ul>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                disabled={busy || !onStartWorkout}
+                onClick={startScannedWorkout}
+                className="min-h-[44px] rounded-full bg-[#b8ff2c] px-4 text-sm font-bold text-[#090c12] disabled:opacity-50"
+              >
+                Start scanned workout
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void logExtractedSets()}
+                className="min-h-[44px] rounded-full border border-white/15 px-4 text-sm font-bold"
+              >
+                Log all sets
+              </button>
+            </div>
+          </div>
+        ) : null}
       </section>
 
       <section className="rq-card rounded-[28px] p-4">
-        <h2 className="font-[family-name:var(--font-bebas)] text-3xl">1-tap Script Toggle</h2>
-        <p className="mt-2 rounded-2xl bg-white/5 px-3 py-3 text-base">{scriptText}</p>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void toggleScript()}
-          className="mt-2 min-h-[44px] w-full rounded-full border border-white/15 px-4 text-sm font-bold"
-        >
-          {scriptNative ? "Romanized Hinglish" : "Native Indic Script"}
-        </button>
-      </section>
-
-      <section className="rq-card rounded-[28px] p-4">
-        <h2 className="font-[family-name:var(--font-bebas)] text-3xl">Clone your coach voice</h2>
+        <h2 className="font-[family-name:var(--font-bebas)] text-3xl">Custom coach voice cloner</h2>
+        <p className="mt-1 text-sm text-[#93a0b5]">
+          Record or upload a 10–15s clip to clone your coach for mid-set cues.
+        </p>
         <input
           value={voiceName}
           onChange={(event) => setVoiceName(event.target.value)}
-          className="mt-2 min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 text-base"
+          className="mt-3 min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 text-base"
           aria-label="Voice name"
+          placeholder="Voice name"
+        />
+        <input
+          type="file"
+          accept="audio/*"
+          className="mt-2 min-h-[44px] w-full text-base"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) {
+              setClip(file);
+              setStatus("Clip ready. Create the cloned voice.");
+            }
+          }}
         />
         <div className="mt-2 grid grid-cols-2 gap-2">
           <button
@@ -364,7 +337,7 @@ export function SarvamStudioPanel({
             onClick={() => void (recording ? stopRecording() : startRecording())}
             className="min-h-[44px] rounded-full bg-[#b8ff2c] px-4 text-sm font-bold text-[#090c12]"
           >
-            {recording ? "Stop recording" : "Record 10s clip"}
+            {recording ? "Stop recording" : "Record clip"}
           </button>
           <button
             type="button"
@@ -379,6 +352,7 @@ export function SarvamStudioPanel({
           value={cloneText}
           onChange={(event) => setCloneText(event.target.value)}
           className="mt-2 min-h-[72px] w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-base"
+          aria-label="Phrase for cloned voice"
         />
         <button
           type="button"
@@ -386,57 +360,18 @@ export function SarvamStudioPanel({
           onClick={() => void speakClone()}
           className="mt-2 min-h-[44px] w-full rounded-full border border-[#b8ff2c]/40 px-4 text-sm font-bold text-[#b8ff2c]"
         >
-          Speak in cloned voice
+          Preview cloned coach
         </button>
         <audio ref={audioRef} className="mt-3 w-full" controls preload="none">
           Cloned coach audio
         </audio>
       </section>
 
-      <section className="rq-card rounded-[28px] p-4">
-        <h2 className="font-[family-name:var(--font-bebas)] text-3xl">Scan workout photo</h2>
-        <input
-          type="file"
-          accept="image/png,image/jpeg,application/pdf"
-          className="mt-2 min-h-[44px] w-full text-base"
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) void scanFile(file);
-          }}
-        />
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void scanSample()}
-          className="mt-2 min-h-[44px] w-full rounded-full bg-[#b8ff2c] px-4 text-sm font-bold text-[#090c12]"
-        >
-          Try Sample Gym Whiteboard
-        </button>
-        {scan ? (
-          <div className="mt-3 space-y-2">
-            <p className="text-sm font-semibold">{scan.title}</p>
-            <ul className="space-y-1 text-sm text-[#93a0b5]">
-              {scan.exercises.map((exercise) => (
-                <li key={`${exercise.name}-${exercise.sets}`}>
-                  {exercise.name} · {exercise.sets}×{exercise.reps}
-                </li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void logExtractedSets()}
-              className="min-h-[44px] w-full rounded-full border border-white/15 px-4 text-sm font-bold"
-            >
-              Log Extracted Sets
-            </button>
-          </div>
-        ) : null}
-      </section>
-
-      <p className="px-1 text-sm text-[#93a0b5]" aria-live="polite">
-        {status}
+      <p className="px-1 text-center text-xs text-[#5c677a]" aria-live="polite">
+        Powered by Sarvam AI: Sarvam-105B · Saaras v4 · Bulbul v4 · Mayura · Vision · Voice Clone · LID ·
+        Transliterate
       </p>
+      <p className="px-1 text-sm text-[#93a0b5]">{status}</p>
       {error ? (
         <p className="rounded-2xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-100">
           {error}
