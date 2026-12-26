@@ -6,6 +6,7 @@ import {
   GOAL_LABELS,
   LEVEL_LABELS,
   RESOLUTION_GOALS,
+  completedDayLocksSets,
   generateResolutionPlan,
   getDayWorkout,
   getPlanCompletionStats,
@@ -180,6 +181,7 @@ export function GuidedWorkoutMode({
   const [selectedDay, setSelectedDay] = useState(1);
   const [logsBySession, setLogsBySession] = useState<Record<string, string[]>>({});
   const [localCompletedDays, setLocalCompletedDays] = useState<number[]>([]);
+  const [repeatingDay, setRepeatingDay] = useState<number | null>(null);
   const [rest, setRest] = useState<RestTimerState | null>(null);
   const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
   const [busySet, setBusySet] = useState<string | null>(null);
@@ -202,6 +204,11 @@ export function GuidedWorkoutMode({
   );
   const day = getDayWorkout(plan, selectedDay) ?? plan.days[0];
   const stats = getPlanCompletionStats(plan, mergedCompletedDays);
+  const dayLocked = completedDayLocksSets(
+    mergedCompletedDays,
+    day.dayNumber,
+    repeatingDay === day.dayNumber,
+  );
   const activeRest = rest?.sessionKey === currentSession ? rest : null;
 
   const restActive = Boolean(activeRest && !activeRest.paused && activeRest.remainingSeconds > 0);
@@ -260,7 +267,7 @@ export function GuidedWorkoutMode({
 
   async function logSet(exercise: PrescribedExercise, setNumber: number) {
     const key = setKey(exercise.exerciseId, setNumber);
-    if (loggedSets.has(key) || busySet) return;
+    if (dayLocked || loggedSets.has(key) || busySet) return;
     setBusySet(key);
     try {
       await onCompleteSet?.({
@@ -392,17 +399,19 @@ export function GuidedWorkoutMode({
                 type="button"
                 onClick={() => setSelectedDay(planDay.dayNumber)}
                 className={`h-10 min-w-10 rounded-xl border text-xs font-semibold ${
-                  active
-                    ? "border-amber-300 bg-amber-300 text-[#090c12]"
+                  done && active
+                    ? "border-emerald-200 bg-emerald-400 text-[#090c12] ring-2 ring-emerald-200"
                     : done
                       ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-200"
-                      : planDay.kind === "recovery"
-                        ? "border-white/10 bg-white/5 text-[#93a0b5]"
-                        : "border-white/10 bg-[#0b1018] text-white"
+                      : active
+                        ? "border-amber-300 bg-amber-300 text-[#090c12]"
+                        : planDay.kind === "recovery"
+                          ? "border-white/10 bg-white/5 text-[#93a0b5]"
+                          : "border-white/10 bg-[#0b1018] text-white"
                 }`}
                 aria-label={`Day ${planDay.dayNumber}${done ? ", completed" : ""}`}
               >
-                {planDay.dayNumber}
+                {done ? `${planDay.dayNumber} ✓` : planDay.dayNumber}
               </button>
             );
           })}
@@ -444,7 +453,7 @@ export function GuidedWorkoutMode({
                 {Array.from({ length: exercise.sets }, (_, index) => {
                   const setNumber = index + 1;
                   const key = setKey(exercise.exerciseId, setNumber);
-                  const done = loggedSets.has(key);
+                  const done = dayLocked || loggedSets.has(key);
                   return (
                     <button
                       key={key}
@@ -457,7 +466,7 @@ export function GuidedWorkoutMode({
                           : "bg-amber-300 text-[#090c12] disabled:opacity-50"
                       }`}
                     >
-                      {done ? `Set ${setNumber} logged` : `Log Set ${setNumber}`}
+                      {done ? "Logged ✓" : `Log Set ${setNumber}`}
                     </button>
                   );
                 })}
@@ -467,9 +476,18 @@ export function GuidedWorkoutMode({
         </div>
 
         {mergedCompletedDays.includes(day.dayNumber) ? (
-          <p className="mt-4 rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
-            Day {day.dayNumber} complete. Recover well and come back for the next session.
-          </p>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
+            <p>Day {day.dayNumber} complete. Recover well and come back for the next session.</p>
+            {dayLocked ? (
+              <button
+                type="button"
+                onClick={() => setRepeatingDay(day.dayNumber)}
+                className="rounded-full border border-emerald-200/40 px-3 py-1 text-xs font-semibold text-emerald-100"
+              >
+                Repeat day
+              </button>
+            ) : null}
+          </div>
         ) : null}
       </div>
 

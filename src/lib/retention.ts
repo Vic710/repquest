@@ -69,6 +69,10 @@ export function rankForXp(xp: number): string {
   return rankTitle(levelFromXp(xp));
 }
 
+export function canonicalXpEarned(persistedXp: number | null | undefined, coachXp: number): number {
+  return typeof persistedXp === "number" && Number.isFinite(persistedXp) ? persistedXp : coachXp;
+}
+
 export function isPersonalRecord(
   previous: { reps: number; holdSeconds: number | null }[],
   next: { reps: number; holdSeconds: number | null },

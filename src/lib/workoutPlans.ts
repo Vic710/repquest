@@ -504,6 +504,14 @@ function streakStats(completed: number[]): { currentStreak: number; longestStrea
   return { currentStreak: current, longestStreak: longest };
 }
 
+export function completedDayLocksSets(
+  completedDays: number[],
+  dayNumber: number,
+  repeating: boolean,
+): boolean {
+  return !repeating && completedDays.includes(dayNumber);
+}
+
 export function getPlanCompletionStats(
   plan: ResolutionPlan,
   completedDays: number[],

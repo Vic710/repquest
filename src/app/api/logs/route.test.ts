@@ -52,10 +52,12 @@ describe("athlete persistence routes", () => {
     expect(logResponse.status).toBe(200);
     const logged = (await logResponse.json()) as {
       isNewPR: boolean;
+      log: { xpEarned: number };
       state: { profile: { xp: number }; recentLogs: { exerciseName: string }[] };
     };
     expect(logged.isNewPR).toBe(true);
-    expect(logged.state.profile.xp).toBeGreaterThan(initial.profile.xp);
+    expect(logged.log.xpEarned).toBe(80);
+    expect(logged.state.profile.xp).toBe(initial.profile.xp + logged.log.xpEarned);
     expect(logged.state.recentLogs[0]?.exerciseName).toBe("Clean Pull-Ups");
   });
 
