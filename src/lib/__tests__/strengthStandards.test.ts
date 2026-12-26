@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   STRENGTH_STANDARDS,
   buildStrengthStandardResults,
+  formatStrengthPrLabel,
   gapToNextTier,
   tierForMetric,
   tierIndexForMetric,
@@ -11,6 +12,12 @@ import type { ExercisePrSummary } from "@/lib/progress";
 const pushStandard = STRENGTH_STANDARDS.find((s) => s.id === "push-ups")!;
 
 describe("strengthStandards", () => {
+  it("formats PR labels with a space before reps", () => {
+    expect(formatStrengthPrLabel("reps", 10)).toBe("10 reps");
+    expect(formatStrengthPrLabel("reps", 2)).toMatch(/\d+ reps$/);
+    expect(formatStrengthPrLabel("hold", 30)).toBe("30s");
+  });
+
   it("maps metrics to tiers", () => {
     expect(tierForMetric(4, pushStandard.thresholds)).toBe("Beginner");
     expect(tierForMetric(15, pushStandard.thresholds)).toBe("Novice");

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   CheckCircleIcon,
   CubeIcon,
@@ -62,26 +63,31 @@ export function SkillRoadmapView({
   onVerifyVideo: (node: SkillNode, entry: SkillRoadmapEntry) => void;
   onAskCoach: (node: SkillNode) => void;
 }) {
-  const selected = getSkill(selectedNodeId);
-  const selectedEntry = entries.find((e) => e.nodeId === selectedNodeId);
+  const [actionsOpenId, setActionsOpenId] = useState<string | null>(null);
 
   return (
-    <div className="space-y-3">
-      <ol className="space-y-2">
-        {entries.map((entry, index) => {
-          const node = getSkill(entry.nodeId);
-          if (!node) return null;
-          const selectedRow = entry.nodeId === selectedNodeId;
-          return (
-            <li key={entry.nodeId}>
+    <ol className="space-y-2">
+      {entries.map((entry, index) => {
+        const node = getSkill(entry.nodeId);
+        if (!node) return null;
+        const selectedRow = entry.nodeId === selectedNodeId;
+        const actionsOpen = actionsOpenId === entry.nodeId;
+        return (
+          <li key={entry.nodeId}>
+            <div
+              className={`overflow-hidden rounded-2xl border transition ${
+                selectedRow
+                  ? "border-[#C8F135]/40 bg-[#12151C]"
+                  : "border-white/[0.08] bg-[#12151C]/60"
+              }`}
+            >
               <button
                 type="button"
-                onClick={() => onSelectNode(entry.nodeId)}
-                className={`flex w-full flex-col gap-2 rounded-2xl border px-3 py-3 text-left transition sm:flex-row sm:items-center ${
-                  selectedRow
-                    ? "border-[#C8F135]/40 bg-[#12151C]"
-                    : "border-white/[0.08] bg-[#12151C]/60 hover:border-white/15"
-                }`}
+                onClick={() => {
+                  onSelectNode(entry.nodeId);
+                  setActionsOpenId(actionsOpen ? null : entry.nodeId);
+                }}
+                className="flex w-full flex-col gap-2 px-3 py-3 text-left hover:border-white/15"
               >
                 <span className="flex min-w-0 flex-1 items-start gap-3">
                   <span
@@ -121,26 +127,24 @@ export function SkillRoadmapView({
                   </span>
                 </span>
               </button>
-            </li>
-          );
-        })}
-      </ol>
-
-      {selected && selectedEntry ? (
-        <NodeActionBar
-          node={selected}
-          entry={selectedEntry}
-          onPractice3D={() => onPractice3D(selected, selectedEntry)}
-          onVerifyVideo={() => onVerifyVideo(selected, selectedEntry)}
-          onAskCoach={() => onAskCoach(selected)}
-        />
-      ) : null}
-    </div>
+              {actionsOpen ? (
+                <NodeActionBar
+                  node={node}
+                  entry={entry}
+                  onPractice3D={() => onPractice3D(node, entry)}
+                  onVerifyVideo={() => onVerifyVideo(node, entry)}
+                  onAskCoach={() => onAskCoach(node)}
+                />
+              ) : null}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
 function NodeActionBar({
-  node,
   entry,
   onPractice3D,
   onVerifyVideo,
@@ -153,15 +157,15 @@ function NodeActionBar({
   onAskCoach: () => void;
 }) {
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-[#181C25] p-3">
+    <div className="border-t border-white/[0.08] px-3 pb-3 pt-2">
       <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#94A0B4]">
-        {node.shortName} · quick actions
+        Quick actions
       </p>
-      <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+      <div className="mt-2 flex w-full max-w-full flex-col gap-2">
         <button
           type="button"
           onClick={onPractice3D}
-          className="rq-btn-primary inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold sm:flex-initial"
+          className="rq-btn-primary inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold"
         >
           <CubeIcon size={16} />
           Practice in 3D
@@ -170,7 +174,7 @@ function NodeActionBar({
           type="button"
           onClick={onVerifyVideo}
           disabled={!entry.formMovementId}
-          className="rq-btn-secondary inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold disabled:opacity-40 sm:flex-initial"
+          className="rq-btn-secondary inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold disabled:opacity-40"
         >
           <VideoIcon size={16} />
           Verify with video
@@ -178,16 +182,15 @@ function NodeActionBar({
         <button
           type="button"
           onClick={onAskCoach}
-          className="rq-btn-secondary inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold sm:flex-initial"
+          className="rq-btn-secondary inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold"
         >
           <MicIcon size={16} />
           Ask coach
         </button>
       </div>
       {!entry.formMovementId ? (
-        <p className="mt-2 text-[11px] text-[#94A0B4]">
-          Video verify is available for push, pull, squat, dip, and plank patterns on the form
-          tab.
+        <p className="mt-2 text-[11px] leading-snug text-[#94A0B4]">
+          Video verify works for push, pull, squat, dip, and plank on the Form tab.
         </p>
       ) : null}
     </div>
