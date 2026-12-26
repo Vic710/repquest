@@ -1663,6 +1663,7 @@ export function Dashboard({
               onPractice3D={handleRoadmapPractice3D}
               onVerifyVideo={handleRoadmapVerifyVideo}
               onAskCoach={handleRoadmapAskCoach}
+              onQuickLogSet={persistManualSet}
             />
 
             <div className="mt-5 rounded-3xl border border-white/8 bg-black/20 p-4">

@@ -2,54 +2,52 @@
 
 **Live app:** [https://repquest.apps.grok.bot](https://repquest.apps.grok.bot)
 
-**Track:** Sarvam Year-End Hackathon 2026 — **Hit the Gym** (Fitness / 2027 New Year Resolution Habit Tracker)
+**Hackathon:** Sarvam Year-End Hackathon 2026 — **Hit the Gym** (fitness / 2027 habit tracker)
 
-RepQuest is a mobile-first calisthenics coach: speak a set in Hinglish, hear Bulbul’s next cue, protect your streak on sore days, and share a PR story card when you earn it.
+RepQuest is a mobile-first calisthenics coach: a WHOOP-dark, emoji-free training surface with an interactive skill constellation, gym-floor live sessions, MediaPipe form checks, and Sarvam-105B weekly debriefs you can hear in Bulbul.
 
-## All 8 Sarvam AI products wired
+## Feature highlights
 
-| Product | Models / APIs | Where it shows up |
+| Area | What you get |
+| --- | --- |
+| **38-node Skill Web** | Interactive calisthenics DAG on Skills — **In Progress** vs **Available**, **Next up** focus, inline **Log a set** → `POST /api/logs` |
+| **Programs library** | **6 evidence-backed** followable programs on Plan (curated sources + handoffs into live session) |
+| **Live workout session** | Rest timer, Bulbul voice cues, STT voice log, shareable summary card |
+| **3D form viewer** | Three.js tutorials with **Check my form →** into the AI form checker |
+| **AI form checker** | Client-side **MediaPipe Pose**, live demo, peer-auditable proof clips, **video-verified sets (+50% XP)** |
+| **Weekly Coach Brief** | **5-pillar balance**, Sarvam-105B structured `weekly_brief` JSON, Bulbul TTS playback on Progress |
+
+## Sarvam AI integration (all 8 products)
+
+| Product | Model / endpoint | RepQuest surface |
 | --- | --- | --- |
-| **Sarvam 105B** | `sarvam-105b`, `sarvam-105b-conversations` | RAG doubt solver, workout builder, **3 coach personas** (Encouraging, Drill Sgt, Gym Bro), **recovery cues** |
-| **Bulbul** | `bulbul:v4-flash` | Live voice coaching, rest-timer hype, recovery playback |
-| **Saaras** | `saaras:v4` (codemix) | Hands-free Hinglish mid-set logging |
-| **Mayura** | `mayura:v1` | Indic translation for skill-tree cues |
-| **Language ID** | `text-lid` | Inline language detection on coach input |
-| **Transliterate** | `transliterate` | Roman ↔ native script toggle on coach replies |
-| **Sarvam Vision** | `sarvam-vision` | Whiteboard / PDF workout scanner → structured plan |
-| **Instant voice clone** | `/voices/create` + `/voices/clone` | Custom coach voice in Sarvam Lab |
+| **Sarvam 105B** | `sarvam-105b`, `sarvam-105b-conversations` | `/api/coach`, `/api/doubt-solver`, `/api/workout-builder`, weekly brief, coach personas |
+| **Bulbul** | `bulbul:v4-flash` | `/api/tts` — live cues, recovery, weekly brief playback |
+| **Saaras** | `saaras:v4` (codemix) | `/api/stt` — mid-set Hinglish logging |
+| **Mayura** | `mayura:v1` | `/api/translate` — Indic skill cues |
+| **Language ID** | `/text-lid` | `/api/sarvam/lid` |
+| **Transliterate** | `/transliterate` | `/api/sarvam/transliterate` |
+| **Sarvam Vision** | `sarvam-vision` | `/api/sarvam/scan-workout` |
+| **Voice clone** | `/voices/create`, `/voices/clone` | `/api/sarvam/voice-clone`, Sarvam Lab |
 
-Languages: `en-IN`, `hi-IN`, `mr-IN`, `ta-IN`, `te-IN`, `bn-IN`.
+Languages wired: `en-IN`, `hi-IN`, `mr-IN`, `ta-IN`, `te-IN`, `bn-IN`.
 
-## Flagship features
+## Security and privacy
 
-- **3-Tap 2027 Goal Setup** — goal, coach persona, equipment, language; skip anytime
-- **Active Workout Player** — rest timer, set logging, Bulbul voice cues
-- **AI Form Checker** — MediaPipe Pose, **1-tap 30 fps Live Demo**, live voice form cues
-- **Interactive 3D Exercise Viewer** — Three.js tutorials with **Check my form →** handoff
-- **Skill tree & daily 2-min micro-challenges** — XP, streaks, persona-aware coach
-- **Progress & PRs analytics** — 7-day inline SVG chart, PR board, authenticated **Undo** (`DELETE /api/logs/[id]`)
-- **1-tap shareable PR story cards** — client-side **1080×1350** PNG (`navigator.share` + download fallback)
-- **5-min smart recovery & streak-saver** — mobility flows, +20 XP quick complete, coach/TTS recovery plan
-- **Installable mobile PWA** — `manifest.webmanifest`, offline pill, safe-area thumb nav
+- **`SARVAM_API_KEY` server-only** — never shipped to the browser
+- **Signed HttpOnly session cookies** + verified caller auth on mutating routes in production
+- **Rate limits bound to verified identity** (`429` + `Retry-After`; not spoofable via proxy headers)
+- **CSP, HSTS, `poweredByHeader: false`**, upload MIME/size caps, sanitized API errors
+- **MediaPipe Pose runs on-device** for form checks (video stays local unless you export proof)
 
-## Security & engineering
-
-- **Verified caller auth** on mutating and Sarvam routes (production)
-- **Verified-identity rate limits** — sliding window `429` + `Retry-After` (not spoofable via `x-forwarded-for` / `x-repquest-user`)
-- **Upload caps** — strict MIME + size (`400` / `413`)
-- **HTTP security headers** — CSP, HSTS, `X-Frame-Options: DENY`, `Permissions-Policy`, `poweredByHeader: false`
-- **CSV formula-injection escaping** and **sanitized API errors** (no keys, paths, or stack traces)
-- **`224+` Vitest tests** — run `npm test` for the current count
-
-## Quick start
+## Local setup
 
 ```bash
 npm install
 cp .env.example .env.local
 ```
 
-Add your Sarvam key:
+Add Sarvam:
 
 ```bash
 SARVAM_API_KEY=your_sarvam_api_key_here
@@ -61,25 +59,29 @@ npm test
 npm run build
 ```
 
-- **`GET /api/health`** — `{ status: "ok", app: "repquest", sarvamConfigured, dbReady, timestamp }` (or `503` degraded if SQLite fails)
-- SQLite data: `.repquest-data/repquest.db` (or `REPQUEST_DATA_DIR`). Never commit `.env.local` or DB files.
+**Health:** `GET /api/health` → `{ status, app, sarvamConfigured, dbReady, timestamp }` (or `503` if SQLite fails).
 
-## Architecture (high level)
+**Data:** SQLite under `.repquest-data/repquest.db` (or `REPQUEST_DATA_DIR`). Do not commit `.env.local` or database files.
+
+## PWA
+
+Installable via `public/manifest.json` — standalone shell, `#0A0B0E` theme, lime vector icons (`icon.svg`, `apple-icon.svg`).
+
+## Architecture
 
 ```mermaid
 flowchart LR
-  Athlete[Mobile / PWA client]
-  Athlete --> STT[POST /api/stt]
-  Athlete --> Coach[POST /api/coach]
-  Athlete --> Vision[POST /api/sarvam/scan-workout]
+  Client[Mobile PWA]
+  Client --> STT[POST /api/stt]
+  Client --> Coach[POST /api/coach]
+  Client --> Pose[MediaPipe browser]
+  Client --> Logs[POST /api/logs]
   Coach --> TTS[POST /api/tts]
-  Coach --> Logs[POST /api/logs]
-  Vision --> Logs
   Logs --> DB[(SQLite)]
   DB --> State[GET /api/state]
 ```
 
-## Open-source acknowledgements
+## Acknowledgements
 
 - [Sm3th/Calisthenics_Skill_Tree](https://github.com/Sm3th/Calisthenics_Skill_Tree) — MIT
 - [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) — Unlicense

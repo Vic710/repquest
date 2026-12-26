@@ -1,12 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="RepQuest">
-  <rect width="64" height="64" rx="14" fill="#090b10"/>
-  <rect x="8" y="28" width="48" height="8" rx="4" fill="#1f2937"/>
-  <rect x="6" y="24" width="10" height="16" rx="3" fill="#b8ff2c"/>
-  <rect x="48" y="24" width="10" height="16" rx="3" fill="#b8ff2c"/>
-  <path
-    d="M32 10 L36 22 L44 18 L38 30 L48 32 L36 38 L38 50 L32 42 L26 50 L28 38 L16 32 L26 30 L20 18 L28 22 Z"
-    fill="#f97316"
-    opacity="0.95"
-  />
-  <path d="M30 46 L34 34 L40 40 L32 26 L24 40 L30 34 Z" fill="#34d399"/>
+  <rect width="64" height="64" rx="14" fill="#0A0B0E"/>
+  <rect x="10" y="30" width="44" height="6" rx="3" fill="#1A1F2B"/>
+  <rect x="8" y="26" width="8" height="14" rx="2" fill="#C8F135"/>
+  <rect x="48" y="26" width="8" height="14" rx="2" fill="#C8F135"/>
+  <path d="M32 14 L38 26 L32 22 L26 26 Z" fill="#C8F135"/>
+  <path d="M32 50 L26 38 L32 42 L38 38 Z" fill="#C8F135" opacity="0.55"/>
 </svg>

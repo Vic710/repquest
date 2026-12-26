@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-label="RepQuest">
+  <rect width="180" height="180" rx="40" fill="#0A0B0E"/>
+  <rect x="28" y="84" width="124" height="16" rx="8" fill="#1A1F2B"/>
+  <rect x="22" y="72" width="22" height="40" rx="6" fill="#C8F135"/>
+  <rect x="136" y="72" width="22" height="40" rx="6" fill="#C8F135"/>
+  <path d="M90 40 L106 74 L90 62 L74 74 Z" fill="#C8F135"/>
+</svg>

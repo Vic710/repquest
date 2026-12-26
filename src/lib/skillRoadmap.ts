@@ -14,7 +14,7 @@ export type SkillTutorialMove =
   | "handstand"
   | "pistol";
 
-export type SkillRoadmapStatus = "unlocked" | "in_progress" | "locked";
+export type SkillRoadmapStatus = "unlocked" | "in_progress" | "available" | "locked";
 
 export interface SkillRoadmapEntry {
   nodeId: string;
@@ -187,10 +187,18 @@ export function roadmapStatusForNode(
   node: SkillNode,
   masteredNodeIds: string[],
   prereqsMet: boolean,
+  perf?: { bestReps: number; bestHoldSeconds: number },
 ): SkillRoadmapStatus {
   if (masteredNodeIds.includes(node.id)) return "unlocked";
-  if (prereqsMet) return "in_progress";
-  return "locked";
+  const hold = skillNodeUsesHoldMetric(node);
+  const target = hold
+    ? (holdTargetFromNode(node) ?? node.targetHoldSeconds ?? 1)
+    : (repTargetFromNode(node) ?? node.targetReps ?? 1);
+  const best = hold ? (perf?.bestHoldSeconds ?? 0) : (perf?.bestReps ?? 0);
+  if (best >= target) return "unlocked";
+  if (best > 0 && best < target) return "in_progress";
+  if (best === 0 && !prereqsMet) return "locked";
+  return "available";
 }
 
 export function progressRatioForNode(
@@ -248,9 +256,9 @@ export function buildRoadmapForTrack(
   masteredNodeIds: string[],
 ): SkillRoadmapEntry[] {
   return skillsForTrack(track).map((node) => {
-    const met = prerequisitesMet(node, masteredNodeIds);
-    const status = roadmapStatusForNode(node, masteredNodeIds, met);
     const perf = bestPerformanceForNode(logs, node);
+    const met = prerequisitesMet(node, masteredNodeIds);
+    const status = roadmapStatusForNode(node, masteredNodeIds, met, perf);
     const progress = progressRatioForNode(node, perf.bestReps, perf.bestHoldSeconds);
     const tutorialMove = tutorialMoveForNode(node.id, track);
     const holdMetric = skillNodeUsesHoldMetric(node);

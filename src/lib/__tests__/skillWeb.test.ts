@@ -3,6 +3,8 @@ import {
   SKILL_WEB_EDGES,
   SKILL_WEB_NODES,
   buildSkillWebGraph,
+  computeSkillWebNodeStatus,
+  getNextRecommendedNode,
   getRelatedNodeIds,
   skillWebIsDag,
 } from "@/lib/skillWeb";
@@ -34,6 +36,88 @@ describe("skillWeb", () => {
     );
     expect(leverPrereqs).toContain("pullup");
     expect(leverPrereqs).toContain("hollow-body");
+  });
+
+  it("computes in_progress vs available vs locked status", () => {
+    expect(
+      computeSkillWebNodeStatus({
+        progress: 0.25,
+        mastered: false,
+        currentBest: 2,
+        target: 8,
+        prereqsMet: false,
+      }),
+    ).toBe("in_progress");
+    expect(
+      computeSkillWebNodeStatus({
+        progress: 0,
+        mastered: false,
+        currentBest: 0,
+        target: 8,
+        prereqsMet: true,
+      }),
+    ).toBe("available");
+    expect(
+      computeSkillWebNodeStatus({
+        progress: 0,
+        mastered: false,
+        currentBest: 0,
+        target: 8,
+        prereqsMet: false,
+      }),
+    ).toBe("locked");
+    expect(
+      computeSkillWebNodeStatus({
+        progress: 1,
+        mastered: false,
+        currentBest: 8,
+        target: 8,
+        prereqsMet: true,
+      }),
+    ).toBe("unlocked");
+  });
+
+  it("shows partial pull-up reps as in progress, not locked", () => {
+    const logs: ProgressLogSlice[] = [
+      {
+        loggedAt: "2026-12-26T10:00:00.000Z",
+        exerciseName: "Pull-Ups",
+        reps: 2,
+        sets: 1,
+        verified: true,
+      },
+    ];
+    const graph = buildSkillWebGraph(logs, []);
+    const pull = graph.nodeById.get("pullup");
+    expect(pull?.status).toBe("in_progress");
+    expect(pull?.verified).toBe(true);
+    expect(pull?.currentBest).toBe(2);
+  });
+
+  it("picks highest-progress in_progress node, else first available", () => {
+    const logs: ProgressLogSlice[] = [
+      {
+        loggedAt: "2026-12-26T10:00:00.000Z",
+        exerciseName: "Pull-Ups",
+        reps: 5,
+        sets: 1,
+      },
+    ];
+    const graph = buildSkillWebGraph(logs, [
+      "negative-pullup",
+      "web-scap-pull",
+      "web-dead-hang",
+    ]);
+    const next = getNextRecommendedNode(graph);
+    expect(next?.status).toBe("in_progress");
+    const inProgress = graph.nodes.filter((node) => node.status === "in_progress");
+    const topProgress = Math.max(...inProgress.map((node) => node.progress));
+    expect(next?.progress).toBe(topProgress);
+
+    const fresh = buildSkillWebGraph([], []);
+    const starter = getNextRecommendedNode(fresh);
+    expect(starter?.status).toBe("available");
+    expect(starter?.id).toBeTruthy();
   });
 
   it("unlocks nodes from logs and marks verified performance", () => {

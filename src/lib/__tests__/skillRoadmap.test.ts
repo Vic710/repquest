@@ -56,14 +56,17 @@ describe("skillRoadmap", () => {
 
   it("assigns roadmap statuses from mastery and prerequisites", () => {
     expect(roadmapStatusForNode(pullup, ["pullup"], true)).toBe("unlocked");
-    expect(roadmapStatusForNode(pullup, [], true)).toBe("in_progress");
+    expect(roadmapStatusForNode(pullup, [], true)).toBe("available");
     expect(roadmapStatusForNode(pullup, [], false)).toBe("locked");
+    expect(
+      roadmapStatusForNode(pullup, [], true, { bestReps: 3, bestHoldSeconds: 0 }),
+    ).toBe("in_progress");
   });
 
   it("builds track entries with form movement handoff when supported", () => {
     const entries = buildRoadmapForTrack("pull", [], ["negative-pullup"]);
     const pull = entries.find((e) => e.nodeId === "pullup");
-    expect(pull?.status).toBe("in_progress");
+    expect(pull?.status).toBe("available");
     expect(pull?.formMovementId).toBe("pull-up");
     expect(formMovementForSkillNode("lsit", "core")).toBeNull();
   });
