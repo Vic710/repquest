@@ -88,7 +88,7 @@ export async function POST(request: Request) {
     return userId;
   }
 
-  const limited = enforceRateLimit("weekly-review");
+  const limited = enforceRateLimit(request, "weekly-review", "standard", userId);
   if (limited) return limited;
 
   try {

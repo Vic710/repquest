@@ -1,12 +1,17 @@
+import { LIMITS, validateAudioUpload } from "@/lib/inputValidation";
 import { isLanguageCode } from "@/lib/languages";
 import { guardSarvamRoute } from "@/lib/sarvamGuard";
+import { safeUnexpectedErrorResponse } from "@/lib/security";
+import { SarvamConfigError, jsonError } from "@/lib/sarvam";
 import { createClonedVoice, speakClonedVoice } from "@/lib/sarvamLab";
 
-const MAX_CREATE_BYTES = 12_000_000;
-const MAX_SPEAK_BYTES = 10_000_000;
-
 export async function POST(request: Request) {
-  const blocked = await guardSarvamRoute(request, "sarvam-voice-clone", MAX_CREATE_BYTES);
+  const blocked = await guardSarvamRoute(
+    request,
+    "sarvam-voice-clone",
+    LIMITS.voiceCloneAudioBytes,
+    "heavy",
+  );
   if (blocked) return blocked;
 
   try {
@@ -18,9 +23,8 @@ export async function POST(request: Request) {
       if (!(file instanceof Blob) || file.size === 0) {
         return Response.json({ error: "A 5-15s audio file is required." }, { status: 400 });
       }
-      if (file.size > MAX_CREATE_BYTES) {
-        return Response.json({ error: "Reference audio is too large." }, { status: 413 });
-      }
+      const invalidRef = validateAudioUpload(file, LIMITS.voiceCloneAudioBytes);
+      if (invalidRef) return invalidRef;
       const name = String(form.get("name") ?? "RepQuest Coach").trim().slice(0, 100) || "RepQuest Coach";
       const languageRaw = String(form.get("language") ?? "en-IN");
       const language = isLanguageCode(languageRaw) ? languageRaw : "en-IN";
@@ -45,8 +49,9 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-    if (refAudio instanceof Blob && refAudio.size > MAX_SPEAK_BYTES) {
-      return Response.json({ error: "Reference audio must stay under 10MB." }, { status: 413 });
+    if (refAudio instanceof Blob) {
+      const invalidRef = validateAudioUpload(refAudio, LIMITS.voiceCloneAudioBytes);
+      if (invalidRef) return invalidRef;
     }
 
     const spoken = await speakClonedVoice({
@@ -58,7 +63,9 @@ export async function POST(request: Request) {
     });
     return Response.json(spoken);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Voice clone failed";
-    return Response.json({ error: message }, { status: 502 });
+    if (error instanceof SarvamConfigError) {
+      return jsonError(error);
+    }
+    return safeUnexpectedErrorResponse();
   }
 }

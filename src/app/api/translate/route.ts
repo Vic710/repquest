@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   const unauthorized = await requireSignedInCaller(request);
   if (unauthorized) return unauthorized;
 
-  const limited = enforceRateLimit("translate");
+  const limited = enforceRateLimit(request, "translate");
   if (limited) return limited;
 
   try {

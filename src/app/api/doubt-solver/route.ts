@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   const unauthorized = await requireSignedInCaller(request);
   if (unauthorized) return unauthorized;
 
-  const limited = enforceRateLimit("doubt-solver");
+  const limited = enforceRateLimit(request, "doubt-solver");
   if (limited) return limited;
 
   try {

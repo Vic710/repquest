@@ -1,9 +1,6 @@
-const WINDOW_MS = 60_000;
-const MAX_REQUESTS = 30;
+import { enforceSlidingRateLimit, type RateLimitTier } from "@/lib/rateLimit";
 
-type Bucket = { count: number; resetAt: number };
-
-const buckets = new Map<string, Bucket>();
+export { resetRateLimitsForTests } from "@/lib/rateLimit";
 
 export function rejectOversizedBody(
   request: Request,
@@ -39,22 +36,11 @@ export async function readLimitedBytes(
   return buffer;
 }
 
-export function enforceRateLimit(route: string): Response | null {
-  const now = Date.now();
-  const current = buckets.get(route);
-
-  if (!current || current.resetAt <= now) {
-    buckets.set(route, { count: 1, resetAt: now + WINDOW_MS });
-    return null;
-  }
-
-  if (current.count >= MAX_REQUESTS) {
-    return Response.json(
-      { error: "Too many coach requests. Wait a minute and try again." },
-      { status: 429 },
-    );
-  }
-
-  current.count += 1;
-  return null;
+export function enforceRateLimit(
+  request: Request,
+  route: string,
+  tier: RateLimitTier = "standard",
+  callerId?: string,
+): Response | null {
+  return enforceSlidingRateLimit(request, route, tier, callerId);
 }
