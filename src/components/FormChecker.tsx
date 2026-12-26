@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DEMO_POSES,
   FORM_MOVEMENTS,
@@ -10,11 +10,22 @@ import {
   type Landmark,
 } from "@/lib/pose";
 import {
+  demoRepWave,
+  faultCueForMovement,
+  landmarksForDemo,
+  primaryAngleForExercise,
+} from "@/lib/demoPose";
+import {
   HysteresisRepCounter,
   bodyLineScore,
   configForExercise,
   type RepSnapshot,
 } from "@/lib/rep-counter";
+import {
+  VoiceCueThrottler,
+  fetchBulbulAudio,
+  playAudioUrl,
+} from "@/lib/voiceCueThrottler";
 
 const WASM_ROOT = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm";
 const MODEL_URL =
@@ -35,6 +46,17 @@ const CONNECTIONS: [number, number][] = [
   [26, 28],
 ];
 
+function phasePillLabel(movement: FormMovementId, holding: boolean, repPhase: RepSnapshot["phase"]): string {
+  if (movement === "plank") return holding ? "HOLD" : "READY";
+  if (repPhase === "BOTTOM" || repPhase === "ECCENTRIC") return "DOWN";
+  if (repPhase === "CONCENTRIC") return "UP";
+  return "UP";
+}
+
+function hasRealFault(faults: string[]): boolean {
+  return faults.some((line) => !/No major fault/i.test(line));
+}
+
 interface FormCheckerProps {
   busy: boolean;
   critique: string | null;
@@ -42,6 +64,7 @@ interface FormCheckerProps {
   audioReady: boolean;
   playing: boolean;
   error: string | null;
+  initialMovement?: FormMovementId;
   onAnalyze: (
     telemetry: string,
     details: { formScore: number; reps: number; phase: string; exercise: string },
@@ -57,6 +80,7 @@ export function FormChecker({
   audioReady,
   playing,
   error,
+  initialMovement,
   onAnalyze,
   onLogSet,
   onReplay,
@@ -71,7 +95,7 @@ export function FormChecker({
   } | null>(null);
   const [status, setStatus] = useState("Load a demo pose, webcam, or upload.");
   const [report, setReport] = useState<FormReport | null>(null);
-  const [movement, setMovement] = useState<FormMovementId>("pull-up");
+  const [movement, setMovement] = useState<FormMovementId>(initialMovement ?? "pull-up");
   const exercise = FORM_MOVEMENTS.find((item) => item.id === movement)?.exercise ?? "Pull-Up";
   const counterRef = useRef(new HysteresisRepCounter(configForExercise("Pull-Up")));
   const [reps, setReps] = useState<RepSnapshot>({
@@ -81,13 +105,32 @@ export function FormChecker({
     formScore: 100,
   });
   const [live, setLive] = useState(false);
+  const [liveDemo, setLiveDemo] = useState(false);
+  const [simulateFault, setSimulateFault] = useState(false);
+  const [liveVoice, setLiveVoice] = useState(false);
+  const [liveCue, setLiveCue] = useState<string | null>(null);
   const [holdSeconds, setHoldSeconds] = useState(0);
   const [holding, setHolding] = useState(false);
   const tickRef = useRef(0);
+  const demoStartRef = useRef(0);
+  const prevRepsRef = useRef(0);
+  const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
+  const voiceThrottlerRef = useRef(new VoiceCueThrottler());
   const movementDemos = useMemo(
     () => DEMO_POSES.filter((pose) => pose.movement === movement),
     [movement],
   );
+
+  useEffect(() => {
+    if (!initialMovement) return;
+    const nextExercise = FORM_MOVEMENTS.find((item) => item.id === initialMovement)?.exercise ?? "Pull-Up";
+    setMovement(initialMovement);
+    counterRef.current = new HysteresisRepCounter(configForExercise(nextExercise));
+    setReps({ phase: "TOP", reps: 0, angle: null, formScore: 100 });
+    setHoldSeconds(0);
+    setHolding(false);
+    setReport(null);
+  }, [initialMovement]);
 
   useEffect(() => {
     let cancelled = false;
@@ -102,11 +145,11 @@ export function FormChecker({
         });
         if (!cancelled) {
           landmarkerRef.current = landmarker;
-          setStatus("PoseLandmarker ready. Try an instant demo pose.");
+          setStatus("PoseLandmarker ready. Try Live Demo or start the camera.");
         }
       } catch {
         if (!cancelled) {
-          setStatus("MediaPipe could not load. Demo poses still run the form pipeline.");
+          setStatus("MediaPipe could not load. Live Demo still runs the full form pipeline.");
         }
       }
     }
@@ -117,18 +160,63 @@ export function FormChecker({
     };
   }, []);
 
+  const speakLiveCue = useCallback(
+    async (text: string) => {
+      setLiveCue(text);
+      const pack = await fetchBulbulAudio(text);
+      if (!pack) return;
+      try {
+        await playAudioUrl(pack.url, voiceAudioRef);
+      } finally {
+        pack.revoke();
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    voiceThrottlerRef.current = new VoiceCueThrottler({
+      speak: speakLiveCue,
+    });
+  }, [speakLiveCue]);
+
+  const handleVoiceEvents = useCallback(
+    (snap: RepSnapshot, nextReport: FormReport) => {
+      if (!liveVoice || (!live && !liveDemo)) return;
+      const throttler = voiceThrottlerRef.current;
+      if (snap.reps > prevRepsRef.current) {
+        prevRepsRef.current = snap.reps;
+        void throttler.trySpeak(`Good rep, ${snap.reps}!`);
+      }
+      if (hasRealFault(nextReport.faults)) {
+        const cue = faultCueForMovement(movement, nextReport.faults[0] ?? "");
+        void throttler.trySpeak(cue);
+      }
+    },
+    [liveVoice, live, liveDemo, movement],
+  );
+
+  function stopStreams() {
+    const video = videoRef.current;
+    const stream = video?.srcObject as MediaStream | null;
+    stream?.getTracks().forEach((track) => track.stop());
+    if (video) video.srcObject = null;
+    setLive(false);
+  }
+
   function selectMovement(next: FormMovementId) {
     const nextExercise = FORM_MOVEMENTS.find((item) => item.id === next)?.exercise ?? "Pull-Up";
     setMovement(next);
     counterRef.current = new HysteresisRepCounter(configForExercise(nextExercise));
     setReps({ phase: "TOP", reps: 0, angle: null, formScore: 100 });
+    prevRepsRef.current = 0;
     setHoldSeconds(0);
     setHolding(false);
     setReport(null);
-    setStatus(`${nextExercise} selected. Load a demo pose or start the camera.`);
+    setStatus(`${nextExercise} selected. Try Live Demo or start the camera.`);
   }
 
-  function draw(landmarks: Landmark[], nextExercise: string) {
+  function draw(landmarks: Landmark[], nextExercise: string, faultTint = false) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -136,8 +224,8 @@ export function FormChecker({
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "#0b1018";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = "#b8ff2c";
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = faultTint ? "#f59e0b" : "#b8ff2c";
+    ctx.lineWidth = faultTint ? 4 : 3;
     for (const [a, b] of CONNECTIONS) {
       const start = landmarks[a];
       const end = landmarks[b];
@@ -147,34 +235,61 @@ export function FormChecker({
       ctx.lineTo(end.x * canvas.width, end.y * canvas.height);
       ctx.stroke();
     }
-    ctx.fillStyle = "#34d399";
+    ctx.fillStyle = faultTint ? "#f87171" : "#34d399";
     for (const landmark of landmarks) {
       ctx.beginPath();
       ctx.arc(landmark.x * canvas.width, landmark.y * canvas.height, 4, 0, Math.PI * 2);
       ctx.fill();
     }
     const nextReport = analyzeForm(landmarks, nextExercise);
+    const faultActive = hasRealFault(nextReport.faults);
     setReport(nextReport);
     const line = bodyLineScore(
       landmarks[11]?.y ?? 0.3,
       landmarks[23]?.y ?? 0.5,
       landmarks[27]?.y ?? 0.8,
     );
-    const lower = nextExercise.toLowerCase();
-    const angle = lower.includes("squat")
-      ? nextReport.angles.knee
-      : nextReport.angles.elbow;
-    tickRef.current += 180;
-    setReps(counterRef.current.step(angle, tickRef.current, Math.round((line + 100) / 2)));
-    ctx.fillStyle = "#f4f7fb";
+    const angle = primaryAngleForExercise(movement, landmarks, nextExercise);
+    tickRef.current += 33;
+    const snap = counterRef.current.step(angle, tickRef.current, Math.round((line + 100) / 2));
+    setReps(snap);
+    handleVoiceEvents(snap, nextReport);
+    const angleColor = faultActive ? "#fbbf24" : "#f4f7fb";
+    ctx.fillStyle = angleColor;
     ctx.font = "14px sans-serif";
     ctx.fillText(`Elbow ${nextReport.angles.elbow}°`, 16, 24);
     ctx.fillText(`Shoulder ${nextReport.angles.shoulder}°`, 16, 44);
     ctx.fillText(`Hip ${nextReport.angles.hip}°`, 16, 64);
     ctx.fillText(`Knee ${nextReport.angles.knee}°`, 16, 84);
+    if (faultActive) {
+      ctx.fillStyle = "#fca5a5";
+      ctx.fillText("Form warning", 16, 104);
+    }
+  }
+
+  function toggleLiveDemo() {
+    if (liveDemo) {
+      setLiveDemo(false);
+      voiceThrottlerRef.current.stop();
+      voiceAudioRef.current?.pause();
+      setStatus("Live demo stopped.");
+      return;
+    }
+    stopStreams();
+    demoStartRef.current = performance.now();
+    counterRef.current = new HysteresisRepCounter(configForExercise(exercise));
+    prevRepsRef.current = 0;
+    setReps({ phase: "TOP", reps: 0, angle: null, formScore: 100 });
+    if (movement === "plank") {
+      setHolding(true);
+      setHoldSeconds(0);
+    }
+    setLiveDemo(true);
+    setStatus("Live demo running — synthetic skeleton @ 30fps through the real analyzer.");
   }
 
   async function startWebcam() {
+    setLiveDemo(false);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true });
       if (videoRef.current) {
@@ -212,19 +327,39 @@ export function FormChecker({
       if (!video || !landmarker) return;
       const landmarks = landmarker.detect(video).landmarks[0];
       if (landmarks) draw(landmarks, exercise);
-    }, 180);
+    }, 33);
     return () => window.clearInterval(timer);
-  }, [live, exercise]);
+  }, [live, exercise, movement, liveVoice, handleVoiceEvents]);
 
   useEffect(() => {
-    if (!holding || movement !== "plank") return;
+    if (!liveDemo) return;
+    const timer = window.setInterval(() => {
+      const elapsed = performance.now() - demoStartRef.current;
+      const wave = demoRepWave(elapsed, movement === "plank" ? 3200 : 2200);
+      const landmarks = landmarksForDemo(movement, wave, simulateFault);
+      draw(landmarks, exercise, simulateFault && hasRealFault(analyzeForm(landmarks, exercise).faults));
+    }, 1000 / 30);
+    return () => window.clearInterval(timer);
+  }, [liveDemo, movement, exercise, simulateFault, handleVoiceEvents]);
+
+  useEffect(() => {
+    if (!holding || movement !== "plank" || (!liveDemo && !live)) return;
     const timer = window.setInterval(() => {
       setHoldSeconds((value) => value + 1);
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [holding, movement]);
+  }, [holding, movement, liveDemo, live]);
+
+  useEffect(() => {
+    if (!liveVoice) {
+      voiceThrottlerRef.current.stop();
+      voiceAudioRef.current?.pause();
+    }
+  }, [liveVoice]);
 
   async function onUpload(file: File) {
+    setLiveDemo(false);
+    stopStreams();
     const url = URL.createObjectURL(file);
     if (file.type.startsWith("video/")) {
       const video = videoRef.current;
@@ -252,18 +387,44 @@ export function FormChecker({
   }
 
   const loggedAmount = movement === "plank" ? Math.max(holdSeconds, reps.reps) : reps.reps;
+  const phaseLabel = phasePillLabel(movement, holding, reps.phase);
 
   return (
     <section className="rq-card overflow-x-hidden rounded-[28px] p-4">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">AI Form Checker</p>
           <h2 className="font-[family-name:var(--font-bebas)] text-3xl">MediaPipe pose + spoken correction</h2>
         </div>
         <p className="max-w-md text-sm text-[#93a0b5]">{status}</p>
       </div>
 
-      <div className="rq-pill-scroll mb-2">
+      <div className="mb-3 grid w-full max-w-full grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="min-w-0 rounded-2xl bg-white/5 px-2 py-2 text-center">
+          <p className="truncate text-[10px] uppercase tracking-wide text-[#93a0b5]">
+            {movement === "plank" ? "Hold" : "Reps"}
+          </p>
+          <p className="text-xl font-semibold sm:text-2xl">
+            {movement === "plank" ? `${holdSeconds}s` : reps.reps}
+          </p>
+        </div>
+        <div className="min-w-0 rounded-2xl bg-white/5 px-2 py-2 text-center">
+          <p className="truncate text-[10px] uppercase tracking-wide text-[#93a0b5]">Form score</p>
+          <p className="text-xl font-semibold sm:text-2xl">{reps.formScore}%</p>
+        </div>
+        <div className="min-w-0 rounded-2xl bg-white/5 px-2 py-2 text-center">
+          <p className="truncate text-[10px] uppercase tracking-wide text-[#93a0b5]">Phase</p>
+          <p className="text-sm font-semibold">{phaseLabel}</p>
+        </div>
+        <div className="col-span-2 min-w-0 rounded-2xl border border-white/10 bg-black/40 px-2 py-2 sm:col-span-1">
+          <p className="text-[10px] uppercase tracking-wide text-[#93a0b5]">Live cue</p>
+          <p className="line-clamp-2 text-xs leading-snug text-[#eaffb0]">
+            {liveCue ?? (liveVoice ? "Listening for reps & form faults…" : "Enable Live Voice Cues")}
+          </p>
+        </div>
+      </div>
+
+      <div className="rq-pill-scroll mb-2 max-w-full">
         {FORM_MOVEMENTS.map((item) => (
           <button
             key={item.id}
@@ -280,7 +441,46 @@ export function FormChecker({
         ))}
       </div>
 
-      <div className="rq-pill-scroll mb-3">
+      <div className="mb-3 flex max-w-full flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => void startWebcam()}
+          className="min-h-[44px] shrink-0 rounded-full bg-[#b8ff2c] px-3 py-2 text-xs font-bold text-[#090c12]"
+        >
+          Start Camera
+        </button>
+        <button
+          type="button"
+          onClick={toggleLiveDemo}
+          className={`min-h-[44px] shrink-0 rounded-full px-4 py-2 text-xs font-bold ${
+            liveDemo
+              ? "bg-emerald-400 text-[#090c12]"
+              : "border border-[#b8ff2c]/50 bg-[#b8ff2c]/15 text-[#eaffb0]"
+          }`}
+        >
+          {liveDemo ? "Stop Live Demo" : "Try Live Demo"}
+        </button>
+        <label className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-xs">
+          <input
+            type="checkbox"
+            checked={simulateFault}
+            onChange={(event) => setSimulateFault(event.target.checked)}
+            className="h-4 w-4 accent-[#f59e0b]"
+          />
+          Show form fix
+        </label>
+        <label className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-xs">
+          <input
+            type="checkbox"
+            checked={liveVoice}
+            onChange={(event) => setLiveVoice(event.target.checked)}
+            className="h-4 w-4 accent-[#b8ff2c]"
+          />
+          Live Voice Cues
+        </label>
+      </div>
+
+      <div className="rq-pill-scroll mb-3 max-w-full">
         {movementDemos.map((pose) => (
           <button
             key={pose.id}
@@ -302,16 +502,27 @@ export function FormChecker({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-black">
+        <div className="relative max-w-full overflow-hidden rounded-3xl border border-white/10 bg-black">
           <video ref={videoRef} className="hidden" playsInline muted />
-          <canvas ref={canvasRef} width={640} height={420} className="mx-auto h-[280px] w-full object-contain md:h-[380px]" />
+          <canvas
+            ref={canvasRef}
+            width={640}
+            height={420}
+            className="mx-auto h-[280px] w-full max-w-full object-contain md:h-[380px]"
+          />
+          {liveDemo ? (
+            <span className="absolute left-3 top-3 rounded-full bg-[#b8ff2c]/90 px-2 py-0.5 text-[10px] font-bold uppercase text-[#090c12]">
+              Live demo · 30fps
+            </span>
+          ) : null}
         </div>
-        <div className="space-y-3">
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => void startWebcam()} className="min-h-[44px] rounded-full bg-[#b8ff2c] px-3 py-2 text-xs font-bold text-[#090c12]">
-              Live Webcam
-            </button>
-            <button type="button" onClick={captureVideo} className="min-h-[44px] rounded-full border border-white/15 px-3 py-2 text-xs">
+        <div className="min-w-0 space-y-3">
+          <div className="flex max-w-full flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={captureVideo}
+              className="min-h-[44px] rounded-full border border-white/15 px-3 py-2 text-xs"
+            >
               Capture frame
             </button>
             <label className="inline-flex min-h-[44px] items-center rounded-full border border-white/15 px-3 py-2 text-xs">
@@ -326,20 +537,6 @@ export function FormChecker({
                 }}
               />
             </label>
-          </div>
-          <div className="grid grid-cols-3 gap-2 text-center text-xs">
-            <div className="rounded-2xl bg-white/5 px-2 py-3">
-              <p className="text-[#93a0b5]">{movement === "plank" ? "Hold" : "Reps"}</p>
-              <p className="text-2xl font-semibold">{movement === "plank" ? `${holdSeconds}s` : reps.reps}</p>
-            </div>
-            <div className="rounded-2xl bg-white/5 px-2 py-3">
-              <p className="text-[#93a0b5]">Form</p>
-              <p className="text-2xl font-semibold">{reps.formScore}</p>
-            </div>
-            <div className="rounded-2xl bg-white/5 px-2 py-3">
-              <p className="text-[#93a0b5]">Phase</p>
-              <p className="text-sm font-semibold">{movement === "plank" ? (holding ? "HOLD" : "READY") : reps.phase}</p>
-            </div>
           </div>
           {movement === "plank" ? (
             <button
@@ -410,7 +607,9 @@ export function FormChecker({
               </button>
             </div>
           ) : (
-            <p className="text-sm text-[#93a0b5]">Pick a demo pose to draw the skeleton and joint angles.</p>
+            <p className="text-sm text-[#93a0b5]">
+              Tap <strong className="font-semibold text-[#eaffb0]">Try Live Demo</strong> — no camera needed.
+            </p>
           )}
         </div>
       </div>
