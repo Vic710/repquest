@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { getNode } from "@/data/calisthenics-kb";
 import {
+  adaptiveQuestFromNode,
   generateHabitIcs,
   getComebackPrompt,
   isValidHabitTime,
+  logMatchesQuestNode,
+  pickRescueMicroAction,
 } from "@/lib/reminders";
 
 describe("habit calendar ICS", () => {
@@ -51,11 +55,35 @@ describe("habit calendar ICS", () => {
 });
 
 describe("streak comeback prompts", () => {
-  it("asks for a no-zero rescue when the streak is live and today is empty", () => {
-    const prompt = getComebackPrompt({ streak: 4, setsToday: 0, freezeCount: 0 });
-    expect(prompt.kind).toBe("rescue");
-    expect(prompt.message).toContain("10 push-ups");
-    expect(prompt.message).toContain("4-day streak");
+  it("rotates rescue copy instead of always mentioning push-ups", () => {
+    const morning = getComebackPrompt({
+      streak: 4,
+      setsToday: 0,
+      freezeCount: 0,
+      now: new Date("2026-12-26T08:00:00"),
+    });
+    const evening = getComebackPrompt({
+      streak: 4,
+      setsToday: 0,
+      freezeCount: 0,
+      now: new Date("2026-12-26T20:00:00"),
+    });
+    expect(morning.kind).toBe("rescue");
+    expect(morning.message).toMatch(/No-Zero-Day Rescue:/);
+    expect(morning.rescueAction).not.toBeNull();
+    expect(evening.rescueAction?.exerciseId).not.toBe(morning.rescueAction?.exerciseId);
+  });
+
+  it("uses quest node for rescue when provided", () => {
+    const node = getNode("pull-scapular")!;
+    const prompt = getComebackPrompt({
+      streak: 2,
+      setsToday: 0,
+      freezeCount: 0,
+      questNode: node,
+    });
+    expect(prompt.rescueAction?.exerciseId).toBe(node.id);
+    expect(prompt.message).toContain(node.shortName ?? node.name);
   });
 
   it("mentions Freeze Shield when a freeze is available", () => {
@@ -74,5 +102,33 @@ describe("streak comeback prompts", () => {
     const prompt = getComebackPrompt({ streak: 5, setsToday: 2, freezeCount: 0 });
     expect(prompt.kind).toBe("protected");
     expect(prompt.actionLabel).toBeNull();
+  });
+});
+
+describe("adaptive quest helpers", () => {
+  it("maps skill node to quick-log payload", () => {
+    const node = getNode("core-hollow")!;
+    const quest = adaptiveQuestFromNode(node);
+    expect(quest.holdSeconds).toBeGreaterThan(0);
+    expect(quest.exerciseId).toBe("core-hollow");
+  });
+
+  it("matches logs only for the quest exercise family", () => {
+    const pullNode = getNode("pull-scapular")!;
+    expect(
+      logMatchesQuestNode({ exerciseId: "push-standard", exerciseName: "Push-Ups" }, pullNode),
+    ).toBe(false);
+    expect(
+      logMatchesQuestNode(
+        { exerciseId: "pull-scapular", exerciseName: "Scapular Pull-Ups" },
+        pullNode,
+      ),
+    ).toBe(true);
+  });
+
+  it("picks different micro actions across time buckets", () => {
+    const a = pickRescueMicroAction({ streak: 1, now: new Date("2026-12-26T09:00:00") });
+    const b = pickRescueMicroAction({ streak: 1, now: new Date("2026-12-26T21:00:00") });
+    expect(a.exerciseId).not.toBe(b.exerciseId);
   });
 });

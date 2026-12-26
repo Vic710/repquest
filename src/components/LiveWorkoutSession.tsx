@@ -40,7 +40,34 @@ import {
   type WorkoutSession,
 } from "@/lib/workoutSession";
 import type { CoachSetResult } from "@/lib/types";
+import { beatLastLabelForExercise } from "@/lib/reminders";
 import { speakWithPreferredVoice } from "@/lib/ttsClient";
+
+const RPE_OPTIONS = [
+  { label: "Easy", value: 6 },
+  { label: "Solid", value: 7.5 },
+  { label: "Hard", value: 8.5 },
+  { label: "Max", value: 9.5 },
+] as const;
+
+function playRestChime(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const ctx = new AudioContext();
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.value = 880;
+    gain.gain.value = 0.08;
+    oscillator.connect(gain);
+    gain.connect(ctx.destination);
+    oscillator.start();
+    oscillator.stop(ctx.currentTime + 0.12);
+    void ctx.close();
+  } catch {
+    /* ignore */
+  }
+}
 
 export const PAUSED_WORKOUT_STORAGE_KEY = "repquest.live-workout.v1";
 
@@ -185,9 +212,36 @@ export function LiveWorkoutSession({
   const [lastSnapshot, setLastSnapshot] = useState<AthleteSnapshot | null>(null);
   const [lastRestTotal, setLastRestTotal] = useState(90);
   const [restXpBurst, setRestXpBurst] = useState<number | null>(null);
+  const [selectedRpe, setSelectedRpe] = useState<number>(7.5);
+  const [priorLogs, setPriorLogs] = useState<
+    { exerciseId?: string; exerciseName: string; reps: number; holdSeconds?: number | null }[]
+  >([]);
   const restCuePlayed = useRef(false);
+  const restTicksSpoken = useRef<Set<number>>(new Set());
   const mediaRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/state")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: AthleteSnapshot | null) => {
+        if (cancelled || !data) return;
+        const logs = data.progressLogs ?? data.recentLogs ?? [];
+        setPriorLogs(
+          logs.map((log) => ({
+            exerciseId: log.exerciseId,
+            exerciseName: log.exerciseName,
+            reps: log.reps,
+            holdSeconds: log.holdSeconds,
+          })),
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const flat = currentFlatSet(workout);
   const header = progressHeader(workout);
@@ -248,8 +302,21 @@ export function LiveWorkoutSession({
   useEffect(() => {
     if (workout.phase !== "resting") {
       restCuePlayed.current = false;
+      restTicksSpoken.current.clear();
       setRestXpBurst(null);
       return;
+    }
+    if (workout.restRemainingSec <= 3 && workout.restRemainingSec >= 1) {
+      const sec = workout.restRemainingSec;
+      if (!restTicksSpoken.current.has(sec)) {
+        restTicksSpoken.current.add(sec);
+        playRestChime();
+        if (voiceOn) {
+          void speakWithPreferredVoice(String(sec), session.languageCode).catch(() => {
+            speakFallback(String(sec), session.languageCode);
+          });
+        }
+      }
     }
     if (workout.restRemainingSec > 0) {
       const timer = window.setTimeout(() => setWorkout((state) => tickRestTimer(state)), 1000);
@@ -267,7 +334,7 @@ export function LiveWorkoutSession({
       }
       setWorkout((state) => finishRest(state));
     })();
-  }, [playRestCue, workout]);
+  }, [playRestCue, session.languageCode, voiceOn, workout]);
 
   async function completeSet() {
     if (workout.phase !== "active" || !flat || busy) return;
@@ -286,6 +353,7 @@ export function LiveWorkoutSession({
           sets: 1,
           holdSeconds,
           source,
+          rpe: selectedRpe,
           transcript: `Live session: ${session.title}`,
           languageCode: session.languageCode,
         }),
@@ -473,6 +541,22 @@ export function LiveWorkoutSession({
             <p className="mt-2 text-base text-[#94A0B4]">
               Target · {targetLabelForSet(flat)}
             </p>
+            {(() => {
+              const isHold = Boolean(flat.targetHoldSeconds);
+              const beat = beatLastLabelForExercise(
+                priorLogs,
+                flat.exerciseId,
+                flat.exerciseName,
+                isHold,
+              );
+              return beat.kind !== "first" ? (
+                <p className="mt-2 inline-flex rounded-full border border-[#C8F135]/40 bg-[#C8F135]/10 px-3 py-1 text-xs font-semibold text-[#C8F135]">
+                  {beat.label}
+                </p>
+              ) : (
+                <p className="mt-2 text-xs text-[#94A0B4]">{beat.label}</p>
+              );
+            })()}
             {movement ? (
               <div className="mt-3 flex flex-wrap gap-2 text-sm">
                 {onOpenForm ? (
@@ -526,6 +610,28 @@ export function LiveWorkoutSession({
             <p className="mt-2 text-center text-sm text-[#94A0B4]">
               {flat.targetHoldSeconds ? "Seconds on hold" : "Reps this set"}
             </p>
+
+            <div className="mt-4">
+              <p className="mb-2 text-center text-[10px] font-semibold uppercase tracking-[0.16em] text-[#94A0B4]">
+                Effort (RPE)
+              </p>
+              <div className="flex flex-wrap justify-center gap-2">
+                {RPE_OPTIONS.map((option) => (
+                  <button
+                    key={option.label}
+                    type="button"
+                    onClick={() => setSelectedRpe(option.value)}
+                    className={`min-h-[40px] rounded-full px-3 text-xs font-semibold ${
+                      selectedRpe === option.value
+                        ? "bg-[#C8F135] text-[#0A0C10]"
+                        : "border border-white/[0.08] text-[#94A0B4]"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             <button
               type="button"

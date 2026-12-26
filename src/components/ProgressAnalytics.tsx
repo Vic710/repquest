@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { TrophyIcon } from "@/components/Icons";
 import { pluralUnit } from "@/lib/plural";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
@@ -29,6 +29,39 @@ function toSlice(log: SetLogRecord): ProgressLogSlice {
     verified: log.verified,
     formScore: log.formScore,
   };
+}
+
+function Disclosure({
+  title,
+  summary,
+  defaultOpen,
+  children,
+}: {
+  title: string;
+  summary?: string;
+  defaultOpen?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <details
+      open={defaultOpen}
+      className="rq-card group overflow-hidden rounded-[28px] border border-white/[0.06] p-0"
+    >
+      <summary className="cursor-pointer list-none px-5 py-4 marker:content-none">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
+              {title}
+            </p>
+            {summary ? <p className="mt-0.5 text-xs text-[#94A0B4]">{summary}</p> : null}
+          </div>
+          <span className="text-xs text-[#C8F135] group-open:hidden">Show</span>
+          <span className="hidden text-xs text-[#C8F135] group-open:inline">Hide</span>
+        </div>
+      </summary>
+      <div className="border-t border-white/[0.06] px-5 pb-5 pt-2">{children}</div>
+    </details>
+  );
 }
 
 function SevenDayChart({ bars }: { bars: SevenDayBar[] }) {
@@ -172,44 +205,37 @@ export function ProgressAnalytics({
     }
   }
 
+  const weekSummary = `${weekBars.filter((b) => b.active).length} active days`;
+
   return (
-    <section className="space-y-4" aria-labelledby="progress-prs-heading">
-      <ShareCardButton snapshot={snapshot} className="sm:max-w-xs" />
+    <section className="space-y-3" aria-labelledby="progress-prs-heading">
+      <WeeklyCoachBrief logs={logs} languageCode={snapshot.profile.preferredLanguage} />
 
-      <StrengthStandardsPanel prBoard={prBoard} />
-
-      <article className="rq-card overflow-x-hidden rounded-[28px] p-5">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
-          Progress and PRs
-        </p>
+      <Disclosure title="Last 7 days" summary={weekSummary} defaultOpen>
         <h2
           id="progress-prs-heading"
-          className="font-[family-name:var(--font-bebas)] text-4xl leading-none"
+          className="font-[family-name:var(--font-bebas)] text-3xl leading-none"
         >
-          Last 7 days
+          Volume trend
         </h2>
         <SevenDayChart bars={weekBars} />
-      </article>
+      </Disclosure>
 
-      <WeeklyCoachBrief
-        logs={logs}
-        languageCode={snapshot.profile.preferredLanguage}
-      />
-
-      <article className="rq-card rounded-[28px] p-5">
-        <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Personal records</p>
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+      <Disclosure
+        title="Personal records"
+        summary={prBoard.length ? `${prBoard.length} exercises tracked` : "Log sets to unlock PRs"}
+      >
+        <ul className="mt-1 grid gap-2 sm:grid-cols-2">
           {prBoard.length === 0 ? (
             <li className="text-sm text-[#94A0B4]">Log a set to unlock your PR board.</li>
           ) : (
             prBoard.slice(0, 8).map((record) => <PrCard key={record.exerciseName} record={record} />)
           )}
         </ul>
-      </article>
+      </Disclosure>
 
-      <article className="rq-card rounded-[28px] p-5">
-        <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Recent workouts</p>
-        <ul className="mt-3 space-y-2">
+      <Disclosure title="Recent workouts" summary={`${history.length} latest sets`}>
+        <ul className="mt-1 space-y-2">
           {history.length === 0 ? (
             <li className="text-sm text-[#94A0B4]">No sets logged yet.</li>
           ) : (
@@ -223,7 +249,14 @@ export function ProgressAnalytics({
             ))
           )}
         </ul>
-      </article>
+      </Disclosure>
+
+      <Disclosure title="Share & strength standards" summary="PR card export and benchmark bars">
+        <div className="space-y-4">
+          <ShareCardButton snapshot={snapshot} className="w-full sm:max-w-xs" />
+          <StrengthStandardsPanel prBoard={prBoard} />
+        </div>
+      </Disclosure>
     </section>
   );
 }

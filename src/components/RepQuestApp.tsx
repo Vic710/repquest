@@ -458,6 +458,10 @@ export function RepQuestApp() {
         </div>
       </nav>
 
+      <p className="mx-auto max-w-7xl px-4 pb-24 text-center text-[10px] text-[#5a6478] md:pb-6">
+        Powered by Sarvam AI
+      </p>
+
       {showShortcuts ? (
         <div className="fixed bottom-20 left-4 z-50 rounded-2xl border border-white/10 bg-[#121722] px-4 py-3 text-xs text-[#d7e0ee] shadow-2xl md:bottom-4">
           <p className="font-semibold text-white">Keyboard shortcuts</p>

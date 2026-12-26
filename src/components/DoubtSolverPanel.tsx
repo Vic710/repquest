@@ -220,7 +220,7 @@ export function DoubtSolverPanel({
             onClick={() => void hearAnswer()}
             className="min-h-[44px] rounded-full border border-[#C8F135]/40 px-4 py-2 text-sm font-semibold text-[#C8F135] disabled:opacity-50"
           >
-            {playing ? "Playing answer" : "Hear Answer (Bulbul)"}
+            {playing ? "Playing answer" : "Hear answer"}
           </button>
         </div>
       ) : null}
