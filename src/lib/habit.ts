@@ -47,7 +47,7 @@ export function nextRankProgress(xp: number): { label: string; remaining: number
       };
     }
   }
-  return { remaining: 0, nextRank: currentRank, label: `${currentRank} reached` };
+  return { remaining: 0, nextRank: currentRank, label: "MAX RANK REACHED" };
 }
 
 export type CelebrationKind = "pr" | "quest" | "skill" | "rank";
