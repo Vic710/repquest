@@ -16,6 +16,12 @@ import type {
   UsageEventType,
 } from "@/lib/retention";
 import type { VerificationMethod } from "@/lib/videoVerify";
+import {
+  formatTopPrLabel,
+  normalizeLeaderboardHandle,
+  normalizeProofUrl,
+  type LeaderboardEntry,
+} from "@/lib/leaderboard";
 
 export interface AthleteProfile {
   userId: string;
@@ -120,6 +126,7 @@ export function getDb(): Database.Database {
     migrateProfileColumns(globalStore.repquestDb);
     migrateUserProfileSchema(globalStore.repquestDb);
     migrateSetLogVerification(globalStore.repquestDb);
+    migrateLeaderboardTable(globalStore.repquestDb);
     return globalStore.repquestDb;
   }
   globalStore.repquestDb?.close();
@@ -130,6 +137,7 @@ export function getDb(): Database.Database {
   migrateProfileColumns(db);
   migrateUserProfileSchema(db);
   migrateSetLogVerification(db);
+  migrateLeaderboardTable(db);
   globalStore.repquestDb = db;
   globalStore.repquestDbPath = dbPath;
   return db;
@@ -153,6 +161,25 @@ function migrateUserProfileSchema(db: Database.Database): void {
       daily_challenge_completed_date TEXT,
       updated_at TEXT NOT NULL
     );
+  `);
+}
+
+function migrateLeaderboardTable(db: Database.Database): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS leaderboard_entries (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL UNIQUE,
+      handle TEXT NOT NULL UNIQUE,
+      xp INTEGER NOT NULL,
+      rank_title TEXT NOT NULL,
+      streak_days INTEGER NOT NULL,
+      verified_sets INTEGER NOT NULL,
+      top_pr_label TEXT NOT NULL,
+      proof_url TEXT,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_leaderboard_xp ON leaderboard_entries (xp DESC, updated_at ASC);
+    CREATE INDEX IF NOT EXISTS idx_leaderboard_verified ON leaderboard_entries (verified_sets DESC);
   `);
 }
 
@@ -543,6 +570,167 @@ export function insertUsageEvent(
       record.createdAt,
     );
   return record;
+}
+
+export function countVerifiedSetsForUser(userId: string): number {
+  const row = getDb()
+    .prepare(
+      `SELECT COALESCE(SUM(sets), 0) as total FROM set_logs WHERE user_id = ? AND verified = 1`,
+    )
+    .get(userId) as { total: number };
+  return Number(row.total ?? 0);
+}
+
+export function latestPrLabelForUser(userId: string): string {
+  const row = getDb()
+    .prepare(
+      `SELECT exercise_name, reps, hold_seconds FROM set_logs
+       WHERE user_id = ? AND is_new_pr = 1
+       ORDER BY logged_at DESC LIMIT 1`,
+    )
+    .get(userId) as Record<string, unknown> | undefined;
+  if (!row) return "No PR logged yet";
+  return formatTopPrLabel({
+    exerciseName: String(row.exercise_name),
+    reps: Number(row.reps),
+    holdSeconds: row.hold_seconds == null ? null : Number(row.hold_seconds),
+  });
+}
+
+export function buildLeaderboardStats(userId: string): Pick<
+  LeaderboardEntry,
+  "xp" | "rankTitle" | "streakDays" | "verifiedSets" | "topPrLabel"
+> {
+  const profile = ensureProfile(userId);
+  return {
+    xp: profile.xp,
+    rankTitle: profile.rank,
+    streakDays: profile.currentStreak,
+    verifiedSets: countVerifiedSetsForUser(userId),
+    topPrLabel: latestPrLabelForUser(userId),
+  };
+}
+
+export function listLeaderboardEntries(options?: {
+  verifiedOnly?: boolean;
+}): LeaderboardEntry[] {
+  const verifiedOnly = options?.verifiedOnly === true;
+  const rows = verifiedOnly
+    ? (getDb()
+        .prepare(
+          `SELECT * FROM leaderboard_entries
+           WHERE proof_url IS NOT NULL AND TRIM(proof_url) != ''
+           ORDER BY xp DESC, updated_at ASC`,
+        )
+        .all() as Record<string, unknown>[])
+    : (getDb()
+        .prepare(
+          `SELECT * FROM leaderboard_entries ORDER BY xp DESC, updated_at ASC`,
+        )
+        .all() as Record<string, unknown>[]);
+  return rows.map(mapLeaderboardEntry);
+}
+
+export function upsertLeaderboardEntry(input: {
+  userId: string;
+  handle: string;
+  proofUrl?: string | null;
+}): LeaderboardEntry | { error: "invalid_handle" | "invalid_proof" | "handle_taken" } {
+  const handle = normalizeLeaderboardHandle(input.handle);
+  if (!handle) return { error: "invalid_handle" };
+  const proofUrl =
+    input.proofUrl === undefined ? null : normalizeProofUrl(input.proofUrl);
+  if (input.proofUrl != null && input.proofUrl !== "" && proofUrl === null) {
+    return { error: "invalid_proof" };
+  }
+
+  const db = getDb();
+  const handleOwner = db
+    .prepare(`SELECT user_id FROM leaderboard_entries WHERE handle = ? COLLATE NOCASE`)
+    .get(handle) as { user_id: string } | undefined;
+  if (handleOwner && handleOwner.user_id !== input.userId) {
+    return { error: "handle_taken" };
+  }
+
+  const stats = buildLeaderboardStats(input.userId);
+  const existing = db
+    .prepare(`SELECT id FROM leaderboard_entries WHERE user_id = ?`)
+    .get(input.userId) as { id: string } | undefined;
+  const updatedAt = nowIso();
+  const proofToSave =
+    proofUrl !== null
+      ? proofUrl
+      : existing
+        ? ((
+            db
+              .prepare(`SELECT proof_url FROM leaderboard_entries WHERE user_id = ?`)
+              .get(input.userId) as { proof_url: string | null }
+          ).proof_url ?? null)
+        : null;
+
+  if (existing) {
+    db.prepare(
+      `UPDATE leaderboard_entries SET
+        handle = ?, xp = ?, rank_title = ?, streak_days = ?, verified_sets = ?,
+        top_pr_label = ?, proof_url = ?, updated_at = ?
+       WHERE user_id = ?`,
+    ).run(
+      handle,
+      stats.xp,
+      stats.rankTitle,
+      stats.streakDays,
+      stats.verifiedSets,
+      stats.topPrLabel,
+      proofToSave,
+      updatedAt,
+      input.userId,
+    );
+    return getLeaderboardEntryByUserId(input.userId)!;
+  }
+
+  const id = newId();
+  db.prepare(
+    `INSERT INTO leaderboard_entries (
+      id, user_id, handle, xp, rank_title, streak_days, verified_sets,
+      top_pr_label, proof_url, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    id,
+    input.userId,
+    handle,
+    stats.xp,
+    stats.rankTitle,
+    stats.streakDays,
+    stats.verifiedSets,
+    stats.topPrLabel,
+    proofToSave,
+    updatedAt,
+  );
+  return getLeaderboardEntryByUserId(input.userId)!;
+}
+
+export function getLeaderboardEntryByUserId(userId: string): LeaderboardEntry | null {
+  const row = getDb()
+    .prepare(`SELECT * FROM leaderboard_entries WHERE user_id = ?`)
+    .get(userId) as Record<string, unknown> | undefined;
+  return row ? mapLeaderboardEntry(row) : null;
+}
+
+function mapLeaderboardEntry(row: Record<string, unknown>): LeaderboardEntry {
+  return {
+    id: String(row.id),
+    userId: String(row.user_id),
+    handle: String(row.handle),
+    xp: Number(row.xp),
+    rankTitle: String(row.rank_title),
+    streakDays: Number(row.streak_days),
+    verifiedSets: Number(row.verified_sets),
+    topPrLabel: String(row.top_pr_label),
+    proofUrl: row.proof_url == null || String(row.proof_url).trim() === ""
+      ? null
+      : String(row.proof_url),
+    updatedAt: String(row.updated_at),
+  };
 }
 
 export function listUsageEvents(userId: string): UsageEventRecord[] {

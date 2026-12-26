@@ -200,6 +200,7 @@ export function GuidedWorkoutMode({
   const [rest, setRest] = useState<RestTimerState | null>(null);
   const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
   const [busySet, setBusySet] = useState<string | null>(null);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const cueLock = useRef(false);
 
@@ -219,6 +220,10 @@ export function GuidedWorkoutMode({
   );
   const day = getDayWorkout(plan, selectedDay) ?? plan.days[0];
   const stats = getPlanCompletionStats(plan, mergedCompletedDays);
+  const languageLabel =
+    LANGUAGE_OPTIONS.find((option) => option.code === selectedLanguage)?.label ?? "EN";
+  const customizeSummary = `${GOAL_LABELS[selectedGoal]} · ${LEVEL_LABELS[selectedLevel]} · ${languageLabel}`;
+
   const dayLocked = completedDayLocksSets(
     mergedCompletedDays,
     day.dayNumber,
@@ -364,65 +369,21 @@ export function GuidedWorkoutMode({
         </div>
       </header>
 
-      {onStartRecovery && onRecoveryQuickComplete ? (
-        <div className="mt-4">
-          <RecoveryModeCard
-            languageCode={
-              LANGUAGE_OPTIONS.some((o) => o.code === selectedLanguage)
-                ? (selectedLanguage as LanguageCode)
-                : "en-IN"
-            }
-            coachPersona={coachPersona}
-            onStartSession={onStartRecovery}
-            onQuickComplete={onRecoveryQuickComplete}
-            onAnnounce={onRecoveryAnnounce}
-          />
-        </div>
-      ) : null}
-
-      <div className="mt-5 grid gap-3 md:grid-cols-3">
-        <label className="text-xs uppercase tracking-wider text-[#94A0B4]">
-          Goal
-          <select
-            value={selectedGoal}
-            onChange={(event) => setSelectedGoal(event.target.value as ResolutionGoal)}
-            className="mt-1 w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm text-white outline-none focus:border-amber-300"
+      <div className="mt-4 rounded-3xl border border-[#C8F135]/25 bg-[#C8F135]/5 p-4 md:p-5">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C8F135]">
+          Day {day.dayNumber} · {day.kind === "recovery" ? "Recovery" : "Today"}
+        </p>
+        <h3 className="mt-1 text-xl font-semibold text-[#F4F6F8] md:text-2xl">{day.focusTitle}</h3>
+        {onStartWorkout ? (
+          <button
+            type="button"
+            onClick={() => onStartWorkout(day)}
+            className="mt-3 min-h-[52px] w-full rounded-full bg-[#C8F135] px-4 text-base font-bold text-[#0A0C10]"
           >
-            {RESOLUTION_GOALS.map((item) => (
-              <option key={item} value={item}>
-                {GOAL_LABELS[item]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-xs uppercase tracking-wider text-[#94A0B4]">
-          Level
-          <select
-            value={selectedLevel}
-            onChange={(event) => setSelectedLevel(event.target.value as AthleteLevel)}
-            className="mt-1 w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm text-white outline-none focus:border-amber-300"
-          >
-            {ATHLETE_LEVELS.map((item) => (
-              <option key={item} value={item}>
-                {LEVEL_LABELS[item]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-xs uppercase tracking-wider text-[#94A0B4]">
-          Voice language
-          <select
-            value={selectedLanguage}
-            onChange={(event) => setSelectedLanguage(event.target.value)}
-            className="mt-1 w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm text-white outline-none focus:border-amber-300"
-          >
-            {LANGUAGE_OPTIONS.map((item) => (
-              <option key={item.code} value={item.code}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            Start today&apos;s workout
+          </button>
+        ) : null}
+        <p className="mt-2 text-sm text-[#94A0B4]">{day.warmupCue}</p>
       </div>
 
       <div className="mt-5">
@@ -456,23 +417,93 @@ export function GuidedWorkoutMode({
         </div>
       </div>
 
+      <div className="mt-4 overflow-hidden rounded-2xl border border-white/10 bg-black/20">
+        <button
+          type="button"
+          onClick={() => setCustomizeOpen((open) => !open)}
+          className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 py-3 text-left"
+          aria-expanded={customizeOpen}
+        >
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#94A0B4]">
+            Customize plan
+          </span>
+          <span className="truncate text-sm text-[#c5d0e0]">{customizeSummary}</span>
+        </button>
+        {customizeOpen ? (
+          <div className="grid gap-3 border-t border-white/10 px-4 pb-4 pt-3 md:grid-cols-3">
+            <label className="text-xs uppercase tracking-wider text-[#94A0B4]">
+              Goal
+              <select
+                value={selectedGoal}
+                onChange={(event) => setSelectedGoal(event.target.value as ResolutionGoal)}
+                className="mt-1 w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm text-white outline-none focus:border-amber-300"
+              >
+                {RESOLUTION_GOALS.map((item) => (
+                  <option key={item} value={item}>
+                    {GOAL_LABELS[item]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-xs uppercase tracking-wider text-[#94A0B4]">
+              Level
+              <select
+                value={selectedLevel}
+                onChange={(event) => setSelectedLevel(event.target.value as AthleteLevel)}
+                className="mt-1 w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm text-white outline-none focus:border-amber-300"
+              >
+                {ATHLETE_LEVELS.map((item) => (
+                  <option key={item} value={item}>
+                    {LEVEL_LABELS[item]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-xs uppercase tracking-wider text-[#94A0B4]">
+              Voice language
+              <select
+                value={selectedLanguage}
+                onChange={(event) => setSelectedLanguage(event.target.value)}
+                className="mt-1 w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm text-white outline-none focus:border-amber-300"
+              >
+                {LANGUAGE_OPTIONS.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        ) : (
+          <p className="border-t border-white/10 px-4 pb-3 pt-0 text-sm text-[#94A0B4] sm:hidden">
+            {customizeSummary}
+          </p>
+        )}
+      </div>
+
+      {onStartRecovery && onRecoveryQuickComplete ? (
+        <div className="mt-4">
+          <RecoveryModeCard
+            languageCode={
+              LANGUAGE_OPTIONS.some((o) => o.code === selectedLanguage)
+                ? (selectedLanguage as LanguageCode)
+                : "en-IN"
+            }
+            coachPersona={coachPersona}
+            onStartSession={onStartRecovery}
+            onQuickComplete={onRecoveryQuickComplete}
+            onAnnounce={onRecoveryAnnounce}
+          />
+        </div>
+      ) : null}
+
       <div className="mt-4 rounded-3xl border border-white/8 bg-black/20 p-4 md:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-xs uppercase tracking-[0.2em] text-emerald-300">
-              Day {day.dayNumber} · {day.kind === "recovery" ? "Recovery" : "Training"}
+              Session · {day.kind === "recovery" ? "Recovery" : "Training"}
             </p>
-            <h3 className="mt-1 text-2xl font-semibold text-amber-200">{day.focusTitle}</h3>
-            <p className="mt-2 text-sm text-[#c5d0e0]">{day.warmupCue}</p>
-            {onStartWorkout ? (
-              <button
-                type="button"
-                onClick={() => onStartWorkout(day)}
-                className="mt-3 min-h-[48px] w-full rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10] sm:w-auto"
-              >
-                Start workout
-              </button>
-            ) : null}
+            <p className="mt-2 text-sm text-[#c5d0e0]">Log sets here or use Start today&apos;s workout above.</p>
           </div>
           <div className="rounded-2xl bg-white/5 px-3 py-2 text-sm">
             <p className="text-[10px] uppercase tracking-wider text-[#94A0B4]">Estimated</p>

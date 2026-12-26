@@ -5,6 +5,7 @@ import { guardSarvamRoute } from "@/lib/sarvamGuard";
 import {
   buildExcuseDestroyerPrompt,
   fallbackExcuseResponse,
+  isLatinHinglishChipExcuse,
   normalizeExcuseResponse,
   type ExcusePattern,
 } from "@/lib/excuseDestroyer";
@@ -28,6 +29,7 @@ async function callExcuseModel(
   language: LanguageCode,
   persona: string | undefined,
   temperature: number,
+  romanHinglish: boolean,
 ): Promise<string> {
   return chatComplete({
     model: MODEL,
@@ -37,7 +39,9 @@ async function callExcuseModel(
       { role: "system", content: excuseSystemPrompt() },
       {
         role: "user",
-        content: buildExcuseDestroyerPrompt(excuse, language, persona),
+        content: buildExcuseDestroyerPrompt(excuse, language, persona, {
+          romanHinglish,
+        }),
       },
     ],
   });
@@ -74,16 +78,17 @@ export async function POST(request: Request) {
     ? (body.languageCode as LanguageCode)
     : "en-IN";
   const persona = isCoachPersona(body.persona) ? body.persona : body.persona?.trim();
+  const romanHinglish = isLatinHinglishChipExcuse(excuse);
 
   try {
     if (!isSarvamConfigured()) {
       return Response.json(fallbackExcuseResponse(excuse, language, body.patternHint));
     }
 
-    let content = await callExcuseModel(excuse, language, persona, 0.25);
+    let content = await callExcuseModel(excuse, language, persona, 0.25, romanHinglish);
     let parsed = normalizeExcuseResponse(extractJsonObject(content), excuse, language);
     if (!parsed) {
-      content = await callExcuseModel(excuse, language, persona, 0.2);
+      content = await callExcuseModel(excuse, language, persona, 0.2, romanHinglish);
       parsed = normalizeExcuseResponse(extractJsonObject(content), excuse, language);
     }
     if (parsed) {
