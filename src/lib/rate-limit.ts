@@ -37,10 +37,9 @@ export async function readLimitedBytes(
 }
 
 export function enforceRateLimit(
-  request: Request,
   route: string,
+  callerId: string,
   tier: RateLimitTier = "standard",
-  callerId?: string,
 ): Response | null {
-  return enforceSlidingRateLimit(request, route, tier, callerId);
+  return enforceSlidingRateLimit(route, tier, callerId);
 }

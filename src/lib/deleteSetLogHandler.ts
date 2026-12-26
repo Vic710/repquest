@@ -1,4 +1,4 @@
-import { requireMutatingCaller } from "@/lib/caller";
+import { requireMutatingCaller, verifiedRateLimitCallerId } from "@/lib/caller";
 import { deleteSetLog } from "@/lib/db";
 import { parseSetLogId } from "@/lib/logId";
 import { recomputeAthleteFromLogs } from "@/lib/recompute";
@@ -14,7 +14,12 @@ export async function deleteSetLogForRequest(
     return userId;
   }
 
-  const limited = enforceRateLimit(request, "logs-delete", "standard", userId);
+  const rateId = await verifiedRateLimitCallerId(request);
+  if (rateId instanceof Response) {
+    return rateId;
+  }
+
+  const limited = enforceRateLimit("logs-delete", rateId, "standard");
   if (limited) {
     return limited;
   }

@@ -1,4 +1,4 @@
-import { requireSignedInCaller } from "@/lib/caller";
+import { requireSignedInCaller, verifiedRateLimitCallerId } from "@/lib/caller";
 import { isLanguageCode } from "@/lib/languages";
 import { enforceRateLimit, readLimitedBytes } from "@/lib/rate-limit";
 import { jsonError, translateText } from "@/lib/sarvam";
@@ -9,7 +9,10 @@ export async function POST(request: Request) {
   const unauthorized = await requireSignedInCaller(request);
   if (unauthorized) return unauthorized;
 
-  const limited = enforceRateLimit(request, "translate");
+  const rateId = await verifiedRateLimitCallerId(request);
+  if (rateId instanceof Response) return rateId;
+
+  const limited = enforceRateLimit("translate", rateId);
   if (limited) return limited;
 
   try {

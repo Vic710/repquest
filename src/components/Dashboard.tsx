@@ -205,7 +205,6 @@ export function Dashboard({
   const [showQuickSetup, setShowQuickSetup] = useState(false);
   const [quickSetupSaving, setQuickSetupSaving] = useState(false);
   const [profileToast, setProfileToast] = useState<string | null>(null);
-  const [setupBannerDismissed, setSetupBannerDismissed] = useState(false);
   const [tutorialMovePick, setTutorialMovePick] = useState<TutorialMove | null>(null);
   const [localFormMovementPick, setLocalFormMovementPick] = useState<FormMovementId | null>(null);
   const formMovementPick = controlledFormMovementPick ?? localFormMovementPick;
@@ -226,13 +225,6 @@ export function Dashboard({
   const formAudioRef = useRef<HTMLAudioElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
-  useEffect(() => {
-    try {
-      setSetupBannerDismissed(localStorage.getItem("repquest-personalize-banner-dismissed") === "1");
-    } catch {
-      setSetupBannerDismissed(false);
-    }
-  }, []);
 
   const saveUserProfile = useCallback(
     (body: Record<string, unknown>, toastMessage?: string) => {
@@ -953,12 +945,12 @@ export function Dashboard({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-nowrap items-stretch gap-2 sm:flex-wrap sm:items-center">
             {onOpenSarvamLab ? (
               <button
                 type="button"
                 onClick={onOpenSarvamLab}
-                className={SARVAM_LAB_BUTTON_CLASS}
+                className={`${SARVAM_LAB_BUTTON_CLASS} min-h-[44px] min-w-0 flex-1 truncate sm:flex-initial`}
               >
                 <span aria-hidden className="mr-1">
                   ✨
@@ -966,20 +958,20 @@ export function Dashboard({
                 AI Tools
               </button>
             ) : null}
-            <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#93a0b5]">
-            Language
-            <select
-              value={player.language}
-              onChange={(event) => updateLanguage(event.target.value as LanguageCode)}
-              className="min-h-[44px] rounded-xl border border-white/10 bg-[#121722] px-3 py-2 text-sm text-white outline-none focus:border-[#b8ff2c]"
-            >
-              {LANGUAGES.map((language) => (
-                <option key={language.code} value={language.code}>
-                  {language.nativeLabel} · {language.label}
-                </option>
-              ))}
-            </select>
-          </label>
+            <label className="flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 text-xs text-[#93a0b5] sm:flex-initial sm:gap-2 sm:text-sm">
+              <span className="shrink-0">Language</span>
+              <select
+                value={player.language}
+                onChange={(event) => updateLanguage(event.target.value as LanguageCode)}
+                className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-white/10 bg-[#121722] px-2 py-2 text-sm text-white outline-none focus:border-[#b8ff2c] sm:flex-initial sm:px-3"
+              >
+                {LANGUAGES.map((language) => (
+                  <option key={language.code} value={language.code}>
+                    {language.nativeLabel} · {language.label}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
         </div>
       </header>
@@ -1072,42 +1064,24 @@ export function Dashboard({
           <button
             type="button"
             onClick={() => setShowQuickSetup(true)}
-            className="min-h-[44px] rounded-full border border-[#b8ff2c]/40 px-3 py-1 text-xs font-semibold text-[#b8ff2c]"
+            className={`flex min-h-[44px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+              !journey?.userProfile?.onboardingCompleted
+                ? "border border-[#b8ff2c] bg-[#b8ff2c]/15 text-[#eaffb0] shadow-[0_0_20px_rgba(184,255,44,0.2)]"
+                : "border border-[#b8ff2c]/40 text-[#b8ff2c]"
+            }`}
           >
-            Goal & Plan
+            {!journey?.userProfile?.onboardingCompleted ? (
+              <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#b8ff2c] opacity-70" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#b8ff2c]" />
+              </span>
+            ) : null}
+            {!journey?.userProfile?.onboardingCompleted ? "Set 2027 Goal" : "Goal & Plan"}
           </button>
         </section>
         {profileToast ? (
           <div className="mb-2 rounded-2xl border border-[#b8ff2c]/30 bg-[#b8ff2c]/10 px-4 py-2 text-sm text-[#eaffb0]">
             {profileToast}
-          </div>
-        ) : null}
-        {view === "dashboard" &&
-        !journey?.userProfile?.onboardingCompleted &&
-        !setupBannerDismissed ? (
-          <div className="mb-2 flex w-full max-w-full items-center gap-2 overflow-hidden rounded-2xl border border-[#b8ff2c]/25 bg-[#b8ff2c]/10 px-3 py-2">
-            <button
-              type="button"
-              onClick={() => setShowQuickSetup(true)}
-              className="min-h-[44px] min-w-0 flex-1 truncate text-left text-sm text-[#eaffb0]"
-            >
-              Personalize your 2027 goal & coach vibe →
-            </button>
-            <button
-              type="button"
-              aria-label="Dismiss personalize banner"
-              onClick={() => {
-                setSetupBannerDismissed(true);
-                try {
-                  localStorage.setItem("repquest-personalize-banner-dismissed", "1");
-                } catch {
-                  /* ignore */
-                }
-              }}
-              className="min-h-[44px] shrink-0 rounded-full px-2 text-xs text-[#93a0b5]"
-            >
-              ✕
-            </button>
           </div>
         ) : null}
         {view === "dashboard" ? (
@@ -1695,12 +1669,6 @@ export function Dashboard({
           onSave={(input) => {
             void saveUserProfile(input, "2027 plan saved — coach vibe updated!").then(() => {
               setShowQuickSetup(false);
-              setSetupBannerDismissed(true);
-              try {
-                localStorage.setItem("repquest-personalize-banner-dismissed", "1");
-              } catch {
-                /* ignore */
-              }
             });
           }}
         />

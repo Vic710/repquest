@@ -1,4 +1,4 @@
-import { requireSignedInCaller } from "@/lib/caller";
+import { requireSignedInCaller, verifiedRateLimitCallerId } from "@/lib/caller";
 import { isLanguageCode } from "@/lib/languages";
 import { LIMITS, validateAudioUpload } from "@/lib/inputValidation";
 import { enforceRateLimit, rejectOversizedBody } from "@/lib/rate-limit";
@@ -12,7 +12,10 @@ export async function POST(request: Request) {
   const oversized = rejectOversizedBody(request, LIMITS.sttAudioBytes);
   if (oversized) return oversized;
 
-  const limited = enforceRateLimit(request, "stt");
+  const rateId = await verifiedRateLimitCallerId(request);
+  if (rateId instanceof Response) return rateId;
+
+  const limited = enforceRateLimit("stt", rateId);
   if (limited) return limited;
 
   try {

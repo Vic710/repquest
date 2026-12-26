@@ -45,15 +45,30 @@ function localAthleteId(request: Request): string {
   return "local-athlete";
 }
 
-/** Sliding-window rate limit key: verified header user, else first proxy IP. */
-export function callerKeyFromRequest(request: Request): string {
-  const headerId = request.headers.get("x-repquest-user")?.trim() ?? "";
-  if (/^[a-zA-Z0-9._:-]{1,64}$/.test(headerId)) {
-    return `user:${headerId}`;
+/**
+ * Stable rate-limit identity from the verified (or local simulated) Cursor viewer.
+ * Never uses spoofable headers such as x-repquest-user or x-forwarded-for.
+ */
+export async function verifiedRateLimitCallerId(
+  request: Request,
+): Promise<string | Response> {
+  const identity = await requireIdentity(request);
+  if (identity instanceof Response) {
+    if (process.env.NODE_ENV !== "production") {
+      return "local-dev-viewer";
+    }
+    return identity;
   }
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = forwarded || request.headers.get("x-real-ip")?.trim() || "local";
-  return `ip:${ip.slice(0, 128)}`;
+
+  if (process.env.NODE_ENV === "production" && identity.verified !== true) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  return identity.sub;
+}
+
+export function rateLimitKeyForVerifiedCaller(callerId: string): string {
+  return `verified:${callerId}`;
 }
 
 export async function requireVerifiedCaller(

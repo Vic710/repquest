@@ -1,4 +1,4 @@
-import { requireAthleteId } from "@/lib/caller";
+import { requireAthleteId, verifiedRateLimitCallerId } from "@/lib/caller";
 import {
   ensureProfile,
   listAllSetLogs,
@@ -88,7 +88,12 @@ export async function POST(request: Request) {
     return userId;
   }
 
-  const limited = enforceRateLimit(request, "weekly-review", "standard", userId);
+  const rateId = await verifiedRateLimitCallerId(request);
+  if (rateId instanceof Response) {
+    return rateId;
+  }
+
+  const limited = enforceRateLimit("weekly-review", rateId, "standard");
   if (limited) return limited;
 
   try {

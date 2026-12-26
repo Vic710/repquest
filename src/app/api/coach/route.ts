@@ -1,5 +1,9 @@
 import { getSkill } from "@/data/skill-tree";
-import { requireAthleteId, requireSignedInCaller } from "@/lib/caller";
+import {
+  requireAthleteId,
+  requireSignedInCaller,
+  verifiedRateLimitCallerId,
+} from "@/lib/caller";
 import { isLanguageCode, languageInstruction } from "@/lib/languages";
 import {
   extractJsonObject,
@@ -83,7 +87,9 @@ export async function POST(request: Request) {
 
     const athleteId = await requireAthleteId(request);
     if (athleteId instanceof Response) return athleteId;
-    const limited = enforceRateLimit(request, "coach", "standard", athleteId);
+    const rateId = await verifiedRateLimitCallerId(request);
+    if (rateId instanceof Response) return rateId;
+    const limited = enforceRateLimit("coach", rateId, "standard");
     if (limited) return limited;
     const storedProfile = ensureUserProfile(athleteId);
     const bodyPersona = (body as { coachPersona?: unknown }).coachPersona;

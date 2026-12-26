@@ -1,4 +1,4 @@
-import { requireSignedInCaller } from "@/lib/caller";
+import { requireSignedInCaller, verifiedRateLimitCallerId } from "@/lib/caller";
 import { isLanguageCode, languageInstruction } from "@/lib/languages";
 import { extractJsonObject } from "@/lib/parse";
 import { enforceRateLimit, readLimitedBytes } from "@/lib/rate-limit";
@@ -22,7 +22,10 @@ export async function POST(request: Request) {
   const unauthorized = await requireSignedInCaller(request);
   if (unauthorized) return unauthorized;
 
-  const limited = enforceRateLimit(request, "workout-builder");
+  const rateId = await verifiedRateLimitCallerId(request);
+  if (rateId instanceof Response) return rateId;
+
+  const limited = enforceRateLimit("workout-builder", rateId);
   if (limited) return limited;
 
   try {
