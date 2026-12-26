@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircleIcon,
   CubeIcon,
@@ -47,6 +47,24 @@ function progressLabel(node: SkillWebNodeState): string {
   return `${node.currentBest} / ${node.target} reps`;
 }
 
+const MOBILE_SKILL_WEB_ZOOM = 1.85;
+
+function panOffsetForNode(
+  node: SkillWebNodeState,
+  container: HTMLDivElement,
+  zoom: number,
+): { x: number; y: number } {
+  const rect = container.getBoundingClientRect();
+  const scaleX = rect.width / SKILL_WEB_WIDTH;
+  const scaleY = rect.height / SKILL_WEB_HEIGHT;
+  const cx = SKILL_WEB_WIDTH / 2;
+  const cy = SKILL_WEB_HEIGHT / 2;
+  return {
+    x: (cx - node.x) * scaleX * zoom,
+    y: (cy - node.y) * scaleY * zoom,
+  };
+}
+
 export function SkillWebView({
   logs,
   masteredNodeIds,
@@ -87,47 +105,50 @@ export function SkillWebView({
 
   const nextRecommended = useMemo(() => getNextRecommendedNode(graph), [graph]);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (!window.matchMedia("(max-width: 639px)").matches) return;
-    setZoom(1.85);
-  }, []);
-
   const focusNodeOnCanvas = useCallback(
-    (node: SkillWebNodeState) => {
+    (node: SkillWebNodeState, zoomOverride?: number) => {
       const el = containerRef.current;
+      const activeZoom = zoomOverride ?? zoom;
       if (!el) {
         onSelectNode(node.id);
         return;
       }
-      const rect = el.getBoundingClientRect();
-      const scaleX = rect.width / SKILL_WEB_WIDTH;
-      const scaleY = rect.height / SKILL_WEB_HEIGHT;
-      const cx = SKILL_WEB_WIDTH / 2;
-      const cy = SKILL_WEB_HEIGHT / 2;
       setPanSmooth(true);
-      setPan({
-        x: (cx - node.x) * scaleX * zoom,
-        y: (cy - node.y) * scaleY * zoom,
-      });
+      setPan(panOffsetForNode(node, el, activeZoom));
       onSelectNode(node.id);
       window.setTimeout(() => setPanSmooth(false), 420);
     },
     [onSelectNode, zoom],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (typeof window === "undefined") return;
-    if (!window.matchMedia("(max-width: 639px)").matches) return;
-    if (zoom !== 1.85 || !nextRecommended || mobileFocusedRef.current) return;
-    const timer = window.setTimeout(() => {
-      focusNodeOnCanvas(nextRecommended);
-      mobileFocusedRef.current = true;
-    }, 80);
-    return () => window.clearTimeout(timer);
-  }, [focusNodeOnCanvas, nextRecommended, zoom]);
+    const mobile = window.matchMedia("(max-width: 639px)").matches;
+    if (!mobile || !nextRecommended || mobileFocusedRef.current) return;
+    setZoom(MOBILE_SKILL_WEB_ZOOM);
+    const el = containerRef.current;
+    if (el) {
+      setPan(panOffsetForNode(nextRecommended, el, MOBILE_SKILL_WEB_ZOOM));
+      onSelectNode(nextRecommended.id);
+    }
+    mobileFocusedRef.current = true;
+  }, [graph, nextRecommended, onSelectNode]);
 
-  const selected = graph.nodeById.get(selectedNodeId) ?? graph.nodes[1];
+  useEffect(() => {
+    const focus =
+      nextRecommended ??
+      graph.nodes.find((node) => node.id !== "foundation") ??
+      graph.nodes[0];
+    if (!focus) return;
+    if (graph.nodeById.has(selectedNodeId)) return;
+    onSelectNode(focus.id);
+  }, [graph, nextRecommended, onSelectNode, selectedNodeId]);
+
+  const selected =
+    graph.nodeById.get(selectedNodeId) ??
+    nextRecommended ??
+    graph.nodes.find((node) => node.id !== "foundation") ??
+    graph.nodes[0];
   const related = useMemo(
     () => (selected ? new Set(getRelatedNodeIds(graph, selected.id)) : new Set<string>()),
     [graph, selected],
@@ -166,7 +187,13 @@ export function SkillWebView({
   const zoomOut = () => setZoom((value) => Math.max(0.55, value - 0.15));
 
   const entry = selected ? roadmapEntryFromWebNode(selected, logs, masteredNodeIds) : null;
-  const skillNode = selected ? skillNodeFromWeb(selected) : null;
+  const skillNode = useMemo(() => {
+    if (!selected || selected.id === "foundation") return null;
+    const resolved = skillNodeFromWeb(selected);
+    if (resolved) return resolved;
+    const def = SKILL_WEB_NODES.find((node) => node.id === selected.id);
+    return def ? resolveSkillNodeForWeb(def) : null;
+  }, [selected]);
 
   return (
     <div className="space-y-3 overflow-x-hidden">
@@ -261,7 +288,7 @@ export function SkillWebView({
         </svg>
       </div>
 
-      {selected && entry && skillNode ? (
+      {selected && entry && skillNode && selected.id !== "foundation" ? (
         <SkillWebInspector
           node={selected}
           entry={entry}

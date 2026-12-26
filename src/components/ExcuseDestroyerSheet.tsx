@@ -6,6 +6,8 @@ import {
   EXCUSE_PRESET_CHIPS,
   activeSessionFromMicroQuest,
   excusePatternLabel,
+  microQuestTargetLine,
+  microQuestTitle,
   type ExcuseDestroyerResponse,
   type ExcusePattern,
 } from "@/lib/excuseDestroyer";
@@ -309,8 +311,13 @@ export function ExcuseDestroyerSheet({
               <p className="text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">
                 2-minute micro-quest
               </p>
-              <p className="mt-1 font-semibold text-[#F4F6F8]">{result.microQuest.exerciseName}</p>
-              <p className="mt-1 text-sm text-[#94A0B4]">{result.microQuest.label}</p>
+              <p className="mt-1 font-semibold text-[#F4F6F8]">
+                {microQuestTitle(result.microQuest)}
+              </p>
+              <p className="mt-1 text-sm text-[#94A0B4]">
+                {microQuestTargetLine(result.microQuest)}
+              </p>
+              <p className="mt-1 text-xs text-[#94A0B4]">{result.microQuest.label}</p>
               <button
                 type="button"
                 onClick={() => {

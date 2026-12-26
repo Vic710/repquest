@@ -3,6 +3,8 @@ import {
   EXCUSE_PRESET_CHIPS,
   activeSessionFromMicroQuest,
   buildExcuseDestroyerPrompt,
+  microQuestTargetLine,
+  microQuestTitle,
   fallbackExcuseResponse,
   inferExcusePattern,
   isValidExcuseResponse,
@@ -21,6 +23,18 @@ describe("excuseDestroyer", () => {
     expect(prompt).toContain("Kal se karunga");
     expect(prompt).not.toMatch(/\.\.\./);
     expect(prompt).toContain("pattern must be one of");
+  });
+
+  it("formats micro-quest title and target without duplicating the exercise name", () => {
+    const quest = {
+      exerciseId: "core-plank",
+      exerciseName: "Plank",
+      holdSeconds: 30,
+      label: "30s hold, breathe slow",
+    };
+    expect(microQuestTitle(quest)).toBe("Plank");
+    expect(microQuestTargetLine(quest)).toBe("30s hold · 2-min streak saver");
+    expect(microQuestTargetLine(quest)).not.toContain("Plank");
   });
 
   it("rejects stub or empty excuse responses", () => {
