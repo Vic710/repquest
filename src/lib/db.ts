@@ -15,6 +15,7 @@ import type {
   SkillProgressStatus,
   UsageEventType,
 } from "@/lib/retention";
+import type { VerificationMethod } from "@/lib/videoVerify";
 
 export interface AthleteProfile {
   userId: string;
@@ -50,6 +51,9 @@ export interface SetLogRecord {
   coachCue: string;
   languageCode: string;
   isNewPr: boolean;
+  verified: boolean;
+  formScore: number | null;
+  verificationMethod: VerificationMethod | null;
   loggedAt: string;
 }
 
@@ -115,6 +119,7 @@ export function getDb(): Database.Database {
   if (globalStore.repquestDb && globalStore.repquestDbPath === dbPath) {
     migrateProfileColumns(globalStore.repquestDb);
     migrateUserProfileSchema(globalStore.repquestDb);
+    migrateSetLogVerification(globalStore.repquestDb);
     return globalStore.repquestDb;
   }
   globalStore.repquestDb?.close();
@@ -124,6 +129,7 @@ export function getDb(): Database.Database {
   db.exec(SCHEMA_SQL);
   migrateProfileColumns(db);
   migrateUserProfileSchema(db);
+  migrateSetLogVerification(db);
   globalStore.repquestDb = db;
   globalStore.repquestDbPath = dbPath;
   return db;
@@ -148,6 +154,24 @@ function migrateUserProfileSchema(db: Database.Database): void {
       updated_at TEXT NOT NULL
     );
   `);
+}
+
+function migrateSetLogVerification(db: Database.Database): void {
+  const columns = db
+    .prepare(`PRAGMA table_info(set_logs)`)
+    .all() as { name: string }[];
+  const names = new Set(columns.map((column) => column.name));
+  if (!names.has("verified")) {
+    db.exec(
+      `ALTER TABLE set_logs ADD COLUMN verified INTEGER NOT NULL DEFAULT 0`,
+    );
+  }
+  if (!names.has("form_score")) {
+    db.exec(`ALTER TABLE set_logs ADD COLUMN form_score INTEGER`);
+  }
+  if (!names.has("verification_method")) {
+    db.exec(`ALTER TABLE set_logs ADD COLUMN verification_method TEXT`);
+  }
 }
 
 function migrateProfileColumns(db: Database.Database): void {
@@ -312,10 +336,19 @@ export function updateProfile(
 }
 
 export function insertSetLog(
-  input: Omit<SetLogRecord, "id" | "loggedAt"> & { loggedAt?: string },
+  input: Omit<
+    SetLogRecord,
+    "id" | "loggedAt" | "verified" | "formScore" | "verificationMethod"
+  > &
+    Partial<Pick<SetLogRecord, "verified" | "formScore" | "verificationMethod">> & {
+      loggedAt?: string;
+    },
 ): SetLogRecord {
   const record: SetLogRecord = {
     ...input,
+    verified: input.verified ?? false,
+    formScore: input.formScore ?? null,
+    verificationMethod: input.verificationMethod ?? null,
     id: newId(),
     loggedAt: input.loggedAt ?? nowIso(),
   };
@@ -323,8 +356,9 @@ export function insertSetLog(
     .prepare(
       `INSERT INTO set_logs (
         id, user_id, exercise_id, exercise_name, reps, sets, hold_seconds, rpe,
-        xp_earned, source, transcript, coach_cue, language_code, is_new_pr, logged_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        xp_earned, source, transcript, coach_cue, language_code, is_new_pr,
+        verified, form_score, verification_method, logged_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       record.id,
@@ -341,6 +375,9 @@ export function insertSetLog(
       record.coachCue,
       record.languageCode,
       record.isNewPr ? 1 : 0,
+      record.verified ? 1 : 0,
+      record.formScore,
+      record.verificationMethod,
       record.loggedAt,
     );
   return record;
@@ -554,6 +591,12 @@ function mapSetLog(row: Record<string, unknown>): SetLogRecord {
     coachCue: String(row.coach_cue),
     languageCode: String(row.language_code),
     isNewPr: Number(row.is_new_pr) === 1,
+    verified: Number(row.verified ?? 0) === 1,
+    formScore: row.form_score == null ? null : Number(row.form_score),
+    verificationMethod:
+      row.verification_method == null
+        ? null
+        : (String(row.verification_method) as VerificationMethod),
     loggedAt: String(row.logged_at),
   };
 }

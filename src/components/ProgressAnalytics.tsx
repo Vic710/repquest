@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import type { SetLogRecord } from "@/lib/db";
 import { ShareCardButton } from "@/components/ShareCardButton";
+import { VerifiedSetPill, VerifiedShieldIcon } from "@/components/VerifiedBadge";
 import {
   buildExercisePrBoard,
   sevenDayConsistencyVolume,
@@ -19,6 +20,8 @@ function toSlice(log: SetLogRecord): ProgressLogSlice {
     reps: log.reps,
     sets: log.sets,
     holdSeconds: log.holdSeconds,
+    verified: log.verified,
+    formScore: log.formScore,
   };
 }
 
@@ -93,13 +96,16 @@ function PrCard({ record }: { record: ExercisePrSummary }) {
     <li className="rounded-2xl border border-white/10 bg-white/5 p-3">
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm font-semibold leading-snug">{record.exerciseName}</p>
-        <span className="shrink-0 text-lg" aria-hidden>
-          🏆
+        <span className="shrink-0 text-[#C8F135]" aria-hidden>
+          <VerifiedShieldIcon className="h-4 w-4" />
         </span>
       </div>
       <p className="mt-1 text-xs text-[#b8ff2c]">{headline}</p>
       <p className="mt-2 text-xs text-[#93a0b5]">
         {record.lifetimeReps.toLocaleString()} lifetime reps · {record.sessionCount} sets logged
+        {record.verifiedCount > 0
+          ? ` · ${record.verifiedCount} verified · best form ${record.bestFormScore}%`
+          : ""}
       </p>
     </li>
   );
@@ -124,6 +130,7 @@ function HistoryRow({
         </span>
       </div>
       <div className="flex shrink-0 items-center gap-2">
+        {log.verified ? <VerifiedSetPill formScore={log.formScore} compact /> : null}
         {log.isNewPr ? (
           <span className="rounded-full bg-[#b8ff2c] px-2 py-0.5 text-xs font-bold text-[#090c12]">
             PR

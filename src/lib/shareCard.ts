@@ -11,6 +11,7 @@ export interface ShareCardModel {
   level: number;
   streak: number;
   totalXp: number;
+  verifiedSetsTotal: number;
   activeDays7: number;
   weekVolumes: number[];
   highlightTitle: string;
@@ -40,6 +41,8 @@ function logsToSlices(snapshot: AthleteSnapshot): ProgressLogSlice[] {
     reps: log.reps,
     sets: log.sets,
     holdSeconds: log.holdSeconds,
+    verified: log.verified,
+    formScore: log.formScore,
   }));
 }
 
@@ -52,6 +55,7 @@ export function buildShareCardFromSnapshot(
   const board = buildExercisePrBoard(slices);
   const xp = snapshot.profile.xp;
   const level = levelFromXp(xp);
+  const verifiedSetsTotal = slices.filter((log) => log.verified).length;
   const topPr = board[0];
   const defaultHighlight = topPr
     ? {
@@ -68,6 +72,7 @@ export function buildShareCardFromSnapshot(
     level,
     streak: snapshot.profile.currentStreak,
     totalXp: xp,
+    verifiedSetsTotal,
     activeDays7: week.filter((bar) => bar.active).length,
     weekVolumes: week.map((bar) => bar.repVolume),
     highlightTitle: sanitizeShareText(highlight?.title ?? defaultHighlight.title, 80),
@@ -129,11 +134,12 @@ export function renderWorkoutShareCard(
 
   ctx.fillStyle = "#93a0b5";
   ctx.font = "32px system-ui, sans-serif";
-  ctx.fillText(`🔥 ${model.streak} day streak`, 96, 280);
+  ctx.fillText(`${model.streak} day streak`, 96, 280);
   ctx.fillText(`${model.totalXp.toLocaleString()} XP total`, 96, 330);
-  ctx.fillText(`${model.activeDays7}/7 active days`, 96, 380);
+  ctx.fillText(`${model.verifiedSetsTotal} video-verified sets`, 96, 380);
+  ctx.fillText(`${model.activeDays7}/7 active days`, 96, 430);
 
-  const barY = 420;
+  const barY = 470;
   const barMaxH = 120;
   const barW = 48;
   const gap = 24;
@@ -148,22 +154,22 @@ export function renderWorkoutShareCard(
 
   ctx.fillStyle = "#b8ff2c";
   ctx.font = "600 28px system-ui, sans-serif";
-  ctx.fillText("HIGHLIGHT", 96, 620);
+  ctx.fillText("HIGHLIGHT", 96, 670);
 
   ctx.fillStyle = "#ffffff";
   ctx.font = "bold 44px system-ui, sans-serif";
-  wrapText(ctx, model.highlightTitle, 96, 680, SHARE_CARD_WIDTH - 192, 52);
+  wrapText(ctx, model.highlightTitle, 96, 730, SHARE_CARD_WIDTH - 192, 52);
 
   ctx.fillStyle = "#c5d0e0";
   ctx.font = "32px system-ui, sans-serif";
-  wrapText(ctx, model.highlightDetail, 96, 760, SHARE_CARD_WIDTH - 192, 42);
+  wrapText(ctx, model.highlightDetail, 96, 810, SHARE_CARD_WIDTH - 192, 42);
 
   ctx.fillStyle = "#b8ff2c";
   ctx.font = "600 28px system-ui, sans-serif";
-  ctx.fillText("TOP PRs", 96, 900);
+  ctx.fillText("TOP PRs", 96, 950);
 
   model.topPrs.forEach((pr, index) => {
-    const y = 960 + index * 72;
+    const y = 1010 + index * 72;
     ctx.fillStyle = "#f4f7fb";
     ctx.font = "600 34px system-ui, sans-serif";
     ctx.fillText(pr.exerciseName, 96, y);

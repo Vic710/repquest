@@ -22,6 +22,12 @@ import {
   SET_SOURCES,
   type SetSource,
 } from "@/lib/retention";
+import {
+  parseFormScore,
+  parseVerificationMethod,
+  verifiedXpBonus,
+  verifiedXpTotal,
+} from "@/lib/videoVerify";
 
 export async function POST(request: Request) {
   const userId = await requireAthleteId(request);
@@ -46,7 +52,27 @@ export async function POST(request: Request) {
   const source = SET_SOURCES.includes(body.source as SetSource)
     ? (body.source as SetSource)
     : "manual";
-  const xpEarned = computeXpEarned({ reps, sets, holdSeconds, matchedNodeId });
+  const baseXp = computeXpEarned({ reps, sets, holdSeconds, matchedNodeId });
+  const wantsVerified = body.verified === true;
+  let formScore: number | null = null;
+  let verificationMethod = parseVerificationMethod(body.verificationMethod);
+
+  if (wantsVerified) {
+    const parsedScore = parseFormScore(body.formScore);
+    if (parsedScore === "invalid" || parsedScore == null) {
+      return Response.json(
+        { error: "formScore must be an integer from 0 to 100 when verified is true" },
+        { status: 400 },
+      );
+    }
+    formScore = parsedScore;
+    if (!verificationMethod) {
+      verificationMethod = "video_pose";
+    }
+  }
+
+  const xpEarned = wantsVerified ? verifiedXpTotal(baseXp) : baseXp;
+  const xpBonus = wantsVerified ? verifiedXpBonus(baseXp) : 0;
   const previous = listExerciseLogs(userId, exerciseName);
   const isNewPR = isPersonalRecord(previous, { reps, holdSeconds });
   const lastLog = listSetLogs(userId, 1)[0];
@@ -82,6 +108,9 @@ export async function POST(request: Request) {
     coachCue: String(body.coachCue ?? ""),
     languageCode: String(body.languageCode ?? profile.preferredLanguage),
     isNewPr: isNewPR,
+    verified: wantsVerified,
+    formScore: wantsVerified ? formScore : null,
+    verificationMethod: wantsVerified ? verificationMethod : null,
   });
 
   updateProfile(userId, {
@@ -126,6 +155,9 @@ export async function POST(request: Request) {
     {
       log,
       isNewPR,
+      verified: wantsVerified,
+      formScore: wantsVerified ? formScore : null,
+      xpBonus,
       celebrations: celebrationTriggers({
         isNewPR,
         questCompleted,

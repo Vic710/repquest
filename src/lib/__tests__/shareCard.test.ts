@@ -81,6 +81,9 @@ const baseSnapshot = (): AthleteSnapshot =>
         coachCue: "",
         languageCode: "en-IN",
         isNewPr: true,
+        verified: true,
+        formScore: 91,
+        verificationMethod: "video_pose",
         loggedAt: "2026-12-26T10:00:00.000Z",
       },
     ],
@@ -102,6 +105,7 @@ describe("shareCard helpers", () => {
     const model = buildShareCardFromSnapshot(baseSnapshot());
     expect(model.streak).toBe(5);
     expect(model.totalXp).toBe(1200);
+    expect(model.verifiedSetsTotal).toBe(1);
     expect(model.topPrs[0]?.exerciseName).toBe("Pull-Ups");
     expect(model.weekVolumes).toHaveLength(7);
   });
