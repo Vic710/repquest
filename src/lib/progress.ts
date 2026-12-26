@@ -3,6 +3,7 @@ import {
   DEFAULT_MASTERED_NODES,
   getNode,
 } from "@/data/calisthenics-kb";
+import { getIstDateKey, shiftIstDateKey } from "@/lib/dateKey";
 import type {
   CoachSetResult,
   LoggedSet,
@@ -24,7 +25,7 @@ export const DEFAULT_PLAYER: PlayerState = {
 };
 
 export function todayStamp(date = new Date()): string {
-  return date.toISOString().slice(0, 10);
+  return getIstDateKey(date);
 }
 
 export function levelFromXp(xp: number): number {
@@ -70,7 +71,7 @@ export function applySetLog(
   };
 
   const today = todayStamp();
-  const yesterday = todayStamp(new Date(Date.now() - 86_400_000));
+  const yesterday = shiftIstDateKey(today, -1);
   let streak = state.streak;
   if (state.lastWorkoutDate !== today) {
     streak =
@@ -188,17 +189,17 @@ function shortWeekday(stamp: string): string {
 /** Daily rep volume (reps × sets) for the trailing 7 calendar days. */
 export function sevenDayConsistencyVolume(
   logs: ProgressLogSlice[],
-  todayStamp = new Date().toISOString().slice(0, 10),
+  todayStamp = getIstDateKey(),
 ): SevenDayBar[] {
   const totals = new Map<string, number>();
   for (const log of logs) {
-    const date = log.loggedAt.slice(0, 10);
+    const date = getIstDateKey(new Date(log.loggedAt));
     totals.set(date, (totals.get(date) ?? 0) + log.reps * Math.max(1, log.sets));
   }
 
   const bars: SevenDayBar[] = [];
   for (let offset = -6; offset <= 0; offset += 1) {
-    const date = shiftDayUtc(todayStamp, offset);
+    const date = shiftIstDateKey(todayStamp, offset);
     const repVolume = totals.get(date) ?? 0;
     bars.push({
       date,
@@ -208,12 +209,6 @@ export function sevenDayConsistencyVolume(
     });
   }
   return bars;
-}
-
-function shiftDayUtc(stamp: string, days: number): string {
-  const date = new Date(`${stamp}T00:00:00.000Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
 }
 
 export type ExercisePrSummary = {

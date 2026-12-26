@@ -1,4 +1,5 @@
 import { getNode } from "@/data/calisthenics-kb";
+import { getIstDateKey } from "@/lib/dateKey";
 import type { LanguageCode } from "@/lib/types";
 import type { SkillTrack } from "@/lib/types";
 
@@ -38,21 +39,29 @@ export interface WeeklyBrief {
 }
 
 function localDayStamp(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return getIstDateKey(date);
 }
 
 function emptyPillarCounts(): PillarCounts {
   return { push: 0, pull: 0, legs: 0, core: 0, skills: 0 };
 }
 
+const PULL_HANG_IDS = new Set([
+  "pull-dead-hang",
+  "dead-hang",
+  "scap-pull",
+  "pull-scapular",
+  "web-dead-hang",
+  "web-scap-pull",
+]);
+
 export function pillarForLog(log: WeeklyRecapLog): SkillTrack {
   const node = getNode(log.exerciseId);
   if (node) return node.track;
+  if (PULL_HANG_IDS.has(log.exerciseId)) return "pull";
 
   const name = log.exerciseName.toLowerCase();
+  if (name.includes("dead hang") || name.includes("scapular pull")) return "pull";
   if (name.includes("pull") || name.includes("chin") || name.includes("row")) return "pull";
   if (name.includes("push") || name.includes("dip") || name.includes("press")) return "push";
   if (

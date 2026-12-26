@@ -81,6 +81,26 @@ describe("weeklyRecap", () => {
     expect(recap.strongestPillar).toBe("push");
     expect(recap.neglectedPillar).toBe("legs");
     expect(pillarForLog({ exerciseId: "pull-ups", exerciseName: "Pull-Ups", loggedAt: "", reps: 1, sets: 1, holdSeconds: null })).toBe("pull");
+    expect(
+      pillarForLog({
+        exerciseId: "pull-dead-hang",
+        exerciseName: "Dead Hang",
+        loggedAt: "",
+        reps: 0,
+        sets: 1,
+        holdSeconds: 30,
+      }),
+    ).toBe("pull");
+    expect(
+      pillarForLog({
+        exerciseId: "web-dead-hang",
+        exerciseName: "Dead Hang",
+        loggedAt: "",
+        reps: 0,
+        sets: 1,
+        holdSeconds: 20,
+      }),
+    ).toBe("pull");
   });
 
   it("builds deterministic fallback copy from real numbers", () => {

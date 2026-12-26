@@ -6,6 +6,7 @@ import {
   buildRoadmapForTrack,
   coachQuestionForSkillNode,
   formMovementForSkillNode,
+  tutorialMoveForNode,
   logMatchesSkillNode,
   progressRatioForNode,
   roadmapStatusForNode,
@@ -96,6 +97,11 @@ describe("skillRoadmap", () => {
     const negative = pullEntries.find((e) => e.nodeId === "negative-pullup");
     expect(negative?.targetReps).toBeGreaterThan(0);
     expect(negative?.targetHoldSeconds).toBeNull();
+  });
+
+  it("maps V-Sit animation to L-Sit and front lever to plank hold preview", () => {
+    expect(tutorialMoveForNode("vsit", "core")).toBe("l-sit");
+    expect(tutorialMoveForNode("full-front-lever", "pull")).toBe("plank");
   });
 
   it("treats pseudo planche push-ups as rep-based", () => {

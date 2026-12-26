@@ -13,6 +13,7 @@ import {
   updateProfile,
   upsertSkillProgress,
 } from "@/lib/db";
+import { getIstDateKey } from "@/lib/dateKey";
 import {
   computeXpEarned,
   dayStamp,
@@ -77,7 +78,7 @@ export async function POST(request: Request) {
   const previous = listExerciseLogs(userId, exerciseName);
   const isNewPR = isPersonalRecord(previous, { reps, holdSeconds });
   const lastLog = listSetLogs(userId, 1)[0];
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getIstDateKey();
   const streak = nextStreak({
     currentStreak: profile.currentStreak,
     longestStreak: profile.longestStreak,

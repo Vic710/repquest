@@ -20,6 +20,16 @@ describe("hysteresis rep counter", () => {
     expect(done.phase).toBe("TOP");
   });
 
+  it("returns null form score before the first rep", () => {
+    const counter = new HysteresisRepCounter({
+      upAngle: 160,
+      downAngle: 100,
+      minDwellMs: 200,
+    });
+    counter.step(170, 0, 100);
+    expect(counter.snapshot().formScore).toBeNull();
+  });
+
   it("ignores a bounce that never dwells at the bottom", () => {
     const counter = new HysteresisRepCounter({
       upAngle: 160,

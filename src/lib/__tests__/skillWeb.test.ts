@@ -24,6 +24,28 @@ describe("skillWeb", () => {
     expect(skillWebIsDag()).toBe(true);
   });
 
+  it("locks human flag and elbow lever until real prerequisites (hold targets)", () => {
+    const graph = buildSkillWebGraph([], []);
+    const human = graph.nodeById.get("web-human-flag");
+    const elbow = graph.nodeById.get("web-elbow-lever");
+    expect(human?.unit).toBe("seconds");
+    expect(human?.target).toBe(10);
+    expect(human?.status).toBe("locked");
+    expect(elbow?.target).toBe(15);
+    expect(elbow?.status).toBe("locked");
+    expect(SKILL_WEB_NODES.find((node) => node.id === "ring-dip")?.label).toBe("Ring Dips");
+  });
+
+  it("orders pistol before shrimp on the legs branch", () => {
+    const pistolIdx = SKILL_WEB_NODES.findIndex((node) => node.id === "pistol-squat");
+    const shrimpIdx = SKILL_WEB_NODES.findIndex((node) => node.id === "shrimp-squat");
+    expect(pistolIdx).toBeGreaterThan(-1);
+    expect(shrimpIdx).toBeGreaterThan(pistolIdx);
+    expect(
+      SKILL_WEB_EDGES.some((edge) => edge.from === "pistol-squat" && edge.to === "shrimp-squat"),
+    ).toBe(true);
+  });
+
   it("includes cross-branch prerequisites for muscle-up and front lever", () => {
     const musclePrereqs = SKILL_WEB_EDGES.filter((edge) => edge.to === "muscle-up").map(
       (edge) => edge.from,

@@ -26,7 +26,7 @@ describe("pose analysis", () => {
   });
 
   it("flags the pull-up half-rep demo", () => {
-    expect(reportFor("pull-half").faults.join(" ")).toMatch(/half-rep|lockout/i);
+    expect(reportFor("pull-half").faults.join(" ")).toMatch(/chin|incomplete pull/i);
   });
 
   it("accepts a clean pull-up lockout", () => {

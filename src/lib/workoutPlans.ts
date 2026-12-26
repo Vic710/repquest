@@ -225,7 +225,7 @@ function pullupBlueprint(level: AthleteLevel, dayNumber: number): DayBlueprint {
   if (level === "beginner") {
     return {
       focusTitle: phase < 2 ? "Hang Strength & Scap Control" : "Negative Pull-Up Builder",
-      warmupCue: "Dead hang 20s, then 8 scapular shrugs before the first working set.",
+      warmupCue: "Dead hang 10s easy, then 8 scapular shrugs before the first working set.",
       exercises: [
         hold("pull-dead-hang", "Active Dead Hang", 3, 15, 60, "Pack the shoulders down and keep the ribs from flaring."),
         reps("pull-scapular", "Scapular Pull-Ups", 3, 6, 60, "Straight arms; pull the shoulder blades down and together."),

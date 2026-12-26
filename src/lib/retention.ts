@@ -1,4 +1,5 @@
 import { getNode } from "@/data/calisthenics-kb";
+import { getIstDateKey, shiftIstDateKey } from "@/lib/dateKey";
 import { levelFromXp, rankTitle } from "@/lib/progress";
 
 export type AthleteGoal = "first_pullup" | "muscle_up" | "handstand" | "daily_consistency";
@@ -46,13 +47,11 @@ export const EVENT_TYPES: UsageEventType[] = [
 ];
 
 export function dayStamp(iso: string): string {
-  return iso.slice(0, 10);
+  return getIstDateKey(new Date(iso));
 }
 
 export function shiftDay(stamp: string, days: number): string {
-  const date = new Date(`${stamp}T00:00:00.000Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
+  return shiftIstDateKey(stamp, days);
 }
 
 export function computeXpEarned(input: {

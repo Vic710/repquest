@@ -26,6 +26,17 @@ afterEach(() => {
 });
 
 describe("daily micro-challenge", () => {
+  it("uses accurate exercise ids for dead hang and diamond push-up challenges", () => {
+    const ids = new Set(
+      Array.from({ length: 14 }, (_, index) => {
+        const day = `2026-01-${String(index + 1).padStart(2, "0")}`;
+        return dailyChallengeForDate(day).exerciseId;
+      }),
+    );
+    expect(ids.has("pull-dead-hang")).toBe(true);
+    expect(ids.has("push-diamond")).toBe(true);
+  });
+
   it("rotates deterministically by date", () => {
     const a = dailyChallengeForDate("2026-12-26");
     const b = dailyChallengeForDate("2026-12-26");
