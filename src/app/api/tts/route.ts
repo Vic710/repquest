@@ -1,9 +1,13 @@
+import { requireSignedInCaller } from "@/lib/caller";
 import { isLanguageCode } from "@/lib/languages";
 import { enforceRateLimit, readLimitedBytes } from "@/lib/rate-limit";
 import { jsonError, synthesizeSpeech } from "@/lib/sarvam";
 
 export async function POST(request: Request) {
   const started = Date.now();
+  const unauthorized = await requireSignedInCaller(request);
+  if (unauthorized) return unauthorized;
+
   const limited = enforceRateLimit("tts");
   if (limited) return limited;
 

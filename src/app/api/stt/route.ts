@@ -1,3 +1,4 @@
+import { requireSignedInCaller } from "@/lib/caller";
 import { isLanguageCode } from "@/lib/languages";
 import { enforceRateLimit, rejectOversizedBody } from "@/lib/rate-limit";
 import { jsonError, transcribeAudio } from "@/lib/sarvam";
@@ -6,6 +7,9 @@ const MAX_AUDIO_BYTES = 2_500_000;
 
 export async function POST(request: Request) {
   const started = Date.now();
+  const unauthorized = await requireSignedInCaller(request);
+  if (unauthorized) return unauthorized;
+
   const oversized = rejectOversizedBody(request, MAX_AUDIO_BYTES);
   if (oversized) return oversized;
 

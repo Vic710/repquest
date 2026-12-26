@@ -1,4 +1,5 @@
 import { getNode } from "@/data/calisthenics-kb";
+import { requireSignedInCaller } from "@/lib/caller";
 import { isLanguageCode, languageInstruction } from "@/lib/languages";
 import {
   extractJsonObject,
@@ -43,6 +44,9 @@ function doubtSystemPrompt(language: LanguageCode, context: string): string {
 
 export async function POST(request: Request) {
   const started = Date.now();
+  const unauthorized = await requireSignedInCaller(request);
+  if (unauthorized) return unauthorized;
+
   const limited = enforceRateLimit("coach");
   if (limited) return limited;
 
