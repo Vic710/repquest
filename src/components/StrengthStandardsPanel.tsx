@@ -3,6 +3,7 @@
 import { ShieldIcon, TargetIcon } from "@/components/Icons";
 import {
   buildStrengthStandardResults,
+  formatStrengthPrLabel,
   type StrengthStandardResult,
 } from "@/lib/strengthStandards";
 import type { ExercisePrSummary } from "@/lib/progress";
@@ -10,9 +11,7 @@ import { pluralUnit } from "@/lib/plural";
 
 function StandardCard({ row }: { row: StrengthStandardResult }) {
   const { standard, tier, metric, tierProgress, nextTier, gap, verifiedPr } = row;
-  const unit = standard.kind === "hold" ? "s" : " reps";
-  const metricLabel =
-    standard.kind === "hold" ? `${metric}${unit}` : `${metric}${unit.trim()}`;
+  const metricLabel = formatStrengthPrLabel(standard.kind, metric);
 
   return (
     <li className="rounded-2xl border border-white/[0.08] bg-[#12151C] p-3">

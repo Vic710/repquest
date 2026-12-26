@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getSkill } from "@/data/skill-tree";
 import {
+  benchmarkLabelForNode,
   bestPerformanceForNode,
   buildRoadmapForTrack,
   coachQuestionForSkillNode,
@@ -8,6 +9,7 @@ import {
   logMatchesSkillNode,
   progressRatioForNode,
   roadmapStatusForNode,
+  skillNodeUsesHoldMetric,
 } from "@/lib/skillRoadmap";
 import type { ProgressLogSlice } from "@/lib/progress";
 
@@ -70,5 +72,26 @@ describe("skillRoadmap", () => {
     const q = coachQuestionForSkillNode(pullup);
     expect(q.toLowerCase()).toContain("pull");
     expect(q).toContain(pullup.unlockBenchmark);
+  });
+
+  it("classifies rep skills vs hold skills for labels and targets", () => {
+    const repIds = ["negative-pullup", "pullup", "weighted-pullup", "muscle-up"] as const;
+    for (const id of repIds) {
+      const node = getSkill(id)!;
+      expect(skillNodeUsesHoldMetric(node)).toBe(false);
+      expect(benchmarkLabelForNode(node)).not.toMatch(/s hold/i);
+      expect(benchmarkLabelForNode(node)).toMatch(/reps/i);
+    }
+
+    for (const id of ["support-hold", "tuck-front-lever"] as const) {
+      const node = getSkill(id)!;
+      expect(skillNodeUsesHoldMetric(node)).toBe(true);
+      expect(benchmarkLabelForNode(node)).toMatch(/s hold/i);
+    }
+
+    const pullEntries = buildRoadmapForTrack("pull", [], []);
+    const negative = pullEntries.find((e) => e.nodeId === "negative-pullup");
+    expect(negative?.targetReps).toBeGreaterThan(0);
+    expect(negative?.targetHoldSeconds).toBeNull();
   });
 });

@@ -180,3 +180,9 @@ export function buildStrengthStandardResults(
 export function standardForExerciseName(name: string): StrengthStandardDef | undefined {
   return STRENGTH_STANDARDS.find((s) => s.match(name));
 }
+
+/** User-facing PR label for strength standards (e.g. `10 reps`, `30s`). */
+export function formatStrengthPrLabel(kind: "reps" | "hold", metric: number): string {
+  if (kind === "hold") return `${metric}s`;
+  return `${metric} reps`;
+}

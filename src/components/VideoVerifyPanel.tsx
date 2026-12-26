@@ -398,7 +398,13 @@ export function VideoVerifyPanel({
         </button>
       ) : null}
 
-      <MotionHud reps={reps} analyzeProgress={analyzeProgress} playing={playing} />
+      <MotionHud
+        reps={reps}
+        analyzeProgress={analyzeProgress}
+        playing={playing}
+        result={result}
+        analyzing={analyzing}
+      />
 
       <MotionActions
         analyzing={analyzing}
@@ -459,11 +465,19 @@ function MotionHud({
   reps,
   analyzeProgress,
   playing,
+  result,
+  analyzing,
 }: {
   reps: RepSnapshot;
   analyzeProgress: number;
   playing: boolean;
+  result: VideoVerifyResult | null;
+  analyzing: boolean;
 }) {
+  const doneTile = Boolean(result && !analyzing);
+  const thirdLabel = playing ? "Live" : doneTile ? "Done" : "Idle";
+  const thirdMetric = doneTile ? 100 : Math.round(analyzeProgress * 100);
+
   return (
     <div className="mt-3 grid grid-cols-3 gap-2">
       <div className="rounded-xl bg-white/5 px-2 py-2 text-center">
@@ -475,10 +489,8 @@ function MotionHud({
         <p className="text-xl font-semibold tabular-nums">{reps.formScore}%</p>
       </div>
       <div className="rounded-xl bg-white/5 px-2 py-2 text-center">
-        <p className="text-[10px] uppercase tracking-wide text-[#93a0b5]">
-          {playing ? "Live" : "Idle"}
-        </p>
-        <p className="text-sm font-semibold tabular-nums">{Math.round(analyzeProgress * 100)}%</p>
+        <p className="text-[10px] uppercase tracking-wide text-[#93a0b5]">{thirdLabel}</p>
+        <p className="text-sm font-semibold tabular-nums">{thirdMetric}%</p>
       </div>
       <div className="col-span-3 h-1.5 overflow-hidden rounded-full bg-white/10">
         <div
@@ -501,12 +513,12 @@ function MotionActions({
   sampleMode: boolean;
   onAnalyze: () => void;
 }) {
-  if (sampleMode) return null;
+  if (sampleMode || !hasUploadedClip) return null;
   return (
     <div className="mt-3 flex flex-wrap gap-2">
       <button
         type="button"
-        disabled={!hasUploadedClip || analyzing}
+        disabled={analyzing}
         onClick={onAnalyze}
         className="min-h-[44px] rounded-full bg-white px-4 text-xs font-bold text-[#090c12] disabled:opacity-50"
       >

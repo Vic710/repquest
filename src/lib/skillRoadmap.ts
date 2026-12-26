@@ -56,9 +56,58 @@ export function logMatchesSkillNode(log: ProgressLogSlice, node: SkillNode): boo
   });
 }
 
-function isHoldFocused(node: SkillNode): boolean {
-  if (/hold/i.test(node.unlockBenchmark)) return true;
+/** True when progress should track hold seconds, not rep count. */
+export function skillNodeUsesHoldMetric(node: SkillNode): boolean {
+  const benchmark = node.unlockBenchmark.toLowerCase();
+  const name = node.name.toLowerCase();
+
+  if (/\b(reps?|rep\b)/i.test(node.unlockBenchmark) && !/^\s*hold\b/i.test(benchmark)) {
+    if (!/\bhold\b/.test(benchmark) || /\d+\s*reps?/.test(benchmark)) {
+      return false;
+    }
+  }
+
+  if (/\bhold\s+\d+\s*s|\d+\s*s\s+hold|hold\s+\d+s/i.test(node.unlockBenchmark)) {
+    return true;
+  }
+  if (/\bhold\b/.test(benchmark) && !/\d+\s*reps?/.test(benchmark)) {
+    return true;
+  }
+
+  const holdId =
+    /planche|lever|handstand|flag|hang|plank|hollow|manna|vsit|lsit|support-hold/i.test(node.id) ||
+    /\bhold\b/.test(name);
+  if (holdId && !/\d+\s*reps?/.test(benchmark) && !/\bsets?\s+of\s+\d+\s+reps?/i.test(benchmark)) {
+    return true;
+  }
+
   return (node.targetReps == null || node.targetReps === 0) && (node.targetHoldSeconds ?? 0) > 0;
+}
+
+function repTargetFromNode(node: SkillNode): number | null {
+  if ((node.targetReps ?? 0) > 0 && !skillNodeUsesHoldMetric(node)) {
+    return node.targetReps!;
+  }
+  const patterns = [
+    /(\d+)\s*clean\s+reps?/i,
+    /sets?\s+of\s+(\d+)\s+[^,]*reps?/i,
+    /(\d+)\s+reps?\s+with/i,
+    /(\d+)\s+full[- ]depth\s+reps?/i,
+    /(\d+)\s+reps?/i,
+  ];
+  for (const pattern of patterns) {
+    const match = node.unlockBenchmark.match(pattern);
+    if (match) return Number(match[1]);
+  }
+  return null;
+}
+
+function holdTargetFromNode(node: SkillNode): number | null {
+  if ((node.targetHoldSeconds ?? 0) > 0) return node.targetHoldSeconds!;
+  const match =
+    node.unlockBenchmark.match(/hold\s+(\d+)\s*s/i) ??
+    node.unlockBenchmark.match(/(\d+)\s*s\s+hold/i);
+  return match ? Number(match[1]) : null;
 }
 
 export function bestPerformanceForNode(
@@ -69,7 +118,7 @@ export function bestPerformanceForNode(
   let bestReps = 0;
   let bestHoldSeconds = 0;
   let videoVerified = false;
-  const hold = isHoldFocused(node);
+  const hold = skillNodeUsesHoldMetric(node);
 
   for (const log of matching) {
     if (hold) {
@@ -102,22 +151,22 @@ export function progressRatioForNode(
   bestReps: number,
   bestHoldSeconds: number,
 ): number {
-  const hold = isHoldFocused(node);
+  const hold = skillNodeUsesHoldMetric(node);
   if (hold) {
-    const target = node.targetHoldSeconds ?? 1;
-    return Math.min(1, bestHoldSeconds / target);
+    const target = holdTargetFromNode(node) ?? node.targetHoldSeconds ?? 1;
+    return Math.min(1, bestHoldSeconds / Math.max(1, target));
   }
-  const target = node.targetReps ?? 1;
+  const target = repTargetFromNode(node) ?? node.targetReps ?? 1;
   return Math.min(1, bestReps / Math.max(1, target));
 }
 
 export function benchmarkLabelForNode(node: SkillNode): string {
-  if (isHoldFocused(node) && node.targetHoldSeconds) {
-    return `${node.targetHoldSeconds}s hold`;
+  if (skillNodeUsesHoldMetric(node)) {
+    const seconds = holdTargetFromNode(node);
+    if (seconds) return `${seconds}s hold`;
   }
-  if (node.targetReps) {
-    return `${node.targetReps} clean reps`;
-  }
+  const reps = repTargetFromNode(node);
+  if (reps) return `${reps} clean reps`;
   return node.unlockBenchmark;
 }
 
@@ -157,13 +206,14 @@ export function buildRoadmapForTrack(
     const perf = bestPerformanceForNode(logs, node);
     const progress = progressRatioForNode(node, perf.bestReps, perf.bestHoldSeconds);
     const tutorialMove = tutorialMoveForNode(node.id, track);
+    const holdMetric = skillNodeUsesHoldMetric(node);
     return {
       nodeId: node.id,
       track,
       status,
       benchmarkLabel: benchmarkLabelForNode(node),
-      targetReps: node.targetReps ?? null,
-      targetHoldSeconds: node.targetHoldSeconds ?? null,
+      targetReps: holdMetric ? null : repTargetFromNode(node),
+      targetHoldSeconds: holdMetric ? holdTargetFromNode(node) : null,
       bestReps: perf.bestReps,
       bestHoldSeconds: perf.bestHoldSeconds,
       progress,
