@@ -6,12 +6,8 @@ import { DoubtSolverPanel } from "@/components/DoubtSolverPanel";
 import { FormChecker } from "@/components/FormChecker";
 import { OnboardingModal } from "@/components/OnboardingModal";
 import { ProgressJourney } from "@/components/ProgressJourney";
-import {
-  CORE_TUTORIAL_MOVES,
-  highlightForMove,
-  moveForNode,
-  type TutorialMove,
-} from "@/components/TutorialViewer";
+import { CORE_TUTORIAL_MOVES, moveForNode, type TutorialMove } from "@/components/TutorialViewer";
+import type { FormMovementId } from "@/lib/pose";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import { canonicalXpEarned, type AthleteGoal, type AthleteLevel, type SetSource } from "@/lib/retention";
 import { nextBestAction, nextRankProgress } from "@/lib/habit";
@@ -56,8 +52,8 @@ import type {
   TtsResponse,
 } from "@/lib/types";
 
-const TutorialViewer = dynamic(
-  () => import("@/components/TutorialViewer").then((mod) => mod.TutorialViewer),
+const Exercise3DViewerLazy = dynamic(
+  () => import("@/components/TutorialViewer").then((mod) => mod.Exercise3DViewer),
   { ssr: false },
 );
 
@@ -189,10 +185,8 @@ export function Dashboard({
     if (next) onSnapshotRef.current?.(next);
   }, []);
   const [showOnboarding, setShowOnboarding] = useState(false);
-  const [tutorialPlaying, setTutorialPlaying] = useState(true);
-  const [tutorialSpeed, setTutorialSpeed] = useState(1);
-  const [tutorialPhase, setTutorialPhase] = useState(0.25);
   const [tutorialMovePick, setTutorialMovePick] = useState<TutorialMove | null>(null);
+  const [formMovementPick, setFormMovementPick] = useState<FormMovementId | null>(null);
   const [translatedCues, setTranslatedCues] = useState<string[] | null>(null);
   const translationCache = useRef<Record<string, string[]>>({});
 
@@ -811,14 +805,6 @@ export function Dashboard({
     };
   });
 
-  useEffect(() => {
-    if (!tutorialPlaying || view !== "tutorial") return;
-    const timer = window.setInterval(() => {
-      setTutorialPhase((current) => (current + 0.02 * tutorialSpeed) % 1);
-    }, 40);
-    return () => window.clearInterval(timer);
-  }, [tutorialPlaying, tutorialSpeed, view]);
-
   async function translateSelectedNode() {
     if (player.language === "en-IN") {
       setTranslatedCues(null);
@@ -1054,6 +1040,7 @@ export function Dashboard({
             audioReady={Boolean(formAudioUrl)}
             playing={formPlaying}
             error={formError}
+            initialMovement={formMovementPick ?? undefined}
             onReplay={replayFormAudio}
             onAnalyze={(telemetry, details) => {
               void fetch("/api/form-checks", {
@@ -1135,43 +1122,13 @@ export function Dashboard({
                 </button>
               ))}
             </div>
-            <TutorialViewer
+            <Exercise3DViewerLazy
               move={tutorialMove}
-              playing={tutorialPlaying}
-              speed={tutorialSpeed}
-              phase={tutorialPhase}
-              highlight={highlightForMove(tutorialMove)}
+              onOpenFormChecker={(exerciseId) => {
+                setFormMovementPick(exerciseId as FormMovementId);
+                setView("form");
+              }}
             />
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => setTutorialPlaying((value) => !value)} className="min-h-[44px] rounded-full bg-[#b8ff2c] px-3 py-2 text-xs font-bold text-[#090c12]">
-                {tutorialPlaying ? "Pause" : "Play"}
-              </button>
-              <button type="button" onClick={() => setTutorialSpeed(0.5)} className="min-h-[44px] rounded-full border border-white/15 px-3 py-2 text-xs">0.5x</button>
-              <button type="button" onClick={() => setTutorialSpeed(1)} className="min-h-[44px] rounded-full border border-white/15 px-3 py-2 text-xs">1x</button>
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.01}
-                value={tutorialPhase}
-                onChange={(event) => {
-                  setTutorialPlaying(false);
-                  setTutorialPhase(Number(event.target.value));
-                }}
-                className="h-11 w-48"
-              />
-              <span className="text-xs text-[#93a0b5]">
-                {tutorialMove === "plank"
-                  ? "Isometric hold"
-                  : tutorialPhase < 0.25
-                    ? "Eccentric"
-                    : tutorialPhase < 0.5
-                      ? "Bottom"
-                      : tutorialPhase < 0.75
-                        ? "Concentric"
-                        : "Lockout"}
-              </span>
-            </div>
           </section>
         ) : null}
 
