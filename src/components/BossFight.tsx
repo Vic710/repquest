@@ -156,7 +156,11 @@ export function BossFight({
           runningMode: "IMAGE",
           numPoses: 1,
         });
-        if (!cancelled) landmarkerRef.current = landmarker;
+        if (!cancelled) {
+          landmarkerRef.current = landmarker;
+        } else {
+          landmarker.close();
+        }
       } catch {
         /* demo mode still works */
       }
@@ -165,6 +169,16 @@ export function BossFight({
     return () => {
       cancelled = true;
       landmarkerRef.current?.close();
+      landmarkerRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      const video = videoRef.current;
+      const stream = video?.srcObject as MediaStream | null;
+      stream?.getTracks().forEach((track) => track.stop());
+      if (video) video.srcObject = null;
     };
   }, []);
 
