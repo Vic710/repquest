@@ -147,6 +147,7 @@ export function Dashboard({
   formMovementPick: controlledFormMovementPick = null,
   onFormMovementPick,
   onStartWorkout,
+  onLaunchBossFight,
   devResetRef,
 }: {
   view?: AppView;
@@ -164,6 +165,7 @@ export function Dashboard({
   formMovementPick?: FormMovementId | null;
   onFormMovementPick?: (movement: FormMovementId) => void;
   onStartWorkout?: (session: ActiveWorkoutSession) => void;
+  onLaunchBossFight?: (launch: import("@/components/BossFight").BossFightLaunch) => void;
   devResetRef?: React.MutableRefObject<(() => void) | null>;
 } = {}) {
   const [player, setPlayer] = useState<PlayerState>(DEFAULT_PLAYER);
@@ -436,6 +438,20 @@ export function Dashboard({
     setDoubt(prompt);
     setDoubtCoachSeed(prompt);
   }, []);
+
+  const handleRoadmapBossSet = useCallback(
+    (node: import("@/lib/skillWeb").SkillWebNodeState, entry: SkillRoadmapEntry) => {
+      if (!entry.formMovementId) return;
+      onLaunchBossFight?.({
+        bossName: node.label,
+        exerciseId: node.skillId ?? node.id,
+        exerciseName: node.label,
+        formMovementId: entry.formMovementId,
+        targetReps: node.unit === "reps" ? node.target : 5,
+      });
+    },
+    [onLaunchBossFight],
+  );
 
   async function persistVerifiedVideoSet(result: VideoVerifyResult) {
     if (!result.isVerified) return;
@@ -1703,6 +1719,7 @@ export function Dashboard({
               onVerifyVideo={handleRoadmapVerifyVideo}
               onAskCoach={handleRoadmapAskCoach}
               onQuickLogSet={persistManualSet}
+              onBossSet={handleRoadmapBossSet}
               onViewModeChange={setRoadmapSubView}
             />
 

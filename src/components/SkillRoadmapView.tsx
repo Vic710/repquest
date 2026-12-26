@@ -14,6 +14,7 @@ import {
 } from "@/components/Icons";
 import { getSkill } from "@/data/skill-tree";
 import type { SkillRoadmapEntry, SkillRoadmapStatus } from "@/lib/skillRoadmap";
+import type { SkillWebNodeState } from "@/lib/skillWeb";
 import type { SkillNode } from "@/lib/types";
 
 function statusLabel(status: SkillRoadmapStatus): string {
@@ -62,6 +63,7 @@ export function SkillRoadmapPanel({
   onVerifyVideo,
   onAskCoach,
   onQuickLogSet,
+  onBossSet,
   onViewModeChange,
 }: {
   entries: SkillRoadmapEntry[];
@@ -78,6 +80,7 @@ export function SkillRoadmapPanel({
     reps: number;
     holdSeconds?: number | null;
   }) => Promise<void>;
+  onBossSet?: (node: SkillWebNodeState, entry: SkillRoadmapEntry) => void;
   onViewModeChange?: (mode: "web" | "list") => void;
 }) {
   const [view, setView] = useState<"web" | "list">("web");
@@ -131,6 +134,7 @@ export function SkillRoadmapPanel({
           onVerifyVideo={onVerifyVideo}
           onAskCoach={onAskCoach}
           onQuickLogSet={onQuickLogSet}
+          onBossSet={onBossSet}
         />
       ) : (
         <SkillRoadmapView
