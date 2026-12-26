@@ -123,10 +123,6 @@ function canWrite(dir: string): boolean {
 export function getDb(): Database.Database {
   const dbPath = path.join(resolveDataDir(), "repquest.db");
   if (globalStore.repquestDb && globalStore.repquestDbPath === dbPath) {
-    migrateProfileColumns(globalStore.repquestDb);
-    migrateUserProfileSchema(globalStore.repquestDb);
-    migrateSetLogVerification(globalStore.repquestDb);
-    migrateLeaderboardTable(globalStore.repquestDb);
     return globalStore.repquestDb;
   }
   globalStore.repquestDb?.close();
@@ -740,6 +736,15 @@ export function listUsageEvents(userId: string): UsageEventRecord[] {
     )
     .all(userId) as Record<string, unknown>[];
   return rows.map(mapEvent);
+}
+
+export function countUsageEventsByType(userId: string, eventType: UsageEventType): number {
+  const row = getDb()
+    .prepare(
+      `SELECT COUNT(*) AS count FROM usage_events WHERE user_id = ? AND event_type = ?`,
+    )
+    .get(userId, eventType) as { count: number };
+  return Number(row.count);
 }
 
 function mapProfile(row: Record<string, unknown>): AthleteProfile {

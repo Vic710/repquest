@@ -40,6 +40,15 @@ export function DoubtSolverPanel({
       setQuestion(initialQuestion.trim());
     }
   }, [initialQuestion]);
+
+  useEffect(() => {
+    return () => {
+      if (answerAudioUrlRef.current) {
+        URL.revokeObjectURL(answerAudioUrlRef.current);
+        answerAudioUrlRef.current = null;
+      }
+    };
+  }, []);
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<DoubtResult | null>(null);
@@ -48,6 +57,7 @@ export function DoubtSolverPanel({
   const chunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const answerAudioUrlRef = useRef<string | null>(null);
 
   async function ask(text: string) {
     const trimmed = text.trim();
@@ -90,7 +100,11 @@ export function DoubtSolverPanel({
       const binary = atob(data.audioBase64);
       const bytes = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      if (answerAudioUrlRef.current) {
+        URL.revokeObjectURL(answerAudioUrlRef.current);
+      }
       const url = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+      answerAudioUrlRef.current = url;
       const audio = new Audio(url);
       audioRef.current = audio;
       audio.onended = () => setPlaying(false);

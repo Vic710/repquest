@@ -7,7 +7,7 @@ import {
   listFormChecks,
   listSetLogs,
   listSkillProgress,
-  listUsageEvents,
+  countUsageEventsByType,
   type AthleteProfile,
   type FormCheckRecord,
   type SetLogRecord,
@@ -56,7 +56,6 @@ export function buildAthleteSnapshot(userId: string): AthleteSnapshot {
   const logs = listSetLogs(userId, 200);
   const formHistory = listFormChecks(userId, 40);
   const skills = listSkillProgress(userId);
-  const events = listUsageEvents(userId);
   const today = getIstDateKey();
 
   const masteredNodeIds = skills
@@ -129,7 +128,7 @@ export function buildAthleteSnapshot(userId: string): AthleteSnapshot {
       totalSessions: new Set(logs.map((log) => dayStamp(log.loggedAt))).size,
       voiceLogs: logs.filter((log) => log.source === "voice").length,
       formChecks: formHistory.length,
-      doubtsSolved: events.filter((event) => event.eventType === "doubt_asked").length,
+      doubtsSolved: countUsageEventsByType(userId, "doubt_asked"),
       languagesUsed,
     },
     recentLogs: logs.slice(0, 20),

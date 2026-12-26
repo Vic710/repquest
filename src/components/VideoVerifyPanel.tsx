@@ -80,6 +80,7 @@ export function VideoVerifyPanel({
   const faultsRef = useRef<string[]>([]);
   const tickRef = useRef(0);
   const sampleStartRef = useRef(0);
+  const clipObjectUrlRef = useRef<string | null>(null);
 
   const [status, setStatus] = useState("Drop a clip or try the sample workout.");
   const [analyzeProgress, setAnalyzeProgress] = useState(0);
@@ -118,7 +119,11 @@ export function VideoVerifyPanel({
           runningMode: "IMAGE",
           numPoses: 1,
         });
-        if (!cancelled) landmarkerRef.current = landmarker;
+        if (!cancelled) {
+          landmarkerRef.current = landmarker;
+        } else {
+          landmarker.close();
+        }
       } catch {
         if (!cancelled) {
           setStatus("Pose model unavailable — sample mode still runs the rep pipeline.");
@@ -129,6 +134,16 @@ export function VideoVerifyPanel({
     return () => {
       cancelled = true;
       landmarkerRef.current?.close();
+      landmarkerRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (clipObjectUrlRef.current) {
+        URL.revokeObjectURL(clipObjectUrlRef.current);
+        clipObjectUrlRef.current = null;
+      }
     };
   }, []);
 
@@ -291,7 +306,11 @@ export function VideoVerifyPanel({
     setSampleMode(false);
     setSampleCanvasPinned(false);
     setHasUploadedClip(true);
+    if (clipObjectUrlRef.current) {
+      URL.revokeObjectURL(clipObjectUrlRef.current);
+    }
     const url = URL.createObjectURL(file);
+    clipObjectUrlRef.current = url;
     const video = videoRef.current;
     if (!video) return;
     video.srcObject = null;

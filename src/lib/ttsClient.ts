@@ -1,6 +1,34 @@
 import { activeClonedVoiceId } from "@/lib/clonedVoice";
 import type { LanguageCode, TtsResponse } from "@/lib/types";
 
+const TTS_CACHE_MAX = 64;
+
+const ttsCache = new Map<string, TtsResponse>();
+const ttsInflight = new Map<string, Promise<TtsResponse | null>>();
+
+export function ttsCacheKey(text: string, languageCode: LanguageCode): string {
+  const clonedVoiceId = activeClonedVoiceId() ?? "";
+  return `${text.trim()}|${languageCode}|${clonedVoiceId}`;
+}
+
+function rememberTts(key: string, value: TtsResponse): void {
+  if (ttsCache.has(key)) {
+    ttsCache.delete(key);
+  }
+  ttsCache.set(key, value);
+  while (ttsCache.size > TTS_CACHE_MAX) {
+    const oldest = ttsCache.keys().next().value as string | undefined;
+    if (!oldest) break;
+    ttsCache.delete(oldest);
+  }
+}
+
+/** Test-only: reset cache state between vitest cases. */
+export function resetTtsClientCacheForTests(): void {
+  ttsCache.clear();
+  ttsInflight.clear();
+}
+
 export function buildTtsRequestBody(text: string, languageCode: LanguageCode): Record<string, string> {
   const body: Record<string, string> = {
     text,
@@ -20,13 +48,36 @@ export async function requestTts(
 ): Promise<TtsResponse | null> {
   const trimmed = text.trim();
   if (!trimmed) return null;
-  const response = await fetchFn("/api/tts", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(buildTtsRequestBody(trimmed, languageCode)),
-  });
-  if (!response.ok) return null;
-  return (await response.json()) as TtsResponse;
+
+  const key = ttsCacheKey(trimmed, languageCode);
+  const cached = ttsCache.get(key);
+  if (cached) {
+    return cached;
+  }
+
+  const inflight = ttsInflight.get(key);
+  if (inflight) {
+    return inflight;
+  }
+
+  const request = (async () => {
+    const response = await fetchFn("/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(buildTtsRequestBody(trimmed, languageCode)),
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as TtsResponse;
+    rememberTts(key, data);
+    return data;
+  })();
+
+  ttsInflight.set(key, request);
+  try {
+    return await request;
+  } finally {
+    ttsInflight.delete(key);
+  }
 }
 
 export async function playTtsResponse(

@@ -128,6 +128,13 @@ export function FormChecker({
   const prevRepsRef = useRef(0);
   const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
   const voiceThrottlerRef = useRef(new VoiceCueThrottler());
+  const uploadObjectUrlRef = useRef<string | null>(null);
+  const drawUiRef = useRef({
+    reps: 0,
+    phase: "TOP" as RepSnapshot["phase"],
+    formScore: 100,
+    faultSig: "",
+  });
   const movementDemos = useMemo(
     () => DEMO_POSES.filter((pose) => pose.movement === movement),
     [movement],
@@ -163,6 +170,8 @@ export function FormChecker({
         if (!cancelled) {
           landmarkerRef.current = landmarker;
           setStatus("PoseLandmarker ready. Try Live Demo or start the camera.");
+        } else {
+          landmarker.close();
         }
       } catch {
         if (!cancelled) {
@@ -174,6 +183,17 @@ export function FormChecker({
     return () => {
       cancelled = true;
       landmarkerRef.current?.close();
+      landmarkerRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopStreams();
+      if (uploadObjectUrlRef.current) {
+        URL.revokeObjectURL(uploadObjectUrlRef.current);
+        uploadObjectUrlRef.current = null;
+      }
     };
   }, []);
 
@@ -275,7 +295,6 @@ export function FormChecker({
     }
     const nextReport = analyzeForm(landmarks, nextExercise);
     const faultActive = hasRealFault(nextReport.faults);
-    setReport(nextReport);
     const line = bodyLineScore(
       landmarks[11]?.y ?? 0.3,
       landmarks[23]?.y ?? 0.5,
@@ -284,8 +303,24 @@ export function FormChecker({
     const angle = primaryAngleForExercise(movement, landmarks, nextExercise);
     tickRef.current += 33;
     const snap = counterRef.current.step(angle, tickRef.current, Math.round((line + 100) / 2));
-    setReps(snap);
-    updateLiveCoaching(snap, nextReport);
+    const faultSig = nextReport.faults.join("|");
+    const prev = drawUiRef.current;
+    if (
+      snap.reps !== prev.reps ||
+      snap.phase !== prev.phase ||
+      Math.round(snap.formScore ?? 100) !== prev.formScore ||
+      faultSig !== prev.faultSig
+    ) {
+      drawUiRef.current = {
+        reps: snap.reps,
+        phase: snap.phase,
+        formScore: Math.round(snap.formScore ?? 100),
+        faultSig,
+      };
+      setReport(nextReport);
+      setReps(snap);
+      updateLiveCoaching(snap, nextReport);
+    }
     const angleColor = faultActive ? "#fbbf24" : "#f4f7fb";
     ctx.fillStyle = angleColor;
     ctx.font = "14px sans-serif";
@@ -399,7 +434,11 @@ export function FormChecker({
   async function onUpload(file: File) {
     setLiveDemo(false);
     stopStreams();
+    if (uploadObjectUrlRef.current) {
+      URL.revokeObjectURL(uploadObjectUrlRef.current);
+    }
     const url = URL.createObjectURL(file);
+    uploadObjectUrlRef.current = url;
     if (file.type.startsWith("video/")) {
       const video = videoRef.current;
       if (!video) return;

@@ -34,6 +34,7 @@ export function SarvamStudioPanel({
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const previewAudioUrlRef = useRef<string | null>(null);
   const [language, setLanguage] = useState<LanguageCode>(languageCodeProp ?? "hi-IN");
   const [voiceName, setVoiceName] = useState("Gym buddy");
   const [voiceId, setVoiceId] = useState("");
@@ -53,6 +54,15 @@ export function SarvamStudioPanel({
   useEffect(() => {
     if (languageCodeProp) setLanguage(languageCodeProp);
   }, [languageCodeProp]);
+
+  useEffect(() => {
+    return () => {
+      if (previewAudioUrlRef.current) {
+        URL.revokeObjectURL(previewAudioUrlRef.current);
+        previewAudioUrlRef.current = null;
+      }
+    };
+  }, []);
 
   async function startRecording() {
     setError(null);
@@ -137,7 +147,11 @@ export function SarvamStudioPanel({
       const binary = atob(data.audio_b64);
       const bytes = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      if (previewAudioUrlRef.current) {
+        URL.revokeObjectURL(previewAudioUrlRef.current);
+      }
       const url = URL.createObjectURL(new Blob([bytes], { type: data.contentType }));
+      previewAudioUrlRef.current = url;
       if (audioRef.current) {
         audioRef.current.src = url;
         await audioRef.current.play().catch(() => undefined);

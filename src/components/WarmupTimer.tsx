@@ -60,6 +60,7 @@ export function WarmupTimer({
   const dashOffset = RING_CIRCUMFERENCE * (1 - ratio);
 
   useEffect(() => {
+    if (languageCode) return;
     let cancelled = false;
     fetch("/api/state")
       .then((response) => (response.ok ? response.json() : null))

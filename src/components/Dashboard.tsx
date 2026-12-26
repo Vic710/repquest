@@ -32,7 +32,7 @@ import {
   COACH_PERSONAS,
   type CoachPersona,
 } from "@/lib/userProfile";
-import { CORE_TUTORIAL_MOVES, moveForNode, type TutorialMove } from "@/components/TutorialViewer";
+import { CORE_TUTORIAL_MOVES, moveForNode, type TutorialMove } from "@/lib/tutorialMoves";
 import type { FormMovementId } from "@/lib/pose";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import { canonicalXpEarned, type AthleteGoal, type AthleteLevel, type SetSource } from "@/lib/retention";
@@ -372,14 +372,24 @@ export function Dashboard({
   useEffect(() => {
     return () => {
       streamRef.current?.getTracks().forEach((trackItem) => trackItem.stop());
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
       if (audioUrl) {
         URL.revokeObjectURL(audioUrl);
       }
+    };
+  }, [audioUrl]);
+
+  useEffect(() => {
+    return () => {
       if (formAudioUrl) {
         URL.revokeObjectURL(formAudioUrl);
       }
     };
-  }, [audioUrl, formAudioUrl]);
+  }, [formAudioUrl]);
 
   const level = levelFromXp(player.xp);
   const xpBar = xpIntoLevel(player.xp);
