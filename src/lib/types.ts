@@ -108,9 +108,10 @@ export type CoachResponse = CoachSetResult | CoachDoubtResult;
 
 export interface TtsResponse {
   audioBase64: string;
-  mimeType: "audio/wav";
+  mimeType: "audio/wav" | "audio/mpeg";
   modelUsed: string;
   latencyMs: number;
+  voiceMode?: "cloned" | "bulbul";
 }
 
 export interface TranslateResponse {

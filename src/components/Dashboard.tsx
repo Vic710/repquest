@@ -15,6 +15,7 @@ import {
   TrophyIcon,
 } from "@/components/Icons";
 import { SkillRoadmapPanel } from "@/components/SkillRoadmapView";
+import { ClonedVoiceToggle } from "@/components/ClonedVoiceToggle";
 import { ExcuseDestroyerSheet } from "@/components/ExcuseDestroyerSheet";
 import { TodaysSessionCard } from "@/components/TodaysSessionCard";
 import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
@@ -81,6 +82,7 @@ import type {
   TranslateResponse,
   TtsResponse,
 } from "@/lib/types";
+import { speakWithPreferredVoice } from "@/lib/ttsClient";
 
 const Exercise3DViewerLazy = dynamic(
   () => import("@/components/TutorialViewer").then((mod) => mod.Exercise3DViewer),
@@ -686,25 +688,19 @@ export function Dashboard({
         }
       }
 
-      const ttsResponse = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: coachData.coachCue,
-          language_code: player.language,
-        }),
-      });
-      if (!ttsResponse.ok) {
-        throw new Error(await readError(ttsResponse));
-      }
-      const ttsData = (await ttsResponse.json()) as TtsResponse;
+      const spoken = await speakWithPreferredVoice(
+        coachData.coachCue,
+        player.language,
+        audioRef,
+      );
       setPipeline((current) => ({
         ...current,
-        tts: "done",
-        ttsMs: ttsData.latencyMs,
-        ttsModel: ttsData.modelUsed,
+        tts: spoken.ok ? "done" : "error",
+        ttsModel: spoken.voiceMode === "cloned" ? "sarvam-voice-clone" : "bulbul:v4-flash",
       }));
-      await playBase64(ttsData.audioBase64);
+      if (!spoken.ok) {
+        throw new Error("TTS playback failed");
+      }
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "Coach loop failed";
       setError(message);
@@ -904,19 +900,13 @@ export function Dashboard({
           }
         }
       }
-      const ttsResponse = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: coachData.coachCue,
-          language_code: player.language,
-        }),
-      });
-      if (!ttsResponse.ok) {
-        throw new Error(await readError(ttsResponse));
+      const spoken = await speakWithPreferredVoice(
+        coachData.coachCue,
+        player.language,
+      );
+      if (!spoken.ok) {
+        throw new Error("TTS playback failed");
       }
-      const ttsData = (await ttsResponse.json()) as TtsResponse;
-      await playFormBase64(ttsData.audioBase64);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "Form critique failed";
       setFormError(message);
@@ -1441,6 +1431,7 @@ export function Dashboard({
                     )
                   }
                 />
+                <ClonedVoiceToggle onCloneClick={() => onOpenSarvamLab?.()} />
               </div>
             </div>
 

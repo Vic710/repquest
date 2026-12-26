@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { SlidersIcon, XIcon } from "@/components/Icons";
 import { ToolsDeveloperPanel } from "@/components/PipelineStrip";
+import { ClonedVoiceToggle } from "@/components/ClonedVoiceToggle";
 import { SarvamStudioPanel } from "@/components/SarvamStudioPanel";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import { isLanguageCode } from "@/lib/languages";
@@ -62,13 +63,20 @@ export function SarvamLabDrawer({
               Tools
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-white/10 text-[#94A0B4] focus-visible:ring-2 focus-visible:ring-[#C8F135]/40"
-          >
-            <XIcon size={18} />
-          </button>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            <ClonedVoiceToggle
+              onCloneClick={() => {
+                document.getElementById("voice-clone-studio")?.scrollIntoView({ behavior: "smooth" });
+              }}
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-white/10 text-[#94A0B4] focus-visible:ring-2 focus-visible:ring-[#C8F135]/40"
+            >
+              <XIcon size={18} />
+            </button>
+          </div>
         </div>
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3">
           <SarvamStudioPanel

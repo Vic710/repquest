@@ -49,19 +49,17 @@ export class VoiceCueThrottler {
   }
 }
 
+import { requestTts } from "@/lib/ttsClient";
+import type { LanguageCode } from "@/lib/types";
+
 export async function fetchBulbulAudio(
   text: string,
   fetchFn: typeof fetch = fetch,
+  languageCode: LanguageCode = "en-IN",
 ): Promise<{ url: string; revoke: () => void } | null> {
-  const response = await fetchFn("/api/tts", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, language_code: "en-IN" }),
-  });
-  if (!response.ok) return null;
-  const data = (await response.json()) as { audioBase64?: string; mimeType?: string };
-  if (!data.audioBase64) return null;
-  const mime = data.mimeType ?? "audio/mpeg";
+  const data = await requestTts(text, languageCode, fetchFn);
+  if (!data?.audioBase64) return null;
+  const mime = data.mimeType ?? "audio/wav";
   const binary = atob(data.audioBase64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
