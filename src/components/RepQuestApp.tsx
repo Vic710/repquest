@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { CelebrationToast } from "@/components/CelebrationToast";
 import { Dashboard } from "@/components/Dashboard";
 import {
   GuidedWorkoutMode,
   type GuidedSetLog,
 } from "@/components/GuidedWorkoutMode";
+import { UndoToast, type UndoToastState } from "@/components/UndoToast";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
+import type { CelebrationKind } from "@/lib/habit";
 import { isAthleteLevel, isResolutionGoal } from "@/lib/workoutPlans";
 
 type AppView = "dashboard" | "form" | "tutorial" | "tree" | "plan" | "progress";
@@ -23,6 +26,10 @@ const NAV: { id: AppView; label: string }[] = [
 export function RepQuestApp() {
   const [view, setView] = useState<AppView>("dashboard");
   const [journey, setJourney] = useState<AthleteSnapshot | null>(null);
+  const [undo, setUndo] = useState<UndoToastState | null>(null);
+  const [celebrations, setCelebrations] = useState<CelebrationKind[]>([]);
+  const [announce, setAnnounce] = useState("");
+  const [showShortcuts, setShowShortcuts] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,11 +46,48 @@ export function RepQuestApp() {
     };
   }, []);
 
+  const dismissUndo = useCallback(() => setUndo(null), []);
+  const dismissCelebration = useCallback(() => setCelebrations([]), []);
+
+  function notePersistedLog(payload: {
+    log: {
+      id: string;
+      exerciseName: string;
+      reps: number;
+      holdSeconds: number | null;
+      xpEarned: number;
+    };
+    celebrations?: string[];
+    state: AthleteSnapshot;
+  }) {
+    setJourney(payload.state);
+    const amount = payload.log.holdSeconds
+      ? `${payload.log.holdSeconds}s ${payload.log.exerciseName}`
+      : `${payload.log.reps} ${payload.log.exerciseName}`;
+    setUndo({
+      logId: payload.log.id,
+      message: `Logged ${amount} (+${payload.log.xpEarned} XP)`,
+    });
+    setCelebrations((payload.celebrations ?? []) as CelebrationKind[]);
+    setAnnounce(`Logged ${amount}, plus ${payload.log.xpEarned} XP.`);
+  }
+
   async function refreshState() {
     const response = await fetch("/api/state");
     if (!response.ok) return;
     const data = (await response.json()) as AthleteSnapshot;
     setJourney(data);
+  }
+
+  async function undoLog(logId: string) {
+    const response = await fetch(`/api/logs?id=${encodeURIComponent(logId)}`, {
+      method: "DELETE",
+    });
+    if (!response.ok) return;
+    const data = (await response.json()) as { state: AthleteSnapshot };
+    setJourney(data.state);
+    setUndo(null);
+    setAnnounce("Set undone. XP, streak, and PRs were recalculated.");
   }
 
   async function completeGuidedSet(entry: GuidedSetLog) {
@@ -64,8 +108,18 @@ export function RepQuestApp() {
     if (!response.ok) {
       throw new Error("Could not save the guided set.");
     }
-    const saved = (await response.json()) as { state: AthleteSnapshot };
-    setJourney(saved.state);
+    const saved = (await response.json()) as {
+      log: {
+        id: string;
+        exerciseName: string;
+        reps: number;
+        holdSeconds: number | null;
+        xpEarned: number;
+      };
+      celebrations?: string[];
+      state: AthleteSnapshot;
+    };
+    notePersistedLog(saved);
   }
 
   async function completeGuidedDay(dayNumber: number) {
@@ -77,32 +131,75 @@ export function RepQuestApp() {
     if (!response.ok) return;
     const saved = (await response.json()) as { state: AthleteSnapshot };
     setJourney(saved.state);
+    setAnnounce(`Day ${dayNumber} marked complete.`);
+  }
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
+        return;
+      }
+      if (event.key >= "1" && event.key <= "6") {
+        const next = NAV[Number(event.key) - 1];
+        if (next) setView(next.id);
+      } else if (event.key === "m" || event.key === "M") {
+        setView("dashboard");
+        window.dispatchEvent(new Event("repquest:toggle-mic"));
+      } else if (event.key === "Escape") {
+        setShowShortcuts(false);
+        window.dispatchEvent(new Event("repquest:escape"));
+      } else if (event.key === "?") {
+        setShowShortcuts((value) => !value);
+      }
+    }
+    function onAnnounceEvent(event: Event) {
+      const detail = (event as CustomEvent<string>).detail;
+      if (detail) setAnnounce(detail);
+    }
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("repquest:announce", onAnnounceEvent);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("repquest:announce", onAnnounceEvent);
+    };
+  }, []);
+
+  function openView(next: AppView) {
+    setView(next);
+    if (next === "tutorial") {
+      void fetch("/api/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ eventType: "tutorial_viewed" }),
+      });
+    }
+    if (next === "plan" || next === "progress") {
+      void refreshState();
+    }
   }
 
   const goal = journey?.profile.goal;
   const level = journey?.profile.level;
+  const mobileNav: { id: AppView; label: string; icon: string }[] = [
+    { id: "dashboard", label: "Coach", icon: "🎙" },
+    { id: "plan", label: "Plan", icon: "📅" },
+    { id: "form", label: "Form", icon: "◎" },
+    { id: "tutorial", label: "3D", icon: "▲" },
+    { id: "tree", label: "Tree", icon: "⌘" },
+    { id: "progress", label: "Stats", icon: "▦" },
+  ];
 
   return (
-    <div className="rq-grid min-h-screen">
-      <nav className="mx-auto flex max-w-7xl flex-wrap gap-2 px-4 pt-4">
+    <div className="rq-grid min-h-screen overflow-x-hidden pb-24 md:pb-8">
+      <nav className="mx-auto hidden max-w-7xl flex-wrap gap-2 px-4 pt-4 md:flex">
         {NAV.map((item) => (
           <button
             key={item.id}
             type="button"
-            onClick={() => {
-              setView(item.id);
-              if (item.id === "tutorial") {
-                void fetch("/api/events", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ eventType: "tutorial_viewed" }),
-                });
-              }
-              if (item.id === "plan" || item.id === "progress") {
-                void refreshState();
-              }
-            }}
-            className={`rounded-full px-4 py-2 text-sm font-semibold ${
+            onClick={() => openView(item.id)}
+            className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-emerald-400 ${
               view === item.id ? "bg-[#b8ff2c] text-[#090c12]" : "border border-white/10 bg-white/5"
             }`}
           >
@@ -131,8 +228,43 @@ export function RepQuestApp() {
           hideNav
           snapshot={journey}
           onSnapshot={setJourney}
+          onPersistedLog={notePersistedLog}
+          onAnnounce={setAnnounce}
         />
       )}
+
+      <UndoToast toast={undo} onUndo={(logId) => void undoLog(logId)} onDismiss={dismissUndo} />
+      <CelebrationToast kinds={celebrations} onDone={dismissCelebration} />
+      <div className="sr-only" aria-live="polite">
+        {announce}
+      </div>
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#090c12]/95 pb-[env(safe-area-inset-bottom)] md:hidden">
+        <div className="grid grid-cols-6">
+          {mobileNav.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => openView(item.id)}
+              className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[10px] font-semibold focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+                view === item.id ? "text-[#b8ff2c]" : "text-[#93a0b5]"
+              }`}
+            >
+              <span aria-hidden="true">{item.icon}</span>
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {showShortcuts ? (
+        <div className="fixed bottom-20 left-4 z-50 rounded-2xl border border-white/10 bg-[#121722] px-4 py-3 text-xs text-[#d7e0ee] shadow-2xl md:bottom-4">
+          <p className="font-semibold text-white">Keyboard shortcuts</p>
+          <p>1–6 switch tabs</p>
+          <p>M toggles the mic</p>
+          <p>Esc closes dialogs</p>
+          <p>? toggles this help</p>
+        </div>
+      ) : null}
     </div>
   );
 }

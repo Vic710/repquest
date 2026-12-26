@@ -322,6 +322,35 @@ export function insertSetLog(
   return record;
 }
 
+export function getSetLog(userId: string, id: string): SetLogRecord | null {
+  const row = getDb()
+    .prepare(`SELECT * FROM set_logs WHERE user_id = ? AND id = ?`)
+    .get(userId, id) as Record<string, unknown> | undefined;
+  return row ? mapSetLog(row) : null;
+}
+
+export function deleteSetLog(userId: string, id: string): SetLogRecord | null {
+  const existing = getSetLog(userId, id);
+  if (!existing) {
+    return null;
+  }
+  getDb().prepare(`DELETE FROM set_logs WHERE user_id = ? AND id = ?`).run(userId, id);
+  return existing;
+}
+
+export function setLogPrFlag(userId: string, id: string, isNewPr: boolean): void {
+  getDb()
+    .prepare(`UPDATE set_logs SET is_new_pr = ? WHERE user_id = ? AND id = ?`)
+    .run(isNewPr ? 1 : 0, userId, id);
+}
+
+export function listAllSetLogs(userId: string): SetLogRecord[] {
+  const rows = getDb()
+    .prepare(`SELECT * FROM set_logs WHERE user_id = ? ORDER BY logged_at ASC`)
+    .all(userId) as Record<string, unknown>[];
+  return rows.map(mapSetLog);
+}
+
 export function listSetLogs(userId: string, limit = 80): SetLogRecord[] {
   const rows = getDb()
     .prepare(

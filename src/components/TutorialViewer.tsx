@@ -94,8 +94,8 @@ function poseFor(move: TutorialMove, phase: number) {
 export function TutorialViewer(props: TutorialViewerProps) {
   return (
     <div
-      className="relative w-full overflow-hidden rounded-xl bg-[#0b1018]"
-      style={{ height: 380, width: "100%" }}
+      className="relative h-[280px] w-full overflow-hidden rounded-xl bg-[#0b1018] md:h-[380px]"
+      style={{ width: "100%" }}
     >
       <Canvas
         camera={{ position: [1.25, 1.38, 2.7], fov: 40 }}

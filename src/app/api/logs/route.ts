@@ -1,6 +1,10 @@
 import { getNode } from "@/data/calisthenics-kb";
 import { buildAthleteSnapshot } from "@/lib/athlete-state";
 import { requireAthleteId } from "@/lib/caller";
+import { deleteSetLog } from "@/lib/db";
+import { QUEST_BONUS_XP, celebrationTriggers } from "@/lib/habit";
+import { recomputeAthleteFromLogs } from "@/lib/recompute";
+import { rankForXp as rankFromXp } from "@/lib/retention";
 import {
   ensureProfile,
   insertSetLog,
@@ -55,7 +59,15 @@ export async function POST(request: Request) {
     lastWorkoutDate: lastLog ? dayStamp(lastLog.loggedAt) : null,
     today,
   });
-  const xp = profile.xp + xpEarned;
+  const todaySetsBefore = listSetLogs(userId, 200)
+    .filter((entry) => dayStamp(entry.loggedAt) === today)
+    .reduce((sum, entry) => sum + entry.sets, 0);
+  const questCompleted = todaySetsBefore < profile.dailyTargetSets && todaySetsBefore + sets >= profile.dailyTargetSets;
+  const previousRank = profile.rank;
+  const previousSkills = new Set(
+    buildAthleteSnapshot(userId).player.masteredNodeIds,
+  );
+  const xp = profile.xp + xpEarned + (questCompleted ? QUEST_BONUS_XP : 0);
 
   const log = insertSetLog({
     userId,
@@ -109,8 +121,42 @@ export async function POST(request: Request) {
     isNewPR,
   });
 
+  const state = buildAthleteSnapshot(userId);
+  const skillUnlocked = state.player.masteredNodeIds.some((id) => !previousSkills.has(id));
   return Response.json(
-    { log, isNewPR, state: buildAthleteSnapshot(userId) },
+    {
+      log,
+      isNewPR,
+      celebrations: celebrationTriggers({
+        isNewPR,
+        questCompleted,
+        skillUnlocked,
+        rankedUp: state.profile.rank !== previousRank && rankFromXp(profile.xp) !== state.profile.rank,
+      }),
+      state,
+    },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
+}
+
+export async function DELETE(request: Request) {
+  const userId = await requireAthleteId(request);
+  if (userId instanceof Response) {
+    return userId;
+  }
+
+  const id = new URL(request.url).searchParams.get("id")?.trim() ?? "";
+  if (!id) {
+    return Response.json({ error: "id is required" }, { status: 400 });
+  }
+
+  const deleted = deleteSetLog(userId, id);
+  if (!deleted) {
+    return Response.json({ error: "Set log not found" }, { status: 404 });
+  }
+
+  return Response.json(
+    { deletedId: id, state: recomputeAthleteFromLogs(userId) },
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }

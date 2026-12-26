@@ -8,6 +8,7 @@ import { ProgressJourney } from "@/components/ProgressJourney";
 import { moveForNode, type TutorialMove } from "@/components/TutorialViewer";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import { canonicalXpEarned, type AthleteGoal, type AthleteLevel, type SetSource } from "@/lib/retention";
+import { nextBestAction, nextRankProgress } from "@/lib/habit";
 import {
   CALISTHENICS_KB,
   TRACKS,
@@ -67,6 +68,15 @@ interface PipelineState {
   ttsModel?: string;
 }
 
+const MANUAL_EXERCISES = [
+  { id: "pull-ups", name: "Pull-Ups", hold: false },
+  { id: "push-standard", name: "Push-Ups", hold: false },
+  { id: "push-dips", name: "Dips", hold: false },
+  { id: "legs-squat", name: "Squats", hold: false },
+  { id: "core-lsit", name: "L-Sit Hold", hold: true },
+  { id: "core-plank", name: "Plank", hold: true },
+] as const;
+
 const QUICK_SETS = [
   "Aaj 8 pull ups kiye, last 2 mein kipping hui",
   "Completed 3x10 diamond push-ups clean",
@@ -103,11 +113,19 @@ export function Dashboard({
   hideNav = false,
   snapshot = null,
   onSnapshot,
+  onPersistedLog,
+  onAnnounce,
 }: {
   view?: AppView;
   hideNav?: boolean;
   snapshot?: AthleteSnapshot | null;
   onSnapshot?: (snapshot: AthleteSnapshot) => void;
+  onPersistedLog?: (payload: {
+    log: { id: string; exerciseName: string; reps: number; holdSeconds: number | null; xpEarned: number };
+    celebrations?: string[];
+    state: AthleteSnapshot;
+  }) => void;
+  onAnnounce?: (message: string) => void;
 } = {}) {
   const [player, setPlayer] = useState<PlayerState>(DEFAULT_PLAYER);
   const [hydrated, setHydrated] = useState(false);
@@ -129,6 +147,9 @@ export function Dashboard({
   const setView = setInternalView;
   const [journey, setJourneyState] = useState<AthleteSnapshot | null>(null);
   const [persistedXpEarned, setPersistedXpEarned] = useState<number | null>(null);
+  const [manualOpen, setManualOpen] = useState(false);
+  const [manualExercise, setManualExercise] = useState("pull-ups");
+  const [manualReps, setManualReps] = useState(8);
   const onSnapshotRef = useRef(onSnapshot);
   useEffect(() => {
     onSnapshotRef.current = onSnapshot;
@@ -232,6 +253,54 @@ export function Dashboard({
     () => searchLibrary(libraryQuery, libraryMuscle, libraryLevel),
     [libraryQuery, libraryMuscle, libraryLevel],
   );
+
+  async function persistManualSet(input: {
+    exerciseId: string;
+    exerciseName: string;
+    reps: number;
+    holdSeconds?: number | null;
+  }) {
+    const response = await fetch("/api/logs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        exerciseId: input.exerciseId,
+        exerciseName: input.exerciseName,
+        reps: input.reps,
+        sets: 1,
+        holdSeconds: input.holdSeconds ?? null,
+        source: "manual",
+        transcript: `Manual set: ${input.exerciseName}`,
+        languageCode: player.language,
+      }),
+    });
+    if (!response.ok) {
+      setError("Could not save the manual set.");
+      return;
+    }
+    const saved = (await response.json()) as {
+      log: {
+        id: string;
+        exerciseName: string;
+        reps: number;
+        holdSeconds: number | null;
+        xpEarned: number;
+      };
+      celebrations?: string[];
+      state: AthleteSnapshot;
+    };
+    setJourney(saved.state);
+    setPlayer(saved.state.player);
+    setPersistedXpEarned(saved.log.xpEarned);
+    onPersistedLog?.({
+      log: saved.log,
+      celebrations: saved.celebrations,
+      state: saved.state,
+    });
+    onAnnounce?.(
+      `Logged ${saved.log.holdSeconds ? `${saved.log.holdSeconds} seconds` : `${saved.log.reps} reps`} of ${saved.log.exerciseName}, plus ${saved.log.xpEarned} XP.`,
+    );
+  }
 
   function updateLanguage(language: LanguageCode) {
     setPlayer((current) => ({ ...current, language }));
@@ -341,13 +410,30 @@ export function Dashboard({
         });
         if (persisted.ok) {
           const saved = (await persisted.json()) as {
-            log?: { xpEarned?: number };
+            log?: {
+              id: string;
+              exerciseName: string;
+              reps: number;
+              holdSeconds: number | null;
+              xpEarned: number;
+            };
+            celebrations?: string[];
             state: AthleteSnapshot;
           };
           setJourney(saved.state);
           setPlayer(saved.state.player);
           if (typeof saved.log?.xpEarned === "number") {
             setPersistedXpEarned(saved.log.xpEarned);
+          }
+          if (saved.log) {
+            onPersistedLog?.({
+              log: saved.log,
+              celebrations: saved.celebrations,
+              state: saved.state,
+            });
+            onAnnounce?.(
+              `Logged ${saved.log.holdSeconds ? `${saved.log.holdSeconds} seconds` : `${saved.log.reps} reps`} of ${saved.log.exerciseName}, plus ${saved.log.xpEarned} XP.`,
+            );
           }
         }
       }
@@ -469,6 +555,23 @@ export function Dashboard({
   const tutorialMove: TutorialMove = moveForNode(selectedNode.id, selectedNode.track);
 
   useEffect(() => {
+    function onToggleMic() {
+      if (view === "dashboard") {
+        void toggleRecording();
+      }
+    }
+    function onEscape() {
+      setShowOnboarding(false);
+    }
+    window.addEventListener("repquest:toggle-mic", onToggleMic);
+    window.addEventListener("repquest:escape", onEscape);
+    return () => {
+      window.removeEventListener("repquest:toggle-mic", onToggleMic);
+      window.removeEventListener("repquest:escape", onEscape);
+    };
+  });
+
+  useEffect(() => {
     if (!tutorialPlaying || view !== "tutorial") return;
     const timer = window.setInterval(() => {
       setTutorialPhase((current) => (current + 0.02 * tutorialSpeed) % 1);
@@ -543,12 +646,13 @@ export function Dashboard({
             <span className="rounded-full border border-orange-400/30 bg-orange-400/10 px-3 py-1 text-xs font-semibold text-orange-200">
               🔥 {player.streak} Day
             </span>
+            <span className="rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1 text-xs font-semibold text-sky-100">
+              🛡️ {journey?.profile.streakFreezes ?? (player.streakFreeze ? 1 : 0)} Freeze
+            </span>
             <div className="min-w-[180px] rounded-full border border-white/10 bg-white/5 px-3 py-2">
               <div className="mb-1 flex justify-between text-[10px] uppercase tracking-wider text-[#93a0b5]">
                 <span>XP</span>
-                <span>
-                  {xpBar.current}/{xpBar.needed}
-                </span>
+                <span>{nextRankProgress(player.xp).label}</span>
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
                 <div
@@ -656,6 +760,20 @@ export function Dashboard({
             Goal & Plan
           </button>
         </section>
+        {view === "dashboard" ? (
+          <NextActionStrip
+            setsToday={(journey?.todaySets ?? []).reduce((sum, log) => sum + log.sets, 0)}
+            dailyTargetSets={journey?.profile.dailyTargetSets ?? 3}
+            onQuickWin={() =>
+              void persistManualSet({
+                exerciseId: "push-standard",
+                exerciseName: "Push-Ups",
+                reps: 10,
+              })
+            }
+          />
+        ) : null}
+
         {sarvamConfigured === false ? (
           <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
             Sarvam API key is missing on the server. Add `SARVAM_API_KEY` to `.env.local` and restart `npm run dev`.
@@ -714,7 +832,21 @@ export function Dashboard({
           />
         ) : null}
 
-        {view === "progress" ? <ProgressJourney snapshot={journey} /> : null}
+        {view === "progress" ? (
+          <ProgressJourney
+            snapshot={journey}
+            onDeleteLog={(logId) => {
+              void fetch(`/api/logs?id=${encodeURIComponent(logId)}`, { method: "DELETE" })
+                .then((response) => (response.ok ? response.json() : null))
+                .then((data: { state: AthleteSnapshot } | null) => {
+                  if (!data?.state) return;
+                  setJourney(data.state);
+                  setPlayer(data.state.player);
+                  onAnnounce?.("Set deleted. XP, streak, and PRs were recalculated.");
+                });
+            }}
+          />
+        ) : null}
 
         {view === "tutorial" ? (
           <section className="rq-card rounded-[28px] p-5">
@@ -766,12 +898,12 @@ export function Dashboard({
               </span>
             </div>
 
-            <div className={`flex flex-col items-center gap-2 rounded-3xl border border-white/5 bg-black/20 px-4 ${coach ? "py-2" : "py-3"}`}>
+            <div className={`flex flex-col items-center gap-1 rounded-3xl border border-white/5 bg-black/20 px-4 ${coach ? "py-1" : "py-2"}`}>
               <button
                 type="button"
                 onClick={() => void toggleRecording()}
                 disabled={busy && !recording}
-                className={`flex items-center justify-center rounded-full transition ${coach ? "h-12 w-12 text-xl" : "h-16 w-16 text-2xl"} ${
+                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-emerald-400 ${coach ? "h-12 w-12 text-xl" : "h-14 w-14 text-2xl"} ${
                   recording
                     ? "rq-mic-live bg-red-500 text-white"
                     : "bg-[#b8ff2c] text-[#090c12] hover:scale-105"
@@ -785,7 +917,14 @@ export function Dashboard({
               </p>
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setManualOpen((value) => !value)}
+                className="min-h-[40px] rounded-full border border-white/15 px-3 py-2 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-emerald-400"
+              >
+                Manual set
+              </button>
               {QUICK_SETS.map((chip) => (
                 <button
                   key={chip}
@@ -799,8 +938,60 @@ export function Dashboard({
               ))}
             </div>
 
+            <div className="mt-2">
+              {manualOpen ? (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <select
+                    value={manualExercise}
+                    onChange={(event) => setManualExercise(event.target.value)}
+                    className="min-h-[40px] rounded-xl border border-white/10 bg-[#0b1018] px-2 py-1 text-xs"
+                    aria-label="Manual exercise"
+                  >
+                    {MANUAL_EXERCISES.map((exercise) => (
+                      <option key={exercise.id} value={exercise.id}>
+                        {exercise.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setManualReps((value) => Math.max(1, value - 1))}
+                    className="min-h-[40px] min-w-[40px] rounded-full border border-white/15 focus-visible:ring-2 focus-visible:ring-emerald-400"
+                    aria-label="Decrease reps"
+                  >
+                    −
+                  </button>
+                  <span className="min-w-8 text-center text-sm">{manualReps}</span>
+                  <button
+                    type="button"
+                    onClick={() => setManualReps((value) => value + 1)}
+                    className="min-h-[40px] min-w-[40px] rounded-full border border-white/15 focus-visible:ring-2 focus-visible:ring-emerald-400"
+                    aria-label="Increase reps"
+                  >
+                    +
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const exercise = MANUAL_EXERCISES.find((item) => item.id === manualExercise);
+                      if (!exercise) return;
+                      void persistManualSet({
+                        exerciseId: exercise.id,
+                        exerciseName: exercise.name,
+                        reps: exercise.hold ? 0 : manualReps,
+                        holdSeconds: exercise.hold ? manualReps : null,
+                      });
+                    }}
+                    className="min-h-[40px] rounded-full bg-[#b8ff2c] px-3 py-1 text-xs font-bold text-[#090c12] focus-visible:ring-2 focus-visible:ring-emerald-400"
+                  >
+                    Log
+                  </button>
+                </div>
+              ) : null}
+            </div>
+
             <form
-              className="mt-3 flex flex-col gap-2 sm:flex-row"
+              className="mt-2 flex flex-col gap-2 sm:flex-row"
               onSubmit={(event) => {
                 event.preventDefault();
                 if (draft.trim()) {
@@ -817,7 +1008,7 @@ export function Dashboard({
               <button
                 type="submit"
                 disabled={busy || !draft.trim()}
-                className="whitespace-nowrap rounded-2xl bg-[#b8ff2c] px-4 py-2 text-sm font-bold text-[#090c12] disabled:opacity-50"
+                className="min-h-[48px] w-full whitespace-nowrap rounded-2xl bg-[#b8ff2c] px-4 py-2 text-sm font-bold text-[#090c12] focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-50 md:w-auto"
               >
                 Log set
               </button>
@@ -1132,7 +1323,7 @@ export function Dashboard({
         />
       ) : null}
 
-      <footer className="mx-auto flex max-w-7xl items-center justify-between px-4 pb-8 text-sm text-[#93a0b5]">
+      <footer className="mx-auto flex max-w-7xl flex-col gap-2 px-4 pb-24 text-sm text-[#93a0b5] md:flex-row md:items-center md:justify-between md:pb-8">
         <p>Saaras v4 · Sarvam 105B · Bulbul v4-flash · Mayura Translate</p>
         <button
           type="button"
@@ -1318,6 +1509,32 @@ function NodeDetail({
         ) : null}
       </form>
     </aside>
+  );
+}
+
+function NextActionStrip({
+  setsToday,
+  dailyTargetSets,
+  onQuickWin,
+}: {
+  setsToday: number;
+  dailyTargetSets: number;
+  onQuickWin: () => void;
+}) {
+  const action = nextBestAction(setsToday, dailyTargetSets);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#b8ff2c]/20 bg-[#b8ff2c]/10 px-3 py-1.5 text-sm">
+      <p>{action.message}</p>
+      {action.quickWinLabel ? (
+        <button
+          type="button"
+          onClick={onQuickWin}
+          className="min-h-[48px] w-full rounded-full bg-[#b8ff2c] px-3 py-1 text-xs font-bold text-[#090c12] focus-visible:ring-2 focus-visible:ring-emerald-400 md:w-auto"
+        >
+          {action.quickWinLabel}
+        </button>
+      ) : null}
+    </div>
   );
 }
 
