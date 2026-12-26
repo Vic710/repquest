@@ -140,6 +140,13 @@ function migrateProfileColumns(db: Database.Database): void {
       `ALTER TABLE athlete_profiles ADD COLUMN completed_plan_days TEXT NOT NULL DEFAULT '[]'`,
     );
   }
+  db.exec(`
+    UPDATE athlete_profiles
+    SET current_streak = 0, longest_streak = 0
+    WHERE current_streak = 1
+      AND longest_streak = 1
+      AND user_id NOT IN (SELECT DISTINCT user_id FROM set_logs)
+  `);
 }
 
 export function parseCompletedDays(raw: unknown): number[] {
@@ -207,8 +214,8 @@ export function ensureProfile(userId: string): AthleteProfile {
       4,
       xp,
       rankForXp(xp),
-      1,
-      1,
+      0,
+      0,
       0,
       0,
       "[]",

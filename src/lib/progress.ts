@@ -14,7 +14,7 @@ export const STORAGE_KEY = "repquest.player.v1";
 
 export const DEFAULT_PLAYER: PlayerState = {
   xp: 980,
-  streak: 1,
+  streak: 0,
   lastWorkoutDate: null,
   language: "en-IN",
   loggedSets: [],
@@ -112,16 +112,6 @@ export function applySetLog(
   }
 
   return next;
-}
-
-export function setsLoggedToday(state: PlayerState, nodeId: string): number {
-  const today = todayStamp();
-  return state.loggedSets
-    .filter(
-      (entry) =>
-        entry.matchedNodeId === nodeId && entry.at.slice(0, 10) === today,
-    )
-    .reduce((sum, entry) => sum + entry.sets, 0);
 }
 
 export function nodeStatus(

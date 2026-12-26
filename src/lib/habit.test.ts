@@ -37,5 +37,9 @@ describe("habit cues", () => {
       longestStreak: 3,
     });
     expect(streakFromWorkoutDays(["2026-12-20"], "2026-12-26").currentStreak).toBe(0);
+    expect(streakFromWorkoutDays([], "2026-12-26")).toEqual({
+      currentStreak: 0,
+      longestStreak: 0,
+    });
   });
 });

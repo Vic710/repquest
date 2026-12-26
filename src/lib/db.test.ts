@@ -34,6 +34,8 @@ describe("sqlite persistence", () => {
 
     expect(first.userId).toBe("athlete-a");
     expect(second.xp).toBe(980);
+    expect(first.currentStreak).toBe(0);
+    expect(first.longestStreak).toBe(0);
     expect(ensureProfile("athlete-a").displayName).toBe("Asha");
     expect(ensureProfile("athlete-b").displayName).toBe("Athlete");
   });

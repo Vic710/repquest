@@ -40,6 +40,23 @@ describe("retention calculations", () => {
     ).toBe(false);
   });
 
+  it("starts the streak at 1 after the first set of a fresh profile", () => {
+    expect(
+      nextStreak({
+        currentStreak: 0,
+        longestStreak: 0,
+        streakFreezes: 0,
+        lastWorkoutDate: null,
+        today: "2026-12-26",
+      }),
+    ).toEqual({
+      currentStreak: 1,
+      longestStreak: 1,
+      streakFreezes: 0,
+      usedFreeze: false,
+    });
+  });
+
   it("continues a streak on consecutive days and spends a freeze after a gap", () => {
     expect(
       nextStreak({

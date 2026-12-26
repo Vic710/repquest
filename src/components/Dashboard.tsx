@@ -33,7 +33,7 @@ import {
   rankTitle,
   resetPlayer,
   savePlayer,
-  setsLoggedToday,
+  todayStamp,
   xpIntoLevel,
 } from "@/lib/progress";
 import type {
@@ -237,8 +237,12 @@ export function Dashboard({
   const level = levelFromXp(player.xp);
   const xpBar = xpIntoLevel(player.xp);
   const questNode = getNode(player.currentNodeByTrack.pull) ?? CALISTHENICS_KB[2];
-  const questSets = setsLoggedToday(player, questNode.id);
-  const questTarget = questNode.targetSets;
+  const questSets = journey
+    ? journey.todaySets.reduce((sum, log) => sum + log.sets, 0)
+    : player.loggedSets
+        .filter((entry) => entry.at.slice(0, 10) === todayStamp())
+        .reduce((sum, entry) => sum + entry.sets, 0);
+  const questTarget = Math.max(1, journey?.profile.dailyTargetSets ?? 3);
   const questProgress = Math.min(100, Math.round((questSets / questTarget) * 100));
   const nextUnlock = questNode.nextNodeId
     ? getNode(questNode.nextNodeId)?.name
@@ -624,13 +628,13 @@ export function Dashboard({
   return (
     <div className="rq-grid min-h-screen">
       <header className="sticky top-0 z-20 border-b border-white/5 bg-[#090c12]/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-2 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-2 md:gap-1 md:py-1 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#b8ff2c] text-lg font-black text-[#090c12] shadow-[0_0_24px_rgba(184,255,44,0.35)]">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#b8ff2c] text-lg font-black text-[#090c12] shadow-[0_0_24px_rgba(184,255,44,0.35)] md:h-9 md:w-9 md:text-base">
               RQ
             </div>
             <div>
-              <p className="font-[family-name:var(--font-bebas)] text-3xl leading-none tracking-wide">
+              <p className="font-[family-name:var(--font-bebas)] text-3xl leading-none tracking-wide md:text-2xl">
                 RepQuest
               </p>
               <p className="text-xs uppercase tracking-[0.22em] text-[#93a0b5]">
@@ -712,8 +716,8 @@ export function Dashboard({
         ))}
       </nav>
 
-      <main className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3">
-        <section className="rq-card flex flex-wrap items-center justify-between gap-2 rounded-3xl px-4 py-2 text-sm">
+      <main className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 md:gap-2 md:py-1.5">
+        <section className="rq-card flex flex-wrap items-center justify-between gap-2 rounded-3xl px-4 py-2 text-sm md:py-1">
           <div className="flex flex-wrap gap-2">
             {RANK_LADDER.map((rank) => (
               <span
@@ -885,8 +889,8 @@ export function Dashboard({
         ) : null}
 
         <section className={`grid gap-3 lg:grid-cols-12 ${view === "dashboard" ? "" : "hidden"}`}>
-          <article className="rq-card rq-glow rounded-[28px] p-4 lg:col-span-5">
-            <div className="mb-3 flex items-center justify-between gap-3">
+          <article className="rq-card rq-glow rounded-[28px] p-4 md:p-3 lg:col-span-5">
+            <div className="mb-3 flex items-center justify-between gap-3 md:mb-2">
               <div>
                 <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Hands-Free Sarvam Voice Coach</p>
                 <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-none">
@@ -944,7 +948,7 @@ export function Dashboard({
                   <select
                     value={manualExercise}
                     onChange={(event) => setManualExercise(event.target.value)}
-                    className="min-h-[40px] rounded-xl border border-white/10 bg-[#0b1018] px-2 py-1 text-xs"
+                    className="min-h-[44px] rounded-xl border border-white/10 bg-[#0b1018] px-2 py-1 text-xs"
                     aria-label="Manual exercise"
                   >
                     {MANUAL_EXERCISES.map((exercise) => (
@@ -956,7 +960,7 @@ export function Dashboard({
                   <button
                     type="button"
                     onClick={() => setManualReps((value) => Math.max(1, value - 1))}
-                    className="min-h-[40px] min-w-[40px] rounded-full border border-white/15 focus-visible:ring-2 focus-visible:ring-emerald-400"
+                    className="min-h-[44px] min-w-[44px] rounded-full border border-white/15 focus-visible:ring-2 focus-visible:ring-emerald-400"
                     aria-label="Decrease reps"
                   >
                     −
@@ -965,7 +969,7 @@ export function Dashboard({
                   <button
                     type="button"
                     onClick={() => setManualReps((value) => value + 1)}
-                    className="min-h-[40px] min-w-[40px] rounded-full border border-white/15 focus-visible:ring-2 focus-visible:ring-emerald-400"
+                    className="min-h-[44px] min-w-[44px] rounded-full border border-white/15 focus-visible:ring-2 focus-visible:ring-emerald-400"
                     aria-label="Increase reps"
                   >
                     +
@@ -982,7 +986,7 @@ export function Dashboard({
                         holdSeconds: exercise.hold ? manualReps : null,
                       });
                     }}
-                    className="min-h-[40px] rounded-full bg-[#b8ff2c] px-3 py-1 text-xs font-bold text-[#090c12] focus-visible:ring-2 focus-visible:ring-emerald-400"
+                    className="min-h-[44px] rounded-full bg-[#b8ff2c] px-3 py-1 text-xs font-bold text-[#090c12] focus-visible:ring-2 focus-visible:ring-emerald-400"
                   >
                     Log
                   </button>
@@ -1017,8 +1021,8 @@ export function Dashboard({
             <PipelineStrip pipeline={pipeline} />
           </article>
 
-          <article className="rq-card rounded-[28px] p-4 lg:col-span-7">
-            <div className="mb-3 flex items-start justify-between gap-4">
+          <article className="rq-card rounded-[28px] p-4 md:p-3 lg:col-span-7">
+            <div className="mb-3 flex items-start justify-between gap-4 md:mb-2">
               <div>
                 <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Today&apos;s Quest</p>
                 <h1 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-none">
@@ -1030,7 +1034,7 @@ export function Dashboard({
               </div>
               <QuestRing progress={questProgress} />
             </div>
-            <div className="mb-3 h-2 overflow-hidden rounded-full bg-white/10">
+            <div className="mb-3 h-2 overflow-hidden rounded-full bg-white/10 md:mb-2">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-[#b8ff2c] to-emerald-400 transition-all duration-700"
                 style={{ width: `${questProgress}%` }}
@@ -1523,7 +1527,7 @@ function NextActionStrip({
 }) {
   const action = nextBestAction(setsToday, dailyTargetSets);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#b8ff2c]/20 bg-[#b8ff2c]/10 px-3 py-1.5 text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#b8ff2c]/20 bg-[#b8ff2c]/10 px-3 py-1.5 text-sm md:py-1">
       <p>{action.message}</p>
       {action.quickWinLabel ? (
         <button
