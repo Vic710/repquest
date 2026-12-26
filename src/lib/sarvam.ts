@@ -186,6 +186,68 @@ export async function synthesizeSpeech(options: {
   return { audioBase64, modelUsed };
 }
 
+async function requestTranslate(payload: {
+  input: string;
+  sourceLanguage: string;
+  targetLanguage: string;
+  model: "mayura:v1" | "sarvam-translate:v1";
+}): Promise<Response> {
+  return fetch(`${SARVAM_BASE}/translate`, {
+    method: "POST",
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({
+      input: payload.input.slice(0, payload.model === "mayura:v1" ? 1000 : 2000),
+      source_language_code: payload.sourceLanguage,
+      target_language_code: payload.targetLanguage,
+      model: payload.model,
+      mode: "modern-colloquial",
+    }),
+  });
+}
+
+export async function translateText(options: {
+  input: string;
+  sourceLanguage?: string;
+  targetLanguage: string;
+}): Promise<{ translatedText: string; sourceLanguage: string; modelUsed: string }> {
+  const sourceLanguage = options.sourceLanguage ?? "en-IN";
+  let modelUsed: "mayura:v1" | "sarvam-translate:v1" = "mayura:v1";
+  let response = await requestTranslate({
+    input: options.input,
+    sourceLanguage,
+    targetLanguage: options.targetLanguage,
+    model: modelUsed,
+  });
+
+  if (response.status === 400) {
+    modelUsed = "sarvam-translate:v1";
+    response = await requestTranslate({
+      input: options.input,
+      sourceLanguage,
+      targetLanguage: options.targetLanguage,
+      model: modelUsed,
+    });
+  }
+
+  if (!response.ok) {
+    throw new SarvamApiError(response.status, await readError(response));
+  }
+
+  const data = (await response.json()) as {
+    translated_text?: string;
+    source_language_code?: string;
+  };
+  if (!data.translated_text) {
+    throw new SarvamApiError(502, "Sarvam Translate returned no text");
+  }
+
+  return {
+    translatedText: data.translated_text,
+    sourceLanguage: data.source_language_code ?? sourceLanguage,
+    modelUsed,
+  };
+}
+
 export function jsonError(error: unknown): Response {
   if (error instanceof SarvamConfigError) {
     return Response.json(

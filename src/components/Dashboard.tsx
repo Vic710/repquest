@@ -1,10 +1,14 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { FormChecker } from "@/components/FormChecker";
+import { moveForNode, type TutorialMove } from "@/components/TutorialViewer";
 import {
   CALISTHENICS_KB,
   TRACKS,
   getNode,
+  mobilityFor,
   nodesForTrack,
 } from "@/data/calisthenics-kb";
 import { LANGUAGES } from "@/lib/languages";
@@ -14,6 +18,7 @@ import {
   levelFromXp,
   loadPlayer,
   nodeStatus,
+  RANK_LADDER,
   rankTitle,
   resetPlayer,
   savePlayer,
@@ -29,8 +34,16 @@ import type {
   SkillNode,
   SkillTrack,
   SttResponse,
+  TranslateResponse,
   TtsResponse,
 } from "@/lib/types";
+
+const TutorialViewer = dynamic(
+  () => import("@/components/TutorialViewer").then((mod) => mod.TutorialViewer),
+  { ssr: false },
+);
+
+type AppView = "dashboard" | "form" | "tutorial" | "tree";
 
 type StageState = "idle" | "active" | "done" | "error" | "skipped";
 
@@ -91,6 +104,12 @@ export function Dashboard() {
   const [pipeline, setPipeline] = useState<PipelineState>(IDLE_PIPELINE);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [view, setView] = useState<AppView>("dashboard");
+  const [tutorialPlaying, setTutorialPlaying] = useState(true);
+  const [tutorialSpeed, setTutorialSpeed] = useState(1);
+  const [tutorialPhase, setTutorialPhase] = useState(0.25);
+  const [translatedCues, setTranslatedCues] = useState<string[] | null>(null);
+  const translationCache = useRef<Record<string, string[]>>({});
 
   const mediaRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -335,11 +354,55 @@ export function Dashboard() {
 
   const setResult = coach?.kind === "set" ? (coach as CoachSetResult) : null;
   const doubtResult = coach?.kind === "doubt" ? (coach as CoachDoubtResult) : null;
+  const loggedSets = setResult ? setResult.questDelta || setResult.sets || 1 : 0;
+  const tutorialMove: TutorialMove = moveForNode(selectedNode.id, selectedNode.track);
+
+  useEffect(() => {
+    if (!tutorialPlaying || view !== "tutorial") return;
+    const timer = window.setInterval(() => {
+      setTutorialPhase((current) => (current + 0.02 * tutorialSpeed) % 1);
+    }, 40);
+    return () => window.clearInterval(timer);
+  }, [tutorialPlaying, tutorialSpeed, view]);
+
+  async function translateSelectedNode() {
+    if (player.language === "en-IN") {
+      setTranslatedCues(null);
+      return;
+    }
+    const cacheKey = `${selectedNode.id}:${player.language}`;
+    if (translationCache.current[cacheKey]) {
+      setTranslatedCues(translationCache.current[cacheKey]);
+      return;
+    }
+    const input = [
+      ...selectedNode.formCues,
+      ...selectedNode.commonMistakes,
+      selectedNode.regression,
+      mobilityFor(selectedNode),
+    ].join("\n");
+    const response = await fetch("/api/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        input,
+        target_language_code: player.language,
+      }),
+    });
+    if (!response.ok) {
+      setError(await readError(response));
+      return;
+    }
+    const data = (await response.json()) as TranslateResponse;
+    const lines = data.translatedText.split("\n").filter(Boolean);
+    translationCache.current[cacheKey] = lines;
+    setTranslatedCues(lines);
+  }
 
   return (
     <div className="rq-grid min-h-screen">
       <header className="sticky top-0 z-20 border-b border-white/5 bg-[#090c12]/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#b8ff2c] text-lg font-black text-[#090c12] shadow-[0_0_24px_rgba(184,255,44,0.35)]">
               RQ
@@ -394,14 +457,112 @@ export function Dashboard() {
         </div>
       </header>
 
-      <main className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-6">
+      <nav className="mx-auto flex max-w-7xl flex-wrap gap-2 px-4 pt-4">
+        {(
+          [
+            ["dashboard", "Dashboard"],
+            ["form", "Form Checker"],
+            ["tutorial", "3D Tutorial"],
+            ["tree", "Skill Tree / RAG"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setView(id)}
+            className={`rounded-full px-4 py-2 text-sm font-semibold ${
+              view === id ? "bg-[#b8ff2c] text-[#090c12]" : "border border-white/10 bg-white/5"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      <main className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4">
+        <section className="rq-card flex flex-wrap items-center justify-between gap-3 rounded-3xl px-4 py-3 text-sm">
+          <div className="flex flex-wrap gap-2">
+            {RANK_LADDER.map((rank) => (
+              <span
+                key={rank}
+                className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase ${
+                  rankTitle(level) === rank ? "bg-[#b8ff2c] text-[#090c12]" : "bg-white/10 text-[#93a0b5]"
+                }`}
+              >
+                {rank}
+              </span>
+            ))}
+          </div>
+          <label className="flex items-center gap-2 text-xs text-[#93a0b5]">
+            <input
+              type="checkbox"
+              checked={player.streakFreeze}
+              onChange={(event) =>
+                setPlayer((current) => ({ ...current, streakFreeze: event.target.checked }))
+              }
+            />
+            Streak freeze
+          </label>
+          <p className="text-xs text-[#93a0b5]">
+            PR log · {player.loggedSets[0] ? `${player.loggedSets[0].exercise} ${player.loggedSets[0].reps || player.loggedSets[0].holdSeconds}` : "No sets yet"}
+          </p>
+        </section>
         {sarvamConfigured === false ? (
           <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
             Sarvam API key is missing on the server. Add `SARVAM_API_KEY` to `.env.local` and restart `npm run dev`.
           </div>
         ) : null}
 
-        <section className="grid gap-5 xl:grid-cols-[0.92fr_1.08fr]">
+        {view === "form" ? (
+          <FormChecker
+            busy={busy}
+            onAnalyze={(telemetry) =>
+              void runCoachLoop(`Form check telemetry: ${telemetry}`, {
+                skipStt: true,
+                mode: "doubt",
+                nodeId: selectedNode.id,
+              })
+            }
+          />
+        ) : null}
+
+        {view === "tutorial" ? (
+          <section className="rq-card rounded-[28px] p-5">
+            <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Interactive 3D Tutorial</p>
+            <h2 className="font-[family-name:var(--font-bebas)] text-4xl">{selectedNode.name}</h2>
+            <TutorialViewer
+              move={tutorialMove}
+              playing={tutorialPlaying}
+              speed={tutorialSpeed}
+              phase={tutorialPhase}
+              highlight={tutorialMove === "l-sit" || tutorialMove === "pistol" ? "hip" : "elbow"}
+            />
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => setTutorialPlaying((value) => !value)} className="rounded-full bg-[#b8ff2c] px-3 py-2 text-xs font-bold text-[#090c12]">
+                {tutorialPlaying ? "Pause" : "Play"}
+              </button>
+              <button type="button" onClick={() => setTutorialSpeed(0.5)} className="rounded-full border border-white/15 px-3 py-2 text-xs">0.5x</button>
+              <button type="button" onClick={() => setTutorialSpeed(1)} className="rounded-full border border-white/15 px-3 py-2 text-xs">1x</button>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.01}
+                value={tutorialPhase}
+                onChange={(event) => {
+                  setTutorialPlaying(false);
+                  setTutorialPhase(Number(event.target.value));
+                }}
+                className="w-48"
+              />
+              <span className="text-xs text-[#93a0b5]">
+                {tutorialPhase < 0.25 ? "Eccentric" : tutorialPhase < 0.5 ? "Bottom" : tutorialPhase < 0.75 ? "Concentric" : "Lockout"}
+              </span>
+            </div>
+          </section>
+        ) : null}
+
+        <section className={`grid gap-4 xl:grid-cols-[0.92fr_1.08fr] ${view === "dashboard" ? "" : "hidden"}`}>
           <article className="rq-card rounded-[28px] p-6">
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
@@ -429,25 +590,25 @@ export function Dashboard() {
             <p className="mt-4 text-sm leading-6 text-[#c5d0e0]">{questNode.unlockBenchmark}</p>
           </article>
 
-          <article className="rq-card rq-glow rounded-[28px] p-6">
+          <article className="rq-card rq-glow rounded-[28px] p-4">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Hands-Free Sarvam Voice Coach</p>
-                <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none">
-                  Speak the set. Hear the next cue.
-                </h2>
+            <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-none">
+                Speak the set. Hear the next cue.
+              </h2>
               </div>
               <span className="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-300">
                 Live pipeline
               </span>
             </div>
 
-            <div className="flex flex-col items-center gap-4 rounded-3xl border border-white/5 bg-black/20 px-4 py-6">
+            <div className={`flex flex-col items-center gap-2 rounded-3xl border border-white/5 bg-black/20 px-4 ${coach ? "py-2" : "py-3"}`}>
               <button
                 type="button"
                 onClick={() => void toggleRecording()}
                 disabled={busy && !recording}
-                className={`flex h-24 w-24 items-center justify-center rounded-full text-3xl transition ${
+                className={`flex items-center justify-center rounded-full transition ${coach ? "h-12 w-12 text-xl" : "h-16 w-16 text-2xl"} ${
                   recording
                     ? "rq-mic-live bg-red-500 text-white"
                     : "bg-[#b8ff2c] text-[#090c12] hover:scale-105"
@@ -517,7 +678,7 @@ export function Dashboard() {
             {setResult ? (
               <div className="mt-3 flex flex-wrap gap-2">
                 <span className="rounded-full bg-[#b8ff2c] px-3 py-1 text-xs font-bold text-[#090c12]">
-                  +{setResult.xpEarned} XP · +{setResult.questDelta} Set
+                  +{setResult.xpEarned} XP · +{loggedSets} Set
                 </span>
                 <span className="rounded-full bg-white/10 px-3 py-1 text-xs">
                   {setResult.exercise} · {setResult.holdSeconds ? `${setResult.holdSeconds}s` : `${setResult.reps} reps`}
@@ -529,6 +690,11 @@ export function Dashboard() {
               <div className="mt-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-3 text-sm leading-6 text-emerald-50">
                 {setResult?.formNote ? <p className="mb-1 text-emerald-200">{setResult.formNote}</p> : null}
                 <p>{doubtResult?.answer ?? coach.coachCue}</p>
+                {coach.ragNodeIds?.length ? (
+                  <p className="mt-2 text-xs text-emerald-200">
+                    Sources · {coach.ragNodeIds.join(", ")}
+                  </p>
+                ) : null}
               </div>
             ) : null}
 
@@ -561,7 +727,7 @@ export function Dashboard() {
           </article>
         </section>
 
-        <section className="rq-card rounded-[28px] p-6">
+        <section className={`rq-card rounded-[28px] p-6 ${view === "tree" || view === "dashboard" ? "" : "hidden"}`}>
           <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Skill Tree & Knowledge Base</p>
@@ -629,7 +795,10 @@ export function Dashboard() {
               node={selectedNode}
               doubt={doubt}
               busy={busy}
+              translatedCues={translatedCues}
+              ragNodeIds={coach?.ragNodeIds ?? []}
               onDoubtChange={setDoubt}
+              onTranslate={() => void translateSelectedNode()}
               onAsk={() => {
                 if (doubt.trim()) {
                   void runCoachLoop(doubt.trim(), {
@@ -645,7 +814,7 @@ export function Dashboard() {
       </main>
 
       <footer className="mx-auto flex max-w-7xl items-center justify-between px-4 pb-8 text-sm text-[#93a0b5]">
-        <p>Saaras v4 · Sarvam 105B · Bulbul v4-flash</p>
+        <p>Saaras v4 · Sarvam 105B · Bulbul v4-flash · Mayura Translate</p>
         <button
           type="button"
           onClick={() => {
@@ -707,7 +876,7 @@ function PipelineStrip({ pipeline }: { pipeline: PipelineState }) {
   ] as const;
 
   return (
-    <div className="mt-4 grid gap-2 md:grid-cols-3">
+            <div className="mt-3 grid gap-2 md:grid-cols-3">
       {stages.map((stage) => (
         <div
           key={stage.key}
@@ -749,13 +918,19 @@ function NodeDetail({
   node,
   doubt,
   busy,
+  translatedCues,
+  ragNodeIds,
   onDoubtChange,
+  onTranslate,
   onAsk,
 }: {
   node: SkillNode;
   doubt: string;
   busy: boolean;
+  translatedCues: string[] | null;
+  ragNodeIds: string[];
   onDoubtChange: (value: string) => void;
+  onTranslate: () => void;
   onAsk: () => void;
 }) {
   return (
@@ -769,6 +944,10 @@ function NodeDetail({
         <p>
           <span className="text-[#93a0b5]">Regression · </span>
           {node.regression}
+        </p>
+        <p>
+          <span className="text-[#93a0b5]">Mobility prep · </span>
+          {mobilityFor(node)}
         </p>
       </div>
       <form
@@ -793,6 +972,23 @@ function NodeDetail({
         >
           Solve with Sarvam 105B
         </button>
+        <button
+          type="button"
+          onClick={onTranslate}
+          className="w-full rounded-2xl border border-[#b8ff2c]/40 px-4 py-2 text-sm font-semibold text-[#b8ff2c]"
+        >
+          Translate cues with Mayura
+        </button>
+        {translatedCues ? (
+          <ul className="list-disc space-y-1 pl-5 text-sm text-[#d7e0ee]">
+            {translatedCues.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        ) : null}
+        {ragNodeIds.length ? (
+          <p className="text-xs text-[#93a0b5]">Retrieved nodes · {ragNodeIds.join(", ")}</p>
+        ) : null}
       </form>
     </aside>
   );

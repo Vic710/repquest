@@ -151,7 +151,7 @@ export const CALISTHENICS_KB: SkillNode[] = [
     ],
     commonMistakes: ["Kipping the hip.", "Incomplete lock-off at the top."],
     regression: "One-arm negatives and assisted one-arm pulls with a towel.",
-    nextNodeId: null,
+    nextNodeId: "pull-tuck-lever",
   },
   {
     id: "push-incline",
@@ -254,7 +254,7 @@ export const CALISTHENICS_KB: SkillNode[] = [
     ],
     commonMistakes: ["Losing the lean as reps get hard.", "Piking the hips."],
     regression: "Planche leans, 3×20s, then standard push-ups.",
-    nextNodeId: null,
+    nextNodeId: "push-dips",
   },
   {
     id: "legs-squat",
@@ -557,6 +557,90 @@ export const CALISTHENICS_KB: SkillNode[] = [
     ],
     commonMistakes: ["Early transition.", "Kipping so hard the bar path collapses."],
     regression: "Banded muscle-ups or jumping transitions.",
+    nextNodeId: "skills-front-lever",
+  },
+  {
+    id: "pull-tuck-lever",
+    track: "pull",
+    name: "Tuck Front Lever",
+    shortName: "Tuck Lever",
+    order: 7,
+    unlockBenchmark: "3×10s tuck front lever, hips level with shoulders",
+    targetSets: 3,
+    targetHoldSeconds: 10,
+    xpPerSet: 120,
+    aliases: ["tuck front lever", "tuck lever"],
+    formCues: [
+      "Depress the scapulae and keep the arms straight.",
+      "Pull the bar toward the hips without bending the elbows.",
+      "Keep the tuck compact and the hips from dropping.",
+    ],
+    commonMistakes: ["Bent elbows.", "Hips sagging below the shoulders."],
+    regression: "Tuck front lever raises or ice-cream makers.",
+    mobilityPrep: "Scapular pull-ups and straight-arm hangs, 2×20s.",
+    nextNodeId: "pull-front-lever",
+  },
+  {
+    id: "pull-front-lever",
+    track: "pull",
+    name: "Front Lever",
+    shortName: "Front Lever",
+    order: 8,
+    unlockBenchmark: "3×5s full front lever, body parallel to the floor",
+    targetSets: 3,
+    targetHoldSeconds: 5,
+    xpPerSet: 150,
+    aliases: ["front lever", "full front lever"],
+    formCues: [
+      "Straight arms, depressed shoulders, posterior pelvic tilt.",
+      "Squeeze glutes so the body stays one line.",
+      "Look slightly forward, not at the feet.",
+    ],
+    commonMistakes: ["Piking the hips.", "Bending the elbows to fake the line."],
+    regression: "Advanced tuck or one-leg front lever.",
+    mobilityPrep: "German hang prep and scapular depression drills.",
+    nextNodeId: null,
+  },
+  {
+    id: "push-dips",
+    track: "push",
+    name: "Straight Bar Dips",
+    shortName: "Bar Dips",
+    order: 6,
+    unlockBenchmark: "3×8 straight-bar dips, shoulders below elbows",
+    targetSets: 3,
+    targetReps: 8,
+    xpPerSet: 90,
+    aliases: ["dip", "bar dip", "straight bar dip"],
+    formCues: [
+      "Support lockout with shoulders packed.",
+      "Lower until the shoulders pass the elbows.",
+      "Keep the chest proud and the legs quiet.",
+    ],
+    commonMistakes: ["Partial depth.", "Shoulders rolling forward at the bottom."],
+    regression: "Bench dips or band-assisted bar dips.",
+    mobilityPrep: "Shoulder extension stretch and scapular push-ups.",
+    nextNodeId: null,
+  },
+  {
+    id: "skills-front-lever",
+    track: "skills",
+    name: "Front Lever Line",
+    shortName: "FL Line",
+    order: 6,
+    unlockBenchmark: "3×8s front lever with a hollow, horizontal line",
+    targetSets: 3,
+    targetHoldSeconds: 8,
+    xpPerSet: 145,
+    aliases: ["front lever skill", "lever line"],
+    formCues: [
+      "Own the tuck lever before opening the hips.",
+      "Keep elbows locked and lats packed.",
+      "Film from the side to check the hip line.",
+    ],
+    commonMistakes: ["Opening the lever before the tuck is quiet.", "Looking at the feet and losing tension."],
+    regression: "Tuck front lever holds.",
+    mobilityPrep: "Hollow body rocks and straight-arm lat stretch.",
     nextNodeId: null,
   },
 ];
@@ -591,6 +675,13 @@ export function nodesForTrack(track: SkillTrack): SkillNode[] {
   );
 }
 
+export function mobilityFor(node: SkillNode): string {
+  return (
+    node.mobilityPrep ??
+    `Prep ${node.name} with 60s of easy reps of the regression: ${node.regression}`
+  );
+}
+
 export function kbAsGroundingText(nodes: SkillNode[]): string {
   return nodes
     .map((node) => {
@@ -603,6 +694,7 @@ export function kbAsGroundingText(nodes: SkillNode[]): string {
         `Form cues: ${node.formCues.join(" ")}`,
         `Common mistakes: ${node.commonMistakes.join(" ")}`,
         `Regression: ${node.regression}`,
+        `Mobility prep: ${mobilityFor(node)}`,
         `Next node: ${node.nextNodeId ?? "track complete"}`,
         `Aliases: ${node.aliases.join(", ")}`,
       ].join("\n");

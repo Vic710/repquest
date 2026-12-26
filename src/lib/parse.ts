@@ -153,7 +153,7 @@ export function normalizeSetResult(
     sets,
     holdSeconds,
     xpEarned,
-    questDelta: clamp(asNumber(raw?.questDelta, sets), 0, 12),
+    questDelta: Math.max(1, clamp(asNumber(raw?.questDelta, sets || 1), 0, 12) || sets || 1),
     formNote: asString(raw?.formNote, heuristic.formNote),
     coachCue:
       asString(raw?.coachCue) ||

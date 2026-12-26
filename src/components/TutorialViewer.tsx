@@ -1,0 +1,113 @@
+"use client";
+
+import { Canvas, useFrame } from "@react-three/fiber";
+import { Grid, OrbitControls } from "@react-three/drei";
+import { useMemo, useRef } from "react";
+import type { Group } from "three";
+
+export type TutorialMove =
+  | "pull-up"
+  | "push-up"
+  | "dip"
+  | "l-sit"
+  | "handstand"
+  | "pistol";
+
+interface TutorialViewerProps {
+  move: TutorialMove;
+  playing: boolean;
+  speed: number;
+  phase: number;
+  highlight: string;
+}
+
+function Figure({ move, playing, speed, phase, highlight }: TutorialViewerProps) {
+  const group = useRef<Group>(null);
+  const clock = useRef(phase);
+
+  useFrame((_, delta) => {
+    if (playing) {
+      clock.current = (clock.current + delta * speed * 0.35) % 1;
+    } else {
+      clock.current = phase;
+    }
+    if (group.current) {
+      group.current.rotation.y = Math.sin(clock.current * Math.PI * 2) * 0.15;
+    }
+  });
+
+  const pose = useMemo(() => poseFor(move, phase), [move, phase]);
+
+  return (
+    <group ref={group} position={[0, pose.rootY, 0]}>
+      <mesh position={[0, 1.35, 0]}>
+        <sphereGeometry args={[0.16, 24, 24]} />
+        <meshStandardMaterial color="#f4f7fb" />
+      </mesh>
+      <mesh position={[0, 0.95, 0]}>
+        <capsuleGeometry args={[0.16, 0.55, 8, 16]} />
+        <meshStandardMaterial color="#1f2937" />
+      </mesh>
+      <Limb position={[-0.28, 1.05, 0]} rotation={[0, 0, pose.arm]} color={highlight === "shoulder" || highlight === "elbow" ? "#b8ff2c" : "#93a0b5"} />
+      <Limb position={[0.28, 1.05, 0]} rotation={[0, 0, -pose.arm]} color={highlight === "shoulder" || highlight === "elbow" ? "#b8ff2c" : "#93a0b5"} />
+      <Limb position={[-0.12, 0.45, 0]} rotation={[pose.leg, 0, 0]} color={highlight === "hip" || highlight === "knee" ? "#34d399" : "#93a0b5"} />
+      <Limb position={[0.12, 0.45, 0]} rotation={[pose.leg, 0, 0]} color={highlight === "hip" || highlight === "knee" ? "#34d399" : "#93a0b5"} />
+    </group>
+  );
+}
+
+function Limb({
+  position,
+  rotation,
+  color,
+}: {
+  position: [number, number, number];
+  rotation: [number, number, number];
+  color: string;
+}) {
+  return (
+    <mesh position={position} rotation={rotation}>
+      <capsuleGeometry args={[0.06, 0.42, 6, 12]} />
+      <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.25} />
+    </mesh>
+  );
+}
+
+function poseFor(move: TutorialMove, phase: number) {
+  const wave = Math.sin(phase * Math.PI);
+  switch (move) {
+    case "pull-up":
+      return { rootY: 0.2 + wave * 0.45, arm: 0.2 + wave * 1.4, leg: 0.1 };
+    case "push-up":
+      return { rootY: 0.15, arm: 0.4 + wave * 0.8, leg: 1.4 };
+    case "dip":
+      return { rootY: 0.35 - wave * 0.25, arm: 0.3 + wave * 1.1, leg: 0.2 };
+    case "l-sit":
+      return { rootY: 0.25, arm: 0.1, leg: 1.5 };
+    case "handstand":
+      return { rootY: 0.9, arm: 3.0, leg: 3.0 };
+    case "pistol":
+      return { rootY: 0.2, arm: 0.8, leg: 0.2 + wave * 1.2 };
+  }
+}
+
+export function TutorialViewer(props: TutorialViewerProps) {
+  return (
+    <Canvas camera={{ position: [2.4, 1.6, 2.8], fov: 42 }} className="h-[360px] w-full rounded-3xl bg-[#0b1018]">
+      <ambientLight intensity={0.7} />
+      <directionalLight position={[3, 5, 2]} intensity={1.4} />
+      <Figure {...props} />
+      <Grid args={[8, 8]} cellColor="#1f2937" sectionColor="#b8ff2c" fadeDistance={12} />
+      <OrbitControls enablePan={false} />
+    </Canvas>
+  );
+}
+
+export function moveForNode(nodeId: string, track: string): TutorialMove {
+  if (nodeId.includes("l-sit") || nodeId.includes("lsit")) return "l-sit";
+  if (nodeId.includes("handstand") || nodeId.includes("hs")) return "handstand";
+  if (nodeId.includes("pistol") || track === "legs") return "pistol";
+  if (nodeId.includes("dip")) return "dip";
+  if (track === "push") return "push-up";
+  return "pull-up";
+}

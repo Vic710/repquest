@@ -2,7 +2,7 @@
 
 **Duolingo for calisthenics.** Daily quests, a progression skill tree, a curated bodyweight knowledge base, and a real-time Sarvam AI voice coach that hears your set in English, Hinglish, or Indic languages, logs reps and XP, and speaks the next cue.
 
-Built for the **Sarvam Year-End Hackathon 2026** — Track: *Hit the Gym*. Checkpoint 2 is a Next.js vertical slice that runs Saaras STT, Sarvam 105B, and Bulbul TTS end-to-end.
+Built for the **Sarvam Year-End Hackathon 2026** — Track: *Hit the Gym*. The app runs Saaras STT, Sarvam 105B, Bulbul TTS, and Mayura Translate, plus a MediaPipe form checker and interactive 3D tutorials.
 
 ## Sarvam products used
 
@@ -12,6 +12,7 @@ Built for the **Sarvam Year-End Hackathon 2026** — Track: *Hit the Gym*. Check
 | 2 | **Sarvam 105B** | `sarvam-105b-conversations` | Fast set parsing, XP, and a spoken coaching cue |
 | 2b | **Sarvam 105B** | `sarvam-105b` | Grounded form / progression doubt solving over the local KB |
 | 3 | **Bulbul** text-to-speech | `bulbul:v4-flash` | Speaks the cue (`speaker: shubh_enhi_ads`, fallback `bulbul:v3` / `shubh`) |
+| 4 | **Mayura** translate | `mayura:v1` | Translates skill-tree cues on demand (fallback `sarvam-translate:v1`) |
 
 Deprecated models such as `sarvam-m` are not used.
 
@@ -46,11 +47,16 @@ Browser (MediaRecorder / quick chips / text)
         │ base64 WAV
         ▼
  Auto-play "Spoken by Sarvam Bulbul" + XP / skill-tree update (localStorage)
+
+ POST /api/translate ──► Mayura v1 (fallback sarvam-translate:v1)
+        │ translated skill-tree cues, cached in the browser
 ```
 
 The Sarvam API key stays on the server (`process.env.SARVAM_API_KEY`). Browser code only talks to `/api/stt`, `/api/coach`, `/api/tts`, and `/api/health`.
 
-Knowledge base tracks: **Pull**, **Push**, **Legs**, **Core**, and **Skills** (handstand, L-sit, muscle-up), with Recommended Routine / Overcoming Gravity-style unlocks such as `3×8` clean reps or a `3×30s` hold.
+Knowledge base tracks: **Pull**, **Push**, **Legs**, **Core**, and **Skills** (handstand, L-sit, muscle-up, front lever, pistol squat), with Recommended Routine / Overcoming Gravity / Hybrid Calisthenics unlocks such as `3×8` clean reps or a `3×30s` hold.
+
+The **Form Checker** tab uses MediaPipe `PoseLandmarker` for webcam and uploads, plus instant demo poses. Measured joint angles go to Sarvam 105B and Bulbul for a spoken correction. The **3D Tutorial** tab animates the selected skill-tree movement with Three.js.
 
 ## Local setup
 
@@ -108,6 +114,7 @@ Hands-free path: **Tap to Speak** records with `MediaRecorder`, then runs STT �
 | `/api/stt` | `POST` | `https://api.sarvam.ai/speech-to-text` |
 | `/api/coach` | `POST` | `https://api.sarvam.ai/v2/chat/completions` |
 | `/api/tts` | `POST` | `https://api.sarvam.ai/text-to-speech` |
+| `/api/translate` | `POST` | `https://api.sarvam.ai/translate` |
 
 All Sarvam calls send `api-subscription-key`.
 
@@ -115,4 +122,5 @@ All Sarvam calls send `api-subscription-key`.
 
 - Next.js App Router, TypeScript, Tailwind CSS
 - Local persistence for streak, XP, logged sets, and unlocked nodes
-- Vitest coverage for RAG retrieval, set parsing, progress, health, coach, and TTS fallback
+- MediaPipe Pose form checker and React Three Fiber tutorials
+- Vitest coverage for RAG retrieval, set parsing, pose faults, progress, health, coach, translate fallback, and TTS fallback
