@@ -9,9 +9,21 @@ export type TutorialMove =
   | "pull-up"
   | "push-up"
   | "dip"
+  | "squat"
+  | "plank"
+  | "pike-push-up"
   | "l-sit"
   | "handstand"
   | "pistol";
+
+export const CORE_TUTORIAL_MOVES: { id: TutorialMove; label: string }[] = [
+  { id: "push-up", label: "Push-ups" },
+  { id: "squat", label: "Squats" },
+  { id: "pull-up", label: "Pull-ups" },
+  { id: "plank", label: "Plank" },
+  { id: "dip", label: "Dips" },
+  { id: "pike-push-up", label: "Pike Push-ups" },
+];
 
 interface TutorialViewerProps {
   move: TutorialMove;
@@ -39,7 +51,7 @@ function Figure({ move, playing, speed, phase, highlight }: TutorialViewerProps)
   const pose = useMemo(() => poseFor(move, phase), [move, phase]);
 
   return (
-    <group ref={group} position={[0, pose.rootY - 0.18, 0]} scale={1.34}>
+    <group ref={group} position={[0, pose.rootY - 0.18, 0]} rotation={[pose.tilt, 0, 0]} scale={1.34}>
       <mesh position={[0, 1.35, 0]}>
         <sphereGeometry args={[0.16, 24, 24]} />
         <meshStandardMaterial color="#f4f7fb" />
@@ -77,17 +89,23 @@ function poseFor(move: TutorialMove, phase: number) {
   const wave = Math.sin(phase * Math.PI);
   switch (move) {
     case "pull-up":
-      return { rootY: 0.16 + wave * 0.16, arm: 0.2 + wave * 1.4, leg: 0.1 };
+      return { rootY: 0.16 + wave * 0.16, arm: 0.2 + wave * 1.4, leg: 0.1, tilt: 0 };
     case "push-up":
-      return { rootY: 0.15, arm: 0.4 + wave * 0.8, leg: 1.4 };
+      return { rootY: 0.15, arm: 0.4 + wave * 0.8, leg: 1.4, tilt: 0 };
     case "dip":
-      return { rootY: 0.35 - wave * 0.25, arm: 0.3 + wave * 1.1, leg: 0.2 };
+      return { rootY: 0.35 - wave * 0.25, arm: 0.3 + wave * 1.1, leg: 0.2, tilt: 0 };
+    case "squat":
+      return { rootY: 0.22 - wave * 0.14, arm: 0.75, leg: 0.2 + wave * 1.15, tilt: 0 };
+    case "plank":
+      return { rootY: 0.12, arm: 1.2, leg: 1.48, tilt: 0 };
+    case "pike-push-up":
+      return { rootY: 0.18, arm: 0.35 + wave * 0.95, leg: 0.95, tilt: 0 };
     case "l-sit":
-      return { rootY: 0.25, arm: 0.1, leg: 1.5 };
+      return { rootY: 0.25, arm: 0.1, leg: 1.5, tilt: 0 };
     case "handstand":
-      return { rootY: 0.15, arm: 3.0, leg: 3.0 };
+      return { rootY: 0.15, arm: 3.0, leg: 3.0, tilt: 0 };
     case "pistol":
-      return { rootY: 0.2, arm: 0.8, leg: 0.2 + wave * 1.2 };
+      return { rootY: 0.2, arm: 0.8, leg: 0.2 + wave * 1.2, tilt: 0 };
   }
 }
 
@@ -112,10 +130,20 @@ export function TutorialViewer(props: TutorialViewerProps) {
 }
 
 export function moveForNode(nodeId: string, track: string): TutorialMove {
+  if (nodeId.includes("pike") || nodeId.includes("hspu")) return "pike-push-up";
+  if (nodeId.includes("plank")) return "plank";
   if (nodeId.includes("l-sit") || nodeId.includes("lsit")) return "l-sit";
   if (nodeId.includes("handstand") || nodeId.includes("hs")) return "handstand";
-  if (nodeId.includes("pistol") || track === "legs") return "pistol";
+  if (nodeId.includes("pistol")) return "pistol";
+  if (nodeId.includes("squat") || track === "legs") return "squat";
   if (nodeId.includes("dip")) return "dip";
   if (track === "push") return "push-up";
   return "pull-up";
+}
+
+export function highlightForMove(move: TutorialMove): string {
+  if (move === "l-sit" || move === "pistol" || move === "squat" || move === "plank") {
+    return "hip";
+  }
+  return "elbow";
 }

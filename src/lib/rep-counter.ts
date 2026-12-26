@@ -25,7 +25,8 @@ export function configForExercise(name: string): RepCounterConfig {
   const lower = name.toLowerCase();
   if (lower.includes("pull")) return DEFAULTS.pullup;
   if (lower.includes("dip")) return DEFAULTS.dip;
-  if (lower.includes("push") || lower.includes("plank")) return DEFAULTS.pushup;
+  if (lower.includes("plank") || lower.includes("hold")) return DEFAULTS.hold;
+  if (lower.includes("push")) return DEFAULTS.pushup;
   if (lower.includes("squat") || lower.includes("pistol")) return DEFAULTS.squat;
   return DEFAULTS.hold;
 }
