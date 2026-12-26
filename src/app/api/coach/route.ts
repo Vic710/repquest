@@ -52,11 +52,28 @@ function weeklyBriefSystemPrompt(language: LanguageCode): string {
   return [
     "You are RepQuest, a calisthenics coach writing a 7-day training debrief.",
     "Use ONLY the exact numbers in the athlete message. Never invent sessions, days, reps, sets, or zeros.",
-    "Return ONLY a JSON object with keys: win, balance, nextFocus.",
-    "Each value is 1-2 crisp sentences, grounded in the provided stats.",
+    "Return a JSON object with three string keys: win, balance, nextFocus — each 1 to 2 complete sentences grounded only in the provided numbers.",
+    "Write real prose in every field. Never use placeholders, ellipses, or stub text.",
     "No emojis, no hype filler, no exclamation marks.",
     languageInstruction(language),
   ].join("\n");
+}
+
+async function generateWeeklyBrief(
+  text: string,
+  language: LanguageCode,
+  temperature: number,
+): Promise<ReturnType<typeof normalizeWeeklyBrief>> {
+  const content = await chatComplete({
+    model: "sarvam-105b",
+    temperature,
+    maxTokens: 600,
+    messages: [
+      { role: "system", content: weeklyBriefSystemPrompt(language) },
+      { role: "user", content: text },
+    ],
+  });
+  return normalizeWeeklyBrief(extractJsonObject(content), content);
 }
 
 function doubtSystemPrompt(
@@ -117,25 +134,23 @@ export async function POST(request: Request) {
 
     if (body.mode === "weekly_brief") {
       const modelUsed = "sarvam-105b";
-      const content = await chatComplete({
-        model: modelUsed,
-        temperature: 0.15,
-        maxTokens: 600,
-        messages: [
-          { role: "system", content: weeklyBriefSystemPrompt(language) },
-          { role: "user", content: text },
-        ],
-      });
-      const parsed = extractJsonObject(content);
-      const weeklyBrief = normalizeWeeklyBrief(parsed, content);
+      let weeklyBrief = await generateWeeklyBrief(text, language, 0.15);
       if (!weeklyBrief) {
-        return Response.json(
-          { error: "Coach could not structure the weekly debrief. Try again." },
-          { status: 502 },
-        );
+        weeklyBrief = await generateWeeklyBrief(text, language, 0.2);
+      }
+      if (!weeklyBrief) {
+        return Response.json({
+          kind: "weekly_brief" as const,
+          source: "fallback" as const,
+          weeklyBrief: null,
+          answer: "",
+          latencyMs: Date.now() - started,
+          modelUsed,
+        });
       }
       return Response.json({
         kind: "weekly_brief" as const,
+        source: "sarvam" as const,
         weeklyBrief,
         answer: formatWeeklyBriefAnswer(weeklyBrief),
         latencyMs: Date.now() - started,

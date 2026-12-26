@@ -1,4 +1,5 @@
 import { retrieveNodes } from "@/lib/rag";
+import { isValidWeeklyBriefField, weeklyBriefFromJsonFields } from "@/lib/weeklyRecap";
 import type {
   CoachDoubtResult,
   CoachSetResult,
@@ -175,12 +176,9 @@ export function normalizeWeeklyBrief(
   raw: Record<string, unknown> | null,
   rawText: string,
 ): CoachWeeklyBriefBody | null {
-  const nextFocus = asString(raw?.nextFocus) || asString(raw?.next_focus);
-  const win = asString(raw?.win);
-  const balance = asString(raw?.balance);
-  if (win && balance && nextFocus) {
-    return { win, balance, nextFocus };
-  }
+  const fromJson = weeklyBriefFromJsonFields(raw);
+  if (fromJson) return fromJson;
+
   const fromLabels = rawText.trim();
   const legacy = /Win:\s*.+/i.test(fromLabels) ? fromLabels : null;
   if (!legacy) return null;
@@ -192,11 +190,19 @@ export function normalizeWeeklyBrief(
     legacy.match(/Next focus:\s*([\s\S]+)$/i)?.[1]?.trim() ??
     legacy.match(/Next week focus:\s*([\s\S]+)$/i)?.[1]?.trim();
   if (!winMatch || !balanceMatch || !nextMatch) return null;
-  return {
+  const brief = {
     win: winMatch.replace(/\s+/g, " "),
     balance: balanceMatch.replace(/\s+/g, " "),
     nextFocus: nextMatch.replace(/\s+/g, " "),
   };
+  if (
+    !isValidWeeklyBriefField(brief.win) ||
+    !isValidWeeklyBriefField(brief.balance) ||
+    !isValidWeeklyBriefField(brief.nextFocus)
+  ) {
+    return null;
+  }
+  return brief;
 }
 
 export function formatWeeklyBriefAnswer(brief: CoachWeeklyBriefBody): string {

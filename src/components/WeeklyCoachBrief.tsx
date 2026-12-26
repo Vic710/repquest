@@ -110,6 +110,11 @@ export function WeeklyCoachBrief({
       });
       if (!response.ok) throw new Error(await readError(response));
       const data = (await response.json()) as CoachWeeklyBriefResult;
+      if (data.kind === "weekly_brief" && data.source === "fallback") {
+        setBrief(localBrief);
+        setCoachNote("Coach could not personalize — showing local recap");
+        return;
+      }
       if (data.kind === "weekly_brief" && data.weeklyBrief) {
         setBrief(data.weeklyBrief);
         setCoachNote("Personalized with Sarvam 105B");

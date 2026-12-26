@@ -97,7 +97,8 @@ export interface CoachDoubtResult {
 
 export interface CoachWeeklyBriefResult {
   kind: "weekly_brief";
-  weeklyBrief: CoachWeeklyBriefBody;
+  source?: "sarvam" | "fallback";
+  weeklyBrief: CoachWeeklyBriefBody | null;
   answer: string;
   latencyMs: number;
   modelUsed: string;

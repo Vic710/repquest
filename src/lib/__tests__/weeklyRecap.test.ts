@@ -4,8 +4,10 @@ import {
   buildWeeklyBriefCoachPrompt,
   computeWeeklyRecap,
   formatVolumeLabel,
+  isValidWeeklyBriefField,
   parseCoachBriefAnswer,
   pillarForLog,
+  weeklyBriefFromJsonFields,
 } from "@/lib/weeklyRecap";
 
 const now = new Date("2026-12-26T18:00:00.000Z");
@@ -152,6 +154,32 @@ describe("weeklyRecap", () => {
     });
     expect(parsed?.win).not.toMatch(/Balance:/i);
     expect(parsed?.balance).not.toMatch(/Next focus:/i);
+  });
+
+  it("rejects placeholder and stub weekly brief fields", () => {
+    expect(isValidWeeklyBriefField("...")).toBe(false);
+    expect(isValidWeeklyBriefField("…")).toBe(false);
+    expect(isValidWeeklyBriefField("TBD")).toBe(false);
+    expect(isValidWeeklyBriefField("N/A")).toBe(false);
+    expect(isValidWeeklyBriefField("short stub")).toBe(false);
+    expect(
+      isValidWeeklyBriefField("You logged 12 sets across 4 active days this week."),
+    ).toBe(true);
+
+    expect(
+      weeklyBriefFromJsonFields({
+        win: "...",
+        balance: "Push led with 3 sets while legs stayed at zero.",
+        nextFocus: "Next week open with one quality legs set before push work.",
+      }),
+    ).toBeNull();
+    expect(
+      weeklyBriefFromJsonFields({
+        win: "Standout week with a new pull-up rep PR at 8 clean reps.",
+        balance: "Push led with 3 sets while legs stayed at zero.",
+        nextFocus: "Next week open with one quality legs set before push work.",
+      }),
+    ).not.toBeNull();
   });
 
   it("describes tied pillar volume in deterministic balance copy", () => {
