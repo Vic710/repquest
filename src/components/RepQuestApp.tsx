@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { CelebrationToast } from "@/components/CelebrationToast";
-import { Dashboard } from "@/components/Dashboard";
+import { Dashboard, SARVAM_LAB_BUTTON_CLASS } from "@/components/Dashboard";
+import { SarvamLabDrawer } from "@/components/SarvamLabDrawer";
 import {
   GuidedWorkoutMode,
   type GuidedSetLog,
@@ -34,6 +35,7 @@ export function RepQuestApp() {
   const [celebrations, setCelebrations] = useState<CelebrationKind[]>([]);
   const [announce, setAnnounce] = useState("");
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [sarvamLabOpen, setSarvamLabOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -153,6 +155,7 @@ export function RepQuestApp() {
         window.dispatchEvent(new Event("repquest:toggle-mic"));
       } else if (event.key === "Escape") {
         setShowShortcuts(false);
+        setSarvamLabOpen(false);
         window.dispatchEvent(new Event("repquest:escape"));
       } else if (event.key === "?") {
         setShowShortcuts((value) => !value);
@@ -199,6 +202,10 @@ export function RepQuestApp() {
     ? (journey?.profile.preferredLanguage as LanguageCode)
     : "en-IN";
 
+  function applyServerState(state: AthleteSnapshot) {
+    setJourney(state);
+  }
+
   return (
     <div className="rq-grid min-h-screen overflow-x-hidden pb-24 md:pb-8">
       <nav className="mx-auto hidden max-w-7xl flex-wrap gap-2 px-4 pt-2 md:flex">
@@ -218,6 +225,15 @@ export function RepQuestApp() {
 
       {view === "plan" ? (
         <main className="mx-auto max-w-7xl overflow-x-hidden px-4 py-4">
+          <div className="mb-3 flex justify-end overflow-x-hidden">
+            <button
+              type="button"
+              onClick={() => setSarvamLabOpen(true)}
+              className={SARVAM_LAB_BUTTON_CLASS}
+            >
+              Sarvam Lab (8)
+            </button>
+          </div>
           <WarmupCollapsibleCard languageCode={planLanguage} />
           <WorkoutBuilderCard
             language={journey?.profile.preferredLanguage ?? "en-IN"}
@@ -244,8 +260,16 @@ export function RepQuestApp() {
           onSnapshot={setJourney}
           onPersistedLog={notePersistedLog}
           onAnnounce={setAnnounce}
+          onOpenSarvamLab={() => setSarvamLabOpen(true)}
         />
       )}
+
+      <SarvamLabDrawer
+        open={sarvamLabOpen}
+        languageCode={planLanguage}
+        onClose={() => setSarvamLabOpen(false)}
+        onRefreshState={applyServerState}
+      />
 
       <UndoToast toast={undo} onUndo={(logId) => void undoLog(logId)} onDismiss={dismissUndo} />
       <CelebrationToast kinds={celebrations} onDone={dismissCelebration} />
