@@ -10,6 +10,7 @@ import {
   recoveryCoachPrompt,
   type SoreMuscleGroup,
 } from "@/lib/recovery";
+import { ChevronDownIcon, ChevronUpIcon } from "@/components/Icons";
 import type { CoachPersona } from "@/lib/userProfile";
 
 async function playCoachAudio(text: string, languageCode: LanguageCode): Promise<void> {
@@ -41,6 +42,8 @@ export function RecoveryModeCard({
   onStartSession,
   onQuickComplete,
   onAnnounce,
+  hideHeader = false,
+  defaultOpen = false,
 }: {
   languageCode: LanguageCode;
   coachPersona: CoachPersona;
@@ -48,9 +51,11 @@ export function RecoveryModeCard({
   onStartSession: (session: ActiveWorkoutSession) => void;
   onQuickComplete: (group: SoreMuscleGroup) => Promise<void>;
   onAnnounce?: (message: string) => void;
+  hideHeader?: boolean;
+  defaultOpen?: boolean;
 }) {
   const [group, setGroup] = useState<SoreMuscleGroup>("upper_back");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [asking, setAsking] = useState(false);
 
   async function askCoach() {
@@ -86,21 +91,10 @@ export function RecoveryModeCard({
     }
   }
 
-  return (
-    <section className="rq-card w-full max-w-full overflow-x-hidden rounded-[28px] border border-violet-400/20 bg-[#0b1018] p-4">
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        className="flex min-h-[48px] w-full items-center justify-between gap-2 text-left"
-      >
-        <span className="text-sm font-semibold text-[#e2e8f0]">
-          Feeling sore? Switch to 5-Min Recovery
-        </span>
-        <span className="text-xs text-[#93a0b5]">{open ? "▲" : "▼"}</span>
-      </button>
-      {open ? (
-        <div className="mt-3 space-y-3 border-t border-white/10 pt-3">
-          <label className="block text-xs text-[#93a0b5]">
+  const panel = (
+    open || hideHeader ? (
+        <div className={`space-y-3 ${hideHeader ? "" : "mt-3 border-t border-white/10 pt-3"}`}>
+          <label className="block text-xs text-[#94A0B4]">
             Sore area
             <select
               value={group}
@@ -118,7 +112,7 @@ export function RecoveryModeCard({
             type="button"
             disabled={busy}
             onClick={() => onStartSession(buildRecoverySession(group, languageCode))}
-            className="min-h-[48px] w-full rounded-2xl bg-[#b8ff2c] px-4 text-sm font-bold text-[#090c12] disabled:opacity-50"
+            className="rq-btn-primary min-h-[48px] w-full rounded-xl px-4 text-sm font-semibold disabled:opacity-50"
           >
             Start 5-min recovery player
           </button>
@@ -138,12 +132,37 @@ export function RecoveryModeCard({
             type="button"
             disabled={asking}
             onClick={() => void askCoach()}
-            className="min-h-[48px] w-full rounded-2xl border border-violet-400/40 px-4 text-sm font-bold text-violet-100 disabled:opacity-50"
+            className="rq-btn-secondary min-h-[48px] w-full rounded-xl px-4 text-sm font-semibold disabled:opacity-50"
           >
             {asking ? "Coach thinking…" : "Ask Coach for Recovery Plan"}
           </button>
         </div>
-      ) : null}
+    ) : null
+  );
+
+  if (hideHeader) {
+    return (
+      <section className="w-full max-w-full overflow-x-hidden rounded-2xl border border-white/10 bg-[#181C25] p-3">
+        {panel}
+      </section>
+    );
+  }
+
+  return (
+    <section className="rq-card w-full max-w-full overflow-x-hidden rounded-2xl p-4">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        className="flex min-h-[48px] w-full items-center justify-between gap-2 text-left"
+      >
+        <span className="text-sm font-semibold text-[#F4F6F8]">
+          Feeling sore? Switch to 5-min recovery
+        </span>
+        <span className="text-[#94A0B4]">
+          {open ? <ChevronUpIcon size={18} /> : <ChevronDownIcon size={18} />}
+        </span>
+      </button>
+      {panel}
     </section>
   );
 }

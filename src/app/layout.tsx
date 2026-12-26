@@ -23,7 +23,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "RepQuest — Duolingo for Calisthenics",
+  title: "RepQuest — Calisthenics Training",
   description:
     "Daily calisthenics quests, a skill tree, and a Sarvam AI voice coach that hears your set and speaks the next cue.",
   manifest: "/manifest.webmanifest",

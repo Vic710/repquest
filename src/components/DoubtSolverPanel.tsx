@@ -1,5 +1,6 @@
 "use client";
 
+import { MicIcon, StopIcon } from "@/components/Icons";
 import { useRef, useState } from "react";
 import type { LanguageCode, SttResponse, TtsResponse } from "@/lib/types";
 
@@ -134,7 +135,7 @@ export function DoubtSolverPanel({ language }: { language: LanguageCode }) {
 
   return (
     <section className="rq-card mb-5 overflow-x-hidden rounded-[28px] p-4">
-      <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Ask Coach / Doubt Solver</p>
+      <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Ask Coach / Doubt Solver</p>
       <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl">Grounded calisthenics answers</h2>
       <div className="rq-pill-scroll mt-3">
         {POPULAR_DOUBTS.map((doubt) => (
@@ -142,7 +143,7 @@ export function DoubtSolverPanel({ language }: { language: LanguageCode }) {
             key={doubt}
             type="button"
             onClick={() => void ask(doubt)}
-            className="min-h-[44px] shrink-0 rounded-full border border-[#b8ff2c]/25 bg-[#b8ff2c]/10 px-3 py-2 text-xs text-[#eaffb0]"
+            className="min-h-[44px] shrink-0 rounded-full border border-[#C8F135]/25 bg-[#C8F135]/10 px-3 py-2 text-xs text-[#eaffb0]"
           >
             {doubt}
           </button>
@@ -159,7 +160,7 @@ export function DoubtSolverPanel({ language }: { language: LanguageCode }) {
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
           placeholder="Ask a form or progression doubt"
-          className="min-h-[44px] flex-1 rounded-2xl border border-white/10 bg-[#0b1018] px-4 py-2 text-base outline-none focus:border-[#b8ff2c]"
+          className="min-h-[44px] flex-1 rounded-2xl border border-white/10 bg-[#0b1018] px-4 py-2 text-base outline-none focus:border-[#C8F135]"
         />
         <button
           type="button"
@@ -167,12 +168,12 @@ export function DoubtSolverPanel({ language }: { language: LanguageCode }) {
           className="min-h-[44px] min-w-[44px] rounded-2xl border border-white/15 px-3 text-sm"
           aria-label={recording ? "Stop voice question" : "Ask by voice"}
         >
-          {recording ? "■" : "🎙"}
+          {recording ? <StopIcon size={18} /> : <MicIcon size={18} />}
         </button>
         <button
           type="submit"
           disabled={busy || !question.trim()}
-          className="min-h-[44px] rounded-2xl bg-[#b8ff2c] px-4 py-2 text-sm font-bold text-[#090c12] disabled:opacity-50"
+          className="min-h-[44px] rounded-2xl bg-[#C8F135] px-4 py-2 text-sm font-bold text-[#0A0C10] disabled:opacity-50"
         >
           Ask Coach
         </button>
@@ -187,7 +188,7 @@ export function DoubtSolverPanel({ language }: { language: LanguageCode }) {
           <p className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-3 text-sm leading-6 text-emerald-50">
             {result.answer}
           </p>
-          <p className="text-xs text-[#93a0b5]">Suggested drill · {result.suggestedDrill}</p>
+          <p className="text-xs text-[#94A0B4]">Suggested drill · {result.suggestedDrill}</p>
           <div className="rq-pill-scroll">
             {result.citations.map((citation) => (
               <button
@@ -205,7 +206,7 @@ export function DoubtSolverPanel({ language }: { language: LanguageCode }) {
             type="button"
             disabled={busy}
             onClick={() => void hearAnswer()}
-            className="min-h-[44px] rounded-full border border-[#b8ff2c]/40 px-4 py-2 text-sm font-semibold text-[#b8ff2c] disabled:opacity-50"
+            className="min-h-[44px] rounded-full border border-[#C8F135]/40 px-4 py-2 text-sm font-semibold text-[#C8F135] disabled:opacity-50"
           >
             {playing ? "Playing answer" : "Hear Answer (Bulbul)"}
           </button>

@@ -76,9 +76,9 @@ export const RESOLUTION_GOAL_LABELS: Record<ResolutionGoal, string> = {
 };
 
 export const COACH_PERSONA_LABELS: Record<CoachPersona, string> = {
-  encouraging: "Encouraging Coach",
-  drill_sergeant: "Strict Drill Sergeant",
-  gym_bro: "Hinglish Gym Bro",
+  encouraging: "Supportive",
+  drill_sergeant: "Strict",
+  gym_bro: "Hinglish",
 };
 
 export const EQUIPMENT_LABELS: Record<EquipmentOption, string> = {

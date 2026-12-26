@@ -1,11 +1,19 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DoubtSolverPanel } from "@/components/DoubtSolverPanel";
 import { FormChecker } from "@/components/FormChecker";
-import { DailyChallengeCard } from "@/components/DailyChallengeCard";
-import { RecoveryModeCard } from "@/components/RecoveryModeCard";
+import {
+  CheckCircleIcon,
+  FlameIcon,
+  MicIcon,
+  ShieldIcon,
+  SlidersIcon,
+  StopIcon,
+  TrophyIcon,
+} from "@/components/Icons";
+import { TodaysSessionCard } from "@/components/TodaysSessionCard";
 import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
 import type { SoreMuscleGroup } from "@/lib/recovery";
 import { QuickSetupModal } from "@/components/QuickSetupModal";
@@ -19,7 +27,7 @@ import { CORE_TUTORIAL_MOVES, moveForNode, type TutorialMove } from "@/component
 import type { FormMovementId } from "@/lib/pose";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import { canonicalXpEarned, type AthleteGoal, type AthleteLevel, type SetSource } from "@/lib/retention";
-import { nextBestAction, nextRankProgress } from "@/lib/habit";
+import { nextRankProgress } from "@/lib/habit";
 import {
   CALISTHENICS_KB,
   TRACKS,
@@ -130,7 +138,7 @@ const TRANSLITERATE_LANGUAGES: LanguageCode[] = [
 ];
 
 export const SARVAM_LAB_BUTTON_CLASS =
-  "min-h-[44px] shrink-0 rounded-full border border-fuchsia-400/50 bg-fuchsia-400/10 px-3 py-1 text-xs font-bold text-fuchsia-100 shadow-[0_0_18px_rgba(217,70,239,0.22)] focus-visible:ring-2 focus-visible:ring-fuchsia-400";
+  "rq-btn-secondary inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-[#C8F135]/50";
 
 export function Dashboard({
   view: controlledView,
@@ -909,84 +917,92 @@ export function Dashboard({
     setTranslatedCues(lines);
   }
 
+  const setsTodayCount = (journey?.todaySets ?? []).reduce((sum, log) => sum + log.sets, 0);
+  const freezeCount = journey?.profile.streakFreezes ?? (player.streakFreeze ? 1 : 0);
+  const rankProgress = nextRankProgress(player.xp);
+
   return (
-    <div className="rq-grid min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-white/5 bg-[#090c12]/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-1 md:gap-1 md:py-1 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-2 md:gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#b8ff2c] text-base font-black text-[#090c12] shadow-[0_0_24px_rgba(184,255,44,0.35)] md:h-9 md:w-9 md:text-base">
+    <div className="min-h-screen bg-[#0A0C10]">
+      <header className="sticky top-0 z-20 border-b border-white/[0.08] bg-[#0A0C10]/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#C8F135] text-xs font-black text-[#0A0C10]">
               RQ
             </div>
-            <div>
-              <p className="font-[family-name:var(--font-bebas)] text-2xl leading-none tracking-wide md:text-2xl">
+            <div className="min-w-0">
+              <p className="truncate font-[family-name:var(--font-bebas)] text-xl leading-none tracking-wide text-[#F4F6F8]">
                 RepQuest
               </p>
-              <p className="hidden text-xs uppercase tracking-[0.22em] text-[#93a0b5] md:block">
-                Duolingo for calisthenics
+              <p className="hidden text-[10px] uppercase tracking-[0.18em] text-[#94A0B4] md:block">
+                Calisthenics training
               </p>
             </div>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-semibold text-amber-200">
-              {rankTitle(level)} · Lv. {level}
-            </span>
-            <span className="rounded-full border border-orange-400/30 bg-orange-400/10 px-3 py-1 text-xs font-semibold text-orange-200">
-              🔥 {player.streak} Day
-            </span>
-            <span className="rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1 text-xs font-semibold text-sky-100">
-              🛡️ {journey?.profile.streakFreezes ?? (player.streakFreeze ? 1 : 0)} Freeze
-            </span>
-            <div className="min-w-[180px] rounded-full border border-white/10 bg-white/5 px-3 py-2">
-              <div className="mb-1 flex justify-between text-[10px] uppercase tracking-wider text-[#93a0b5]">
-                <span>{nextRankProgress(player.xp).label}</span>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {onOpenSarvamLab ? (
+              <button type="button" onClick={onOpenSarvamLab} className={SARVAM_LAB_BUTTON_CLASS}>
+                <SlidersIcon size={14} />
+                Tools
+              </button>
+            ) : null}
+            <select
+              aria-label="Language"
+              value={player.language}
+              onChange={(event) => updateLanguage(event.target.value as LanguageCode)}
+              className="min-h-[36px] max-w-[5.5rem] rounded-lg border border-white/10 bg-[#12151C] px-2 text-xs font-semibold text-[#F4F6F8] outline-none focus:border-[#C8F135]/60 md:max-w-none md:px-3 md:text-sm"
+            >
+              {LANGUAGES.map((language) => (
+                <option key={language.code} value={language.code}>
+                  {language.nativeLabel}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        {view === "dashboard" ? (
+          <div className="mx-auto grid max-w-7xl grid-cols-3 gap-2 border-t border-white/[0.08] px-4 py-2.5 tabular-nums">
+            <OverviewStatTile
+              icon={<FlameIcon size={16} className="text-[#C8F135]" />}
+              label="Streak"
+              value={`${player.streak}d`}
+              hint={
+                <span className="inline-flex items-center gap-0.5 text-[10px] text-[#94A0B4]">
+                  <ShieldIcon size={12} />
+                  {freezeCount}
+                </span>
+              }
+            />
+            <OverviewStatTile
+              icon={<CheckCircleIcon size={16} className="text-[#94A0B4]" />}
+              label="Today"
+              value={String(setsTodayCount)}
+              hint="sets"
+            />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <TrophyIcon size={16} className="shrink-0 text-[#C8F135]" />
+                <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">
+                  Rank
+                </p>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+              <p className="mt-0.5 truncate text-sm font-semibold text-[#F4F6F8]">{rankTitle(level)}</p>
+              <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/10">
                 <div
-                  className="h-full rounded-full bg-[#b8ff2c] transition-all duration-500"
+                  className="h-full rounded-full bg-[#C8F135] transition-all duration-500"
                   style={{ width: `${(xpBar.current / xpBar.needed) * 100}%` }}
                 />
               </div>
+              <p className="mt-0.5 truncate text-[10px] text-[#94A0B4]">{rankProgress.label}</p>
             </div>
           </div>
-
-          <div className="flex w-full flex-nowrap items-stretch gap-2 sm:flex-wrap sm:items-center">
-            {onOpenSarvamLab ? (
-              <button
-                type="button"
-                onClick={onOpenSarvamLab}
-                className={`${SARVAM_LAB_BUTTON_CLASS} min-h-[44px] shrink-0 whitespace-nowrap`}
-              >
-                <span aria-hidden className="mr-1">
-                  ✨
-                </span>
-                AI Tools
-              </button>
-            ) : null}
-            <label className="flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 text-xs text-[#93a0b5] sm:flex-initial sm:gap-2 sm:text-sm">
-              <span className="sr-only sm:not-sr-only sm:shrink-0">Language</span>
-              <select
-                aria-label="Language"
-                value={player.language}
-                onChange={(event) => updateLanguage(event.target.value as LanguageCode)}
-                className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-white/10 bg-[#121722] px-2 py-2 text-sm text-white outline-none focus:border-[#b8ff2c] sm:max-w-none sm:px-3"
-              >
-                {LANGUAGES.map((language) => (
-                  <option key={language.code} value={language.code}>
-                    {language.nativeLabel} · {language.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </div>
+        ) : null}
       </header>
 
       <nav className={`mx-auto flex max-w-7xl flex-wrap gap-2 px-4 pt-2 ${hideNav ? "hidden" : ""}`}>
         {(
           [
             ["dashboard", "Dashboard"],
-            ["form", "Form Checker"],
+            ["form", "Form Check"],
             ["tutorial", "3D Tutorial"],
             ["tree", "Skill Tree / RAG"],
             ["progress", "Progress & Journey"],
@@ -1006,7 +1022,7 @@ export function Dashboard({
               }
             }}
             className={`rounded-full px-4 py-2 text-sm font-semibold ${
-              view === id ? "bg-[#b8ff2c] text-[#090c12]" : "border border-white/10 bg-white/5"
+              view === id ? "bg-[#C8F135] text-[#0A0C10]" : "border border-white/10 bg-white/5"
             }`}
           >
             {label}
@@ -1015,13 +1031,13 @@ export function Dashboard({
       </nav>
 
       <main className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-2 md:gap-2 md:py-1.5">
-        <section className="rq-card flex flex-wrap items-center justify-between gap-2 rounded-3xl px-4 py-2 text-sm md:py-1">
+        <section className="rq-card hidden flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2 text-sm md:flex md:py-1">
           <div className="hidden flex-wrap gap-2 md:flex">
             {RANK_LADDER.map((rank) => (
               <span
                 key={rank}
                 className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase ${
-                  rankTitle(level) === rank ? "bg-[#b8ff2c] text-[#090c12]" : "bg-white/10 text-[#93a0b5]"
+                  rankTitle(level) === rank ? "bg-[#C8F135] text-[#0A0C10]" : "bg-white/10 text-[#94A0B4]"
                 }`}
               >
                 {rank}
@@ -1049,22 +1065,22 @@ export function Dashboard({
                   if (data) setJourney(data);
                 });
             }}
-            className="flex min-h-[44px] items-center gap-2 text-xs text-[#93a0b5]"
+            className="flex min-h-[44px] items-center gap-2 text-xs text-[#94A0B4]"
           >
             <span
               className={`relative h-6 w-11 rounded-full transition ${
-                player.streakFreeze ? "bg-[#b8ff2c]" : "bg-white/15"
+                player.streakFreeze ? "bg-[#C8F135]" : "bg-white/15"
               }`}
             >
               <span
-                className={`absolute top-0.5 h-5 w-5 rounded-full bg-[#090c12] shadow transition ${
+                className={`absolute top-0.5 h-5 w-5 rounded-full bg-[#0A0C10] shadow transition ${
                   player.streakFreeze ? "left-5" : "left-0.5"
                 }`}
               />
             </span>
             Streak freeze
           </button>
-          <p className="text-xs text-[#93a0b5]">
+          <p className="text-xs text-[#94A0B4]">
             PR log · {player.loggedSets[0] ? `${player.loggedSets[0].exercise} ${player.loggedSets[0].reps || player.loggedSets[0].holdSeconds}` : "No sets yet"}
           </p>
           <button
@@ -1072,61 +1088,52 @@ export function Dashboard({
             onClick={() => setShowQuickSetup(true)}
             className={`flex min-h-[44px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
               !journey?.userProfile?.onboardingCompleted
-                ? "border border-[#b8ff2c] bg-[#b8ff2c]/15 text-[#eaffb0] shadow-[0_0_20px_rgba(184,255,44,0.2)]"
-                : "border border-[#b8ff2c]/40 text-[#b8ff2c]"
+                ? "border border-[#C8F135] bg-[#C8F135]/15 text-[#eaffb0] shadow-[0_0_20px_rgba(184,255,44,0.2)]"
+                : "border border-[#C8F135]/40 text-[#C8F135]"
             }`}
           >
             {!journey?.userProfile?.onboardingCompleted ? (
               <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#b8ff2c] opacity-70" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#b8ff2c]" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#C8F135] opacity-70" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#C8F135]" />
               </span>
             ) : null}
             {!journey?.userProfile?.onboardingCompleted ? "Set 2027 Goal" : "Goal & Plan"}
           </button>
         </section>
         {profileToast ? (
-          <div className="mb-2 rounded-2xl border border-[#b8ff2c]/30 bg-[#b8ff2c]/10 px-4 py-2 text-sm text-[#eaffb0]">
+          <div className="mb-2 rounded-2xl border border-[#C8F135]/30 bg-[#C8F135]/10 px-4 py-2 text-sm text-[#eaffb0]">
             {profileToast}
           </div>
         ) : null}
         {view === "dashboard" ? (
-          <div className="space-y-2">
-            <DailyChallengeCard
-              completedDate={journey?.userProfile?.dailyChallengeCompletedDate ?? null}
-              busy={quickSetupSaving}
-              onComplete={async () => {
-                const data = (await saveUserProfile({ action: "completeDailyChallenge" })) as
-                  | { alreadyCompleted?: boolean }
-                  | null;
-                return { alreadyCompleted: Boolean(data?.alreadyCompleted) };
-              }}
-            />
-            {onStartWorkout ? (
-              <RecoveryModeCard
-                languageCode={player.language}
-                coachPersona={journey?.userProfile?.coachPersona ?? "encouraging"}
-                busy={quickSetupSaving}
-                onStartSession={onStartWorkout}
-                onQuickComplete={async (group: SoreMuscleGroup) => {
-                  await saveUserProfile({ action: "completeRecovery", soreGroup: group });
-                }}
-                onAnnounce={onAnnounce}
-              />
-            ) : null}
-          </div>
-        ) : null}
-        {view === "dashboard" ? (
-          <NextActionStrip
-            setsToday={(journey?.todaySets ?? []).reduce((sum, log) => sum + log.sets, 0)}
+          <TodaysSessionCard
+            setsToday={setsTodayCount}
             dailyTargetSets={journey?.profile.dailyTargetSets ?? 3}
-            onQuickWin={() =>
+            onQuickLog={() =>
               void persistManualSet({
                 exerciseId: "push-standard",
                 exerciseName: "Push-Ups",
                 reps: 10,
               })
             }
+            challengeCompletedDate={journey?.userProfile?.dailyChallengeCompletedDate ?? null}
+            challengeBusy={quickSetupSaving}
+            onCompleteChallenge={async () => {
+              const data = (await saveUserProfile({ action: "completeDailyChallenge" })) as
+                | { alreadyCompleted?: boolean }
+                | null;
+              return { alreadyCompleted: Boolean(data?.alreadyCompleted) };
+            }}
+            onboardingCompleted={journey?.userProfile?.onboardingCompleted ?? false}
+            onOpenGoalSetup={() => setShowQuickSetup(true)}
+            languageCode={player.language}
+            coachPersona={journey?.userProfile?.coachPersona ?? "encouraging"}
+            onStartRecovery={onStartWorkout}
+            onRecoveryQuickComplete={async (group: SoreMuscleGroup) => {
+              await saveUserProfile({ action: "completeRecovery", soreGroup: group });
+            }}
+            onAnnounce={onAnnounce}
           />
         ) : null}
 
@@ -1206,7 +1213,7 @@ export function Dashboard({
 
         {view === "tutorial" ? (
           <section className="rq-card overflow-x-hidden rounded-[28px] p-4 md:p-5">
-            <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Interactive 3D Tutorial</p>
+            <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Interactive 3D Tutorial</p>
             <h2 className="font-[family-name:var(--font-bebas)] text-4xl">
               {CORE_TUTORIAL_MOVES.find((item) => item.id === tutorialMove)?.label ?? selectedNode.name}
             </h2>
@@ -1218,7 +1225,7 @@ export function Dashboard({
                   onClick={() => setTutorialMovePick(item.id)}
                   className={`min-h-[44px] shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${
                     tutorialMove === item.id
-                      ? "bg-[#b8ff2c] text-[#090c12]"
+                      ? "bg-[#C8F135] text-[#0A0C10]"
                       : "border border-white/15 bg-white/5 text-[#eaffb0]"
                   }`}
                 >
@@ -1236,17 +1243,20 @@ export function Dashboard({
         ) : null}
 
         <section className={`grid gap-3 lg:grid-cols-12 ${view === "dashboard" ? "" : "hidden"}`}>
-          <article className="rq-card rq-glow rounded-[28px] p-4 md:p-3 lg:col-span-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 md:mb-2">
+          <article className="rq-card rounded-2xl p-4 md:p-3 lg:col-span-5">
+            <div className="mb-3 flex flex-col gap-2 md:mb-2 md:flex-row md:flex-wrap md:items-end md:justify-between">
               <div className="min-w-0">
-                <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Hands-Free Sarvam Voice Coach</p>
-                <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-none">
-                  Speak the set. Hear the next cue.
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
+                  Voice coach
+                </p>
+                <h2 className="mt-1 text-lg font-semibold leading-snug text-[#F4F6F8]">
+                  Log by voice or ask a form question
                 </h2>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-300">
-                  Live pipeline
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-[#94A0B4]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
+                  Ready
                 </span>
                 <CoachPersonaPills
                   persona={journey?.userProfile?.coachPersona ?? "encouraging"}
@@ -1265,16 +1275,16 @@ export function Dashboard({
                 type="button"
                 onClick={() => void toggleRecording()}
                 disabled={busy && !recording}
-                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-emerald-400 ${coach ? "h-12 w-12 text-xl" : "h-14 w-14 text-2xl"} ${
+                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-[#C8F135]/40 ${coach ? "h-12 w-12" : "h-14 w-14"} ${
                   recording
                     ? "rq-mic-live bg-red-500 text-white"
-                    : "bg-[#b8ff2c] text-[#090c12] hover:scale-105"
+                    : "rq-btn-primary hover:scale-[1.02]"
                 }`}
                 aria-label={recording ? "Stop recording" : "Tap to speak"}
               >
-                {recording ? "■" : "🎙"}
+                {recording ? <StopIcon size={22} /> : <MicIcon size={coach ? 20 : 24} />}
               </button>
-              <p className="text-sm text-[#93a0b5]">
+              <p className="text-sm text-[#94A0B4]">
                 {recording ? "Listening… tap to send the set" : "Tap to Speak"}
               </p>
             </div>
@@ -1293,7 +1303,7 @@ export function Dashboard({
                   type="button"
                   disabled={busy}
                   onClick={() => void runCoachLoop(chip, { skipStt: true, mode: "set" })}
-                  className="rounded-full border border-[#b8ff2c]/25 bg-[#b8ff2c]/10 px-3 py-2 text-left text-xs text-[#eaffb0] transition hover:bg-[#b8ff2c]/20 disabled:opacity-50"
+                  className="rounded-full border border-[#C8F135]/25 bg-[#C8F135]/10 px-3 py-2 text-left text-xs text-[#eaffb0] transition hover:bg-[#C8F135]/20 disabled:opacity-50"
                 >
                   {chip}
                 </button>
@@ -1344,7 +1354,7 @@ export function Dashboard({
                         holdSeconds: exercise.hold ? manualReps : null,
                       });
                     }}
-                    className="min-h-[44px] rounded-full bg-[#b8ff2c] px-3 py-1 text-xs font-bold text-[#090c12] focus-visible:ring-2 focus-visible:ring-emerald-400"
+                    className="min-h-[44px] rounded-full bg-[#C8F135] px-3 py-1 text-xs font-bold text-[#0A0C10] focus-visible:ring-2 focus-visible:ring-emerald-400"
                   >
                     Log
                   </button>
@@ -1366,7 +1376,7 @@ export function Dashboard({
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   placeholder='Type a set: "aaj 8 pull ups kiye…"'
-                  className="min-h-[44px] flex-1 rounded-2xl border border-white/10 bg-[#0b1018] px-4 py-2 text-base outline-none focus:border-[#b8ff2c]"
+                  className="min-h-[44px] flex-1 rounded-2xl border border-white/10 bg-[#0b1018] px-4 py-2 text-base outline-none focus:border-[#C8F135]"
                 />
                 <button
                   type="button"
@@ -1379,7 +1389,7 @@ export function Dashboard({
                 <button
                   type="submit"
                   disabled={busy || !draft.trim()}
-                  className="min-h-[44px] w-full whitespace-nowrap rounded-2xl bg-[#b8ff2c] px-4 py-2 text-sm font-bold text-[#090c12] focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-50 sm:w-auto"
+                  className="min-h-[44px] w-full whitespace-nowrap rounded-2xl bg-[#C8F135] px-4 py-2 text-sm font-bold text-[#0A0C10] focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-50 sm:w-auto"
                 >
                   Log set
                 </button>
@@ -1392,11 +1402,11 @@ export function Dashboard({
           <article className="rq-card rounded-[28px] p-4 md:p-3 lg:col-span-7">
             <div className="mb-3 flex items-start justify-between gap-4 md:mb-2">
               <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Today&apos;s Quest</p>
+                <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Today&apos;s Quest</p>
                 <h1 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-none">
                   Pull Progression: 3×8 Clean Pull-Ups
                 </h1>
-                <p className="mt-1 text-sm text-[#93a0b5]">
+                <p className="mt-1 text-sm text-[#94A0B4]">
                   Unlock target: <span className="text-white">{nextUnlock}</span>
                 </p>
               </div>
@@ -1404,7 +1414,7 @@ export function Dashboard({
             </div>
             <div className="mb-3 h-2 overflow-hidden rounded-full bg-white/10 md:mb-2">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#b8ff2c] to-emerald-400 transition-all duration-700"
+                className="h-full rounded-full bg-gradient-to-r from-[#C8F135] to-emerald-400 transition-all duration-700"
                 style={{ width: `${questProgress}%` }}
               />
             </div>
@@ -1422,16 +1432,16 @@ export function Dashboard({
 
             {transcript ? (
               <p className="mt-3 rounded-2xl bg-white/5 px-4 py-2 text-sm text-[#d7e0ee]">
-                <span className="text-[#93a0b5]">Transcript · </span>
+                <span className="text-[#94A0B4]">Transcript · </span>
                 {transcript}
               </p>
             ) : (
-              <p className="mt-3 text-sm text-[#93a0b5]">Log a set to see the coach response and Bulbul audio here.</p>
+              <p className="mt-3 text-sm text-[#94A0B4]">Log a set to see the coach response and Bulbul audio here.</p>
             )}
 
             {setResult ? (
               <div className="mt-2 flex flex-wrap gap-2">
-                <span className="rounded-full bg-[#b8ff2c] px-3 py-1 text-xs font-bold text-[#090c12]">
+                <span className="rounded-full bg-[#C8F135] px-3 py-1 text-xs font-bold text-[#0A0C10]">
                   +{canonicalXpEarned(persistedXpEarned, setResult.xpEarned)} XP · +{loggedSets} Set
                 </span>
                 <span className="rounded-full bg-white/10 px-3 py-1 text-xs">
@@ -1477,7 +1487,7 @@ export function Dashboard({
                   </div>
                   <div>
                     <p className="text-sm font-semibold">Spoken by Sarvam Bulbul</p>
-                    <p className="text-xs text-[#93a0b5]">
+                    <p className="text-xs text-[#94A0B4]">
                       {pipeline.ttsModel ?? "bulbul:v4-flash"} · auto-played coaching cue
                     </p>
                   </div>
@@ -1485,7 +1495,7 @@ export function Dashboard({
                 <button
                   type="button"
                   onClick={replayAudio}
-                  className="rounded-full border border-[#b8ff2c]/40 px-3 py-1 text-xs font-semibold text-[#b8ff2c]"
+                  className="rounded-full border border-[#C8F135]/40 px-3 py-1 text-xs font-semibold text-[#C8F135]"
                 >
                   Replay
                 </button>
@@ -1501,7 +1511,7 @@ export function Dashboard({
         <section className={`rq-card rounded-[28px] p-6 ${view === "tree" ? "" : "hidden"}`}>
           <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Skill Tree & Knowledge Base</p>
+              <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Skill Tree & Knowledge Base</p>
               <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl">Progression path</h2>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -1515,7 +1525,7 @@ export function Dashboard({
                   }}
                   className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                     track === item.id
-                      ? "bg-[#b8ff2c] text-[#090c12]"
+                      ? "bg-[#C8F135] text-[#0A0C10]"
                       : "border border-white/10 bg-white/5 text-[#c5d0e0]"
                   }`}
                 >
@@ -1536,24 +1546,24 @@ export function Dashboard({
                       onClick={() => setSelectedNodeId(node.id)}
                       className={`flex w-full items-center gap-4 rounded-2xl border px-4 py-3 text-left transition ${
                         selectedNodeId === node.id
-                          ? "border-[#b8ff2c] bg-[#b8ff2c]/10"
+                          ? "border-[#C8F135] bg-[#C8F135]/10"
                           : "border-white/8 bg-white/3 hover:border-white/20"
                       }`}
                     >
                       <span
                         className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold ${
                           status === "mastered"
-                            ? "bg-emerald-400 text-[#090c12]"
+                            ? "bg-emerald-400 text-[#0A0C10]"
                             : status === "current"
-                              ? "bg-[#b8ff2c] text-[#090c12]"
-                              : "bg-white/10 text-[#93a0b5]"
+                              ? "bg-[#C8F135] text-[#0A0C10]"
+                              : "bg-white/10 text-[#94A0B4]"
                         }`}
                       >
                         {index + 1}
                       </span>
                       <span className="flex-1">
                         <span className="block font-semibold">{node.name}</span>
-                        <span className="block text-xs text-[#93a0b5]">{node.unlockBenchmark}</span>
+                        <span className="block text-xs text-[#94A0B4]">{node.unlockBenchmark}</span>
                         {(node.prerequisites ?? []).length ? (
                           <span className="mt-1 flex flex-wrap gap-1">
                             {(node.prerequisites ?? []).map((id) => (
@@ -1572,7 +1582,7 @@ export function Dashboard({
             </ol>
 
             <div className="mt-5 rounded-3xl border border-white/8 bg-black/20 p-4">
-              <p className="text-xs uppercase tracking-[0.2em] text-[#b8ff2c]">Exercise Library</p>
+              <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Exercise Library</p>
               <div className="mt-3 grid gap-2 md:grid-cols-3">
                 <input
                   value={libraryQuery}
@@ -1606,7 +1616,7 @@ export function Dashboard({
                     className="rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-left text-sm"
                   >
                     <span className="font-semibold">{exercise.name}</span>
-                    <span className="block text-xs text-[#93a0b5]">
+                    <span className="block text-xs text-[#94A0B4]">
                       {exercise.level} · {exercise.primaryMuscles.join(", ")}
                     </span>
                   </button>
@@ -1619,7 +1629,7 @@ export function Dashboard({
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button
                       type="button"
-                      className="rounded-full border border-[#b8ff2c]/40 px-3 py-1 text-xs text-[#b8ff2c]"
+                      className="rounded-full border border-[#C8F135]/40 px-3 py-1 text-xs text-[#C8F135]"
                       onClick={() => {
                         setSelectedNodeId(selectedNode.id);
                         void fetch("/api/translate", {
@@ -1638,7 +1648,7 @@ export function Dashboard({
                     </button>
                     <button
                       type="button"
-                      className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#090c12]"
+                      className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#0A0C10]"
                       onClick={() =>
                         void runCoachLoop(
                           `Give a regression and form fix for ${libraryPick.name}. ${libraryPick.instructions[0] ?? ""}`,
@@ -1694,7 +1704,7 @@ export function Dashboard({
         />
       ) : null}
 
-      <footer className="mx-auto flex max-w-7xl flex-col gap-2 px-4 pb-24 text-sm text-[#93a0b5] md:flex-row md:items-center md:justify-between md:pb-8">
+      <footer className="mx-auto flex max-w-7xl flex-col gap-2 px-4 pb-24 text-sm text-[#94A0B4] md:flex-row md:items-center md:justify-between md:pb-8">
         <p>Saaras v4 · Sarvam 105B · Bulbul v4-flash · Mayura Translate</p>
         <button
           type="button"
@@ -1713,7 +1723,7 @@ export function Dashboard({
             setPipeline(IDLE_PIPELINE);
             setError(null);
           }}
-          className="rounded-full border border-white/10 px-4 py-2 text-xs font-semibold text-white hover:border-[#b8ff2c]"
+          className="rounded-full border border-white/10 px-4 py-2 text-xs font-semibold text-white hover:border-[#C8F135]"
         >
           Reset Demo
         </button>
@@ -1733,7 +1743,7 @@ function QuestRing({ progress }: { progress: number }) {
         cx="44"
         cy="44"
         r={radius}
-        stroke="#b8ff2c"
+        stroke="#C8F135"
         strokeWidth="8"
         fill="none"
         strokeDasharray={circumference}
@@ -1751,7 +1761,7 @@ function QuestRing({ progress }: { progress: number }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl bg-white/5 px-3 py-3">
-      <p className="text-[10px] uppercase tracking-wider text-[#93a0b5]">{label}</p>
+      <p className="text-[10px] uppercase tracking-wider text-[#94A0B4]">{label}</p>
       <p className="mt-1 text-lg font-semibold">{value}</p>
     </div>
   );
@@ -1773,10 +1783,10 @@ function PipelineStrip({ pipeline }: { pipeline: PipelineState }) {
             stage.state === "done"
               ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-200"
               : stage.state === "active"
-                ? "border-[#b8ff2c]/50 bg-[#b8ff2c]/10 text-[#eaffb0]"
+                ? "border-[#C8F135]/50 bg-[#C8F135]/10 text-[#eaffb0]"
                 : stage.state === "error"
                   ? "border-red-400/40 bg-red-500/10 text-red-200"
-                  : "border-white/10 bg-white/5 text-[#93a0b5]"
+                  : "border-white/10 bg-white/5 text-[#94A0B4]"
           }`}
         >
           <p className="font-semibold">{stage.label}</p>
@@ -1793,8 +1803,8 @@ function PipelineStrip({ pipeline }: { pipeline: PipelineState }) {
 function StatusBadge({ status }: { status: "mastered" | "current" | "locked" }) {
   const styles = {
     mastered: "bg-emerald-400/15 text-emerald-300",
-    current: "bg-[#b8ff2c]/15 text-[#b8ff2c]",
-    locked: "bg-white/10 text-[#93a0b5]",
+    current: "bg-[#C8F135]/15 text-[#C8F135]",
+    locked: "bg-white/10 text-[#94A0B4]",
   };
   return (
     <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase ${styles[status]}`}>
@@ -1824,18 +1834,18 @@ function NodeDetail({
 }) {
   return (
     <aside className="rounded-3xl border border-white/8 bg-black/20 p-5">
-      <p className="text-xs uppercase tracking-[0.2em] text-[#b8ff2c]">{node.track}</p>
+      <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">{node.track}</p>
       <h3 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl">{node.name}</h3>
       <p className="mt-2 text-sm text-[#c5d0e0]">{node.unlockBenchmark}</p>
       <div className="mt-4 space-y-3 text-sm">
         <DetailList title="Form cues" items={node.formCues} />
         <DetailList title="Common mistakes" items={node.commonMistakes} />
         <p>
-          <span className="text-[#93a0b5]">Regression · </span>
+          <span className="text-[#94A0B4]">Regression · </span>
           {node.regression}
         </p>
         <p>
-          <span className="text-[#93a0b5]">Mobility prep · </span>
+          <span className="text-[#94A0B4]">Mobility prep · </span>
           {mobilityFor(node)}
         </p>
       </div>
@@ -1846,25 +1856,25 @@ function NodeDetail({
           onAsk();
         }}
       >
-        <label className="text-xs uppercase tracking-wider text-[#93a0b5]">Ask RepQuest Coach</label>
+        <label className="text-xs uppercase tracking-wider text-[#94A0B4]">Ask RepQuest Coach</label>
         <textarea
           value={doubt}
           onChange={(event) => onDoubtChange(event.target.value)}
           rows={3}
           placeholder="Why do my last pull-up reps turn into kips?"
-          className="w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm outline-none focus:border-[#b8ff2c]"
+          className="w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm outline-none focus:border-[#C8F135]"
         />
         <button
           type="submit"
           disabled={busy || !doubt.trim()}
-          className="w-full rounded-2xl bg-white px-4 py-2 text-sm font-bold text-[#090c12] disabled:opacity-50"
+          className="w-full rounded-2xl bg-white px-4 py-2 text-sm font-bold text-[#0A0C10] disabled:opacity-50"
         >
           Solve with Sarvam 105B
         </button>
         <button
           type="button"
           onClick={onTranslate}
-          className="w-full rounded-2xl border border-[#b8ff2c]/40 px-4 py-2 text-sm font-semibold text-[#b8ff2c]"
+          className="w-full rounded-2xl border border-[#C8F135]/40 px-4 py-2 text-sm font-semibold text-[#C8F135]"
         >
           Translate cues with Mayura
         </button>
@@ -1876,7 +1886,7 @@ function NodeDetail({
           </ul>
         ) : null}
         {ragNodeIds.length ? (
-          <p className="text-xs text-[#93a0b5]">
+          <p className="text-xs text-[#94A0B4]">
             Retrieved nodes · {formatRagSourceLabels(ragNodeIds).join(", ")}
           </p>
         ) : null}
@@ -1885,28 +1895,29 @@ function NodeDetail({
   );
 }
 
-function NextActionStrip({
-  setsToday,
-  dailyTargetSets,
-  onQuickWin,
+function OverviewStatTile({
+  icon,
+  label,
+  value,
+  hint,
 }: {
-  setsToday: number;
-  dailyTargetSets: number;
-  onQuickWin: () => void;
+  icon: ReactNode;
+  label: string;
+  value: string;
+  hint?: ReactNode;
 }) {
-  const action = nextBestAction(setsToday, dailyTargetSets);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#b8ff2c]/20 bg-[#b8ff2c]/10 px-3 py-1.5 text-sm md:py-1">
-      <p>{action.message}</p>
-      {action.quickWinLabel ? (
-        <button
-          type="button"
-          onClick={onQuickWin}
-          className="min-h-[48px] w-full rounded-full bg-[#b8ff2c] px-3 py-1 text-xs font-bold text-[#090c12] focus-visible:ring-2 focus-visible:ring-emerald-400 md:w-auto"
-        >
-          {action.quickWinLabel}
-        </button>
-      ) : null}
+    <div className="min-w-0">
+      <div className="flex items-center gap-1.5">
+        {icon}
+        <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">
+          {label}
+        </p>
+      </div>
+      <div className="mt-0.5 flex items-baseline gap-1">
+        <p className="text-lg font-semibold text-[#F4F6F8]">{value}</p>
+        {hint ? hint : null}
+      </div>
     </div>
   );
 }
@@ -1927,11 +1938,11 @@ function CoachPersonaPills({
           onClick={() => onChange(id)}
           className={`min-h-[36px] shrink-0 rounded-full px-3 py-1.5 text-[10px] font-semibold ${
             persona === id
-              ? "bg-[#b8ff2c] text-[#090c12]"
-              : "border border-white/15 bg-black/30 text-[#eaffb0]"
+              ? "bg-[#C8F135] text-[#0A0C10]"
+              : "rq-btn-secondary border-0"
           }`}
         >
-          {id === "encouraging" ? "Encouraging" : id === "drill_sergeant" ? "Drill Sgt" : "Gym Bro"}
+          {COACH_PERSONA_LABELS[id]}
         </button>
       ))}
     </div>
@@ -1941,7 +1952,7 @@ function CoachPersonaPills({
 function DetailList({ title, items }: { title: string; items: string[] }) {
   return (
     <div>
-      <p className="mb-1 text-[#93a0b5]">{title}</p>
+      <p className="mb-1 text-[#94A0B4]">{title}</p>
       <ul className="list-disc space-y-1 pl-5">
         {items.map((item) => (
           <li key={item}>{item}</li>

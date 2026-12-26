@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { FlameIcon } from "@/components/Icons";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import {
   REST_PRESETS,
@@ -208,7 +209,7 @@ export function ActiveWorkoutPlayer({
     return (
       <ResourceOverlay title={formatActiveWorkoutTitle(session.title)} onExit={onExit}>
         <MotionCard>
-          <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Workout complete</p>
+          <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Workout complete</p>
           <h2 className="mt-2 font-[family-name:var(--font-bebas)] text-4xl leading-none">
             Nice work — session logged
           </h2>
@@ -218,8 +219,9 @@ export function ActiveWorkoutPlayer({
             <Stat label="XP earned" value={`+${machine.totals.totalXp}`} />
             <Stat label="Duration" value={formatElapsed(Date.now() - machine.startedAtMs)} />
           </dl>
-          <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-amber-300/40 bg-amber-300/10 px-3 py-1 text-sm font-semibold text-amber-100">
-            🔥 Streak {streak} day{streak === 1 ? "" : "s"}
+          <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-sm font-semibold tabular-nums text-[#F4F6F8]">
+            <FlameIcon size={16} className="text-[#C8F135]" />
+            Streak {streak} day{streak === 1 ? "" : "s"}
           </p>
           {lastSnapshot ? (
             <div className="mt-4">
@@ -239,7 +241,7 @@ export function ActiveWorkoutPlayer({
               else void fetch("/api/state").then((response) => response.ok && response.json()).then((state) => state && onComplete(state as AthleteSnapshot));
               onExit();
             }}
-            className="mt-4 min-h-[48px] w-full rounded-full bg-[#b8ff2c] px-4 text-base font-bold text-[#090c12]"
+            className="mt-4 min-h-[48px] w-full rounded-full bg-[#C8F135] px-4 text-base font-bold text-[#0A0C10]"
           >
             Done · View Progress
           </button>
@@ -253,7 +255,7 @@ export function ActiveWorkoutPlayer({
       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{formatActiveWorkoutTitle(session.title)}</p>
-          <p className="text-xs text-[#93a0b5]">
+          <p className="text-xs text-[#94A0B4]">
             Exercise {machine.progress.exerciseIndex + 1} of {exerciseCount} ·{" "}
             {formatElapsed(Date.now() - machine.startedAtMs)}
           </p>
@@ -270,9 +272,9 @@ export function ActiveWorkoutPlayer({
       <MotionCard>
         {machine.phase === "work" && exercise ? (
           <>
-            <p className="text-xs uppercase tracking-[0.2em] text-[#b8ff2c]">Current exercise</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Current exercise</p>
             <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none">{exercise.name}</h2>
-            <p className="mt-2 text-sm text-[#93a0b5]">
+            <p className="mt-2 text-sm text-[#94A0B4]">
               Set {machine.progress.setNumber} of {exercise.targetSets} · Target {targetLabel(exercise)}
             </p>
             {exercise.cue ? <p className="mt-2 text-sm text-[#c5d0e0]">{exercise.cue}</p> : null}
@@ -297,14 +299,14 @@ export function ActiveWorkoutPlayer({
                 +
               </button>
             </div>
-            <p className="mt-1 text-center text-xs text-[#93a0b5]">
+            <p className="mt-1 text-center text-xs text-[#94A0B4]">
               {exercise.targetHoldSeconds ? "Seconds on hold" : "Reps this set"}
             </p>
             <button
               type="button"
               disabled={busy}
               onClick={() => void completeSet()}
-              className="mt-6 min-h-[52px] w-full rounded-full bg-[#b8ff2c] px-4 text-base font-bold text-[#090c12] disabled:opacity-50"
+              className="mt-6 min-h-[52px] w-full rounded-full bg-[#C8F135] px-4 text-base font-bold text-[#0A0C10] disabled:opacity-50"
             >
               {busy ? "Saving…" : "Complete Set"}
             </button>
@@ -323,7 +325,7 @@ export function ActiveWorkoutPlayer({
                   onClick={() => setMachine((state) => setRestPreset(state, seconds))}
                   className={`min-h-[44px] rounded-full px-3 text-sm font-semibold ${
                     machine.restDuration === seconds
-                      ? "bg-amber-300 text-[#090c12]"
+                      ? "bg-amber-300 text-[#0A0C10]"
                       : "border border-white/15"
                   }`}
                 >
@@ -349,7 +351,7 @@ export function ActiveWorkoutPlayer({
               <button
                 type="button"
                 onClick={handleSkipRest}
-                className="min-h-[44px] flex-1 rounded-full border border-[#b8ff2c]/40 text-sm font-bold text-[#b8ff2c]"
+                className="min-h-[44px] flex-1 rounded-full border border-[#C8F135]/40 text-sm font-bold text-[#C8F135]"
               >
                 Skip Rest
               </button>
@@ -373,10 +375,10 @@ export function ActiveWorkoutPlayer({
             type="checkbox"
             checked={voiceCoaching}
             onChange={(event) => setVoiceCoaching(event.target.checked)}
-            className="h-5 w-5 accent-[#b8ff2c]"
+            className="h-5 w-5 accent-[#C8F135]"
           />
         </label>
-        {voiceNote ? <p className="mt-2 text-xs text-[#93a0b5]">{voiceNote}</p> : null}
+        {voiceNote ? <p className="mt-2 text-xs text-[#94A0B4]">{voiceNote}</p> : null}
         {playFallback ? (
           <button
             type="button"
@@ -405,7 +407,7 @@ function ResourceOverlay({
 }) {
   return (
     <div
-      className="fixed inset-0 z-[70] flex flex-col bg-[#090c12]"
+      className="fixed inset-0 z-[70] flex flex-col bg-[#0A0C10]"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -426,7 +428,7 @@ function MotionCard({ children }: { children: ReactNode }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl border border-white/10 bg-white/5 px-3 py-2">
-      <dt className="text-[10px] uppercase tracking-wider text-[#93a0b5]">{label}</dt>
+      <dt className="text-[10px] uppercase tracking-wider text-[#94A0B4]">{label}</dt>
       <dd className="text-lg font-semibold">{value}</dd>
     </div>
   );

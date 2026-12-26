@@ -18,7 +18,7 @@ export function WarmupCollapsibleCard({ languageCode }: { languageCode: Language
         className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-2xl text-left focus-visible:ring-2 focus-visible:ring-emerald-400"
       >
         <div className="min-w-0 flex-1">
-          <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Before you train</p>
+          <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Before you train</p>
           <h2 className="font-[family-name:var(--font-bebas)] text-3xl leading-none">
             3-Min Joint Warm-Up
           </h2>
@@ -31,7 +31,7 @@ export function WarmupCollapsibleCard({ languageCode }: { languageCode: Language
         </span>
       </button>
       {!open ? (
-        <p className="mt-2 text-sm leading-6 text-[#93a0b5]">
+        <p className="mt-2 text-sm leading-6 text-[#94A0B4]">
           Push &amp; wrist prep, pull &amp; scapular prep, or legs &amp; core mobility — tap to expand and
           run with Bulbul voice cues.
         </p>

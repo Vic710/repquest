@@ -225,16 +225,16 @@ export function SarvamStudioPanel({
   return (
     <div className="flex w-full flex-col gap-3 overflow-x-hidden text-[#f4f7fb]">
       <section className="rq-card rounded-[28px] p-4">
-        <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">AI Tools</p>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">Tools</p>
         <h1 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none">
           Vision scan & coach voice
         </h1>
-        <p className="mt-2 text-sm text-[#93a0b5]">
+        <p className="mt-2 text-sm text-[#94A0B4]">
           Language detection and script toggle live on the Dashboard coach — use them there while you train.
         </p>
       </section>
 
-      <label className="text-sm text-[#93a0b5]" htmlFor="studio-language">
+      <label className="text-sm text-[#94A0B4]" htmlFor="studio-language">
         Tool language
       </label>
       <select
@@ -255,7 +255,7 @@ export function SarvamStudioPanel({
 
       <section className="rq-card rounded-[28px] p-4">
         <h2 className="font-[family-name:var(--font-bebas)] text-3xl">Whiteboard & PDF workout scanner</h2>
-        <p className="mt-1 text-sm text-[#93a0b5]">
+        <p className="mt-1 text-sm text-[#94A0B4]">
           Upload a gym whiteboard photo or PDF, or try the sample board.
         </p>
         <input
@@ -271,14 +271,14 @@ export function SarvamStudioPanel({
           type="button"
           disabled={busy}
           onClick={() => void scanSample()}
-          className="mt-2 min-h-[44px] w-full rounded-full bg-[#b8ff2c] px-4 text-sm font-bold text-[#090c12]"
+          className="mt-2 min-h-[44px] w-full rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10]"
         >
           Try sample gym whiteboard
         </button>
         {scan ? (
           <div className="mt-3 space-y-2">
             <p className="text-sm font-semibold">{scan.title}</p>
-            <ul className="space-y-1 text-sm text-[#93a0b5]">
+            <ul className="space-y-1 text-sm text-[#94A0B4]">
               {scan.exercises.map((exercise) => (
                 <li key={`${exercise.name}-${exercise.sets}`}>
                   {exercise.name} · {exercise.sets}×{exercise.reps}
@@ -290,7 +290,7 @@ export function SarvamStudioPanel({
                 type="button"
                 disabled={busy || !onStartWorkout}
                 onClick={startScannedWorkout}
-                className="min-h-[44px] rounded-full bg-[#b8ff2c] px-4 text-sm font-bold text-[#090c12] disabled:opacity-50"
+                className="min-h-[44px] rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10] disabled:opacity-50"
               >
                 Start scanned workout
               </button>
@@ -309,7 +309,7 @@ export function SarvamStudioPanel({
 
       <section className="rq-card rounded-[28px] p-4">
         <h2 className="font-[family-name:var(--font-bebas)] text-3xl">Custom coach voice cloner</h2>
-        <p className="mt-1 text-sm text-[#93a0b5]">
+        <p className="mt-1 text-sm text-[#94A0B4]">
           Record or upload a 10–15s clip to clone your coach for mid-set cues.
         </p>
         <input
@@ -335,7 +335,7 @@ export function SarvamStudioPanel({
           <button
             type="button"
             onClick={() => void (recording ? stopRecording() : startRecording())}
-            className="min-h-[44px] rounded-full bg-[#b8ff2c] px-4 text-sm font-bold text-[#090c12]"
+            className="min-h-[44px] rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10]"
           >
             {recording ? "Stop recording" : "Record clip"}
           </button>
@@ -358,7 +358,7 @@ export function SarvamStudioPanel({
           type="button"
           disabled={busy}
           onClick={() => void speakClone()}
-          className="mt-2 min-h-[44px] w-full rounded-full border border-[#b8ff2c]/40 px-4 text-sm font-bold text-[#b8ff2c]"
+          className="mt-2 min-h-[44px] w-full rounded-full border border-[#C8F135]/40 px-4 text-sm font-bold text-[#C8F135]"
         >
           Preview cloned coach
         </button>
@@ -371,7 +371,7 @@ export function SarvamStudioPanel({
         Powered by Sarvam AI: Sarvam-105B · Saaras v4 · Bulbul v4 · Mayura · Vision · Voice Clone · LID ·
         Transliterate
       </p>
-      <p className="px-1 text-sm text-[#93a0b5]">{status}</p>
+      <p className="px-1 text-sm text-[#94A0B4]">{status}</p>
       {error ? (
         <p className="rounded-2xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-100">
           {error}

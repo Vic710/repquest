@@ -87,16 +87,16 @@ function drawFlexCard(
 
   const gradient = ctx.createLinearGradient(0, 0, width, height);
   gradient.addColorStop(0, "#07140f");
-  gradient.addColorStop(0.55, "#090c12");
+  gradient.addColorStop(0.55, "#0A0C10");
   gradient.addColorStop(1, "#1a1408");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, width, height);
 
-  ctx.strokeStyle = "rgba(184, 255, 44, 0.35)";
+  ctx.strokeStyle = "rgba(200, 241, 53, 0.35)";
   ctx.lineWidth = 8;
   ctx.strokeRect(36, 36, width - 72, height - 72);
 
-  ctx.fillStyle = "#b8ff2c";
+  ctx.fillStyle = "#C8F135";
   ctx.font = "700 42px Outfit, sans-serif";
   ctx.fillText("REPQUEST", 80, 120);
 
@@ -127,7 +127,7 @@ function drawFlexCard(
     ctx.strokeStyle = "rgba(245, 197, 66, 0.35)";
     ctx.lineWidth = 2;
     ctx.strokeRect(x, y, 430, 170);
-    ctx.fillStyle = "#93a0b5";
+    ctx.fillStyle = "#94A0B4";
     ctx.font = "600 24px Outfit, sans-serif";
     ctx.fillText(tile[0], x + 28, y + 52);
     ctx.fillStyle = "#f4f7fb";
@@ -135,7 +135,7 @@ function drawFlexCard(
     ctx.fillText(tile[1].slice(0, 22), x + 28, y + 112);
   });
 
-  ctx.fillStyle = "#b8ff2c";
+  ctx.fillStyle = "#C8F135";
   ctx.font = "600 28px Outfit, sans-serif";
   const cleared = quests
     .filter((quest) => quest.completed)
@@ -143,9 +143,9 @@ function drawFlexCard(
     .join(" · ");
   ctx.fillText(cleared || "Weekly Boss Quests still open", 80, 1000);
 
-  ctx.fillStyle = "#93a0b5";
+  ctx.fillStyle = "#94A0B4";
   ctx.font = "500 26px Outfit, sans-serif";
-  ctx.fillText("Duolingo for calisthenics · Sarvam AI", 80, 1240);
+  ctx.fillText("Calisthenics training · RepQuest", 80, 1240);
 }
 
 export function WeeklyCoachAndFlex({
@@ -354,7 +354,7 @@ export function WeeklyCoachAndFlex({
       }`}
     >
       <header className="rq-card rounded-[28px] p-4">
-        <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Weekly loop</p>
+        <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Weekly loop</p>
         {embedded ? (
           <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none">
             Boss Quests & Flex
@@ -364,7 +364,7 @@ export function WeeklyCoachAndFlex({
             Boss Quests & Flex
           </h1>
         )}
-        <p className="mt-2 text-sm text-[#93a0b5]">
+        <p className="mt-2 text-sm text-[#94A0B4]">
           Clear this week&apos;s bosses, hear a Sarvam check-in, then download a PR card.
         </p>
       </header>
@@ -374,23 +374,20 @@ export function WeeklyCoachAndFlex({
           <article key={quest.id} className="rq-card rounded-[24px] p-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-lg font-semibold">
-                  <span aria-hidden="true">{quest.badgeEmoji} </span>
-                  {quest.title}
-                </p>
-                <p className="mt-1 text-sm text-[#93a0b5]">{quest.subtitle}</p>
+                <p className="text-lg font-semibold">{quest.title}</p>
+                <p className="mt-1 text-sm text-[#94A0B4]">{quest.subtitle}</p>
               </div>
               <span
                 className={`shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-xs font-bold ${
                   quest.completed
-                    ? "bg-[#b8ff2c] text-[#090c12]"
-                    : "border border-white/10 text-[#93a0b5]"
+                    ? "bg-[#C8F135] text-[#0A0C10]"
+                    : "border border-white/10 text-[#94A0B4]"
                 }`}
               >
                 {quest.completed ? "✓ Cleared" : `+${quest.rewardXp} XP`}
               </span>
             </div>
-            <div className="mt-3 flex items-center justify-between text-xs text-[#93a0b5]">
+            <div className="mt-3 flex items-center justify-between text-xs text-[#94A0B4]">
               <span>
                 {quest.current}/{quest.target}
               </span>
@@ -398,7 +395,7 @@ export function WeeklyCoachAndFlex({
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
               <div
-                className={`h-full rounded-full bg-gradient-to-r from-[#b8ff2c] to-emerald-400 ${
+                className={`h-full rounded-full bg-gradient-to-r from-[#C8F135] to-emerald-400 ${
                   reducedMotion ? "" : "transition-all duration-700"
                 }`}
                 style={{ width: `${quest.percent}%` }}
@@ -409,14 +406,14 @@ export function WeeklyCoachAndFlex({
       </div>
 
       <article className="rq-card rq-glow rounded-[28px] p-4">
-        <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">
+        <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">
           Sarvam AI Weekly Check-In
         </p>
         <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-none">
           Hear my weekly AI check-in
         </h2>
         <label
-          className="mt-3 block text-sm text-[#93a0b5]"
+          className="mt-3 block text-sm text-[#94A0B4]"
           htmlFor={embedded ? "weekly-language-embedded" : "weekly-language"}
         >
           Coach language
@@ -440,19 +437,19 @@ export function WeeklyCoachAndFlex({
           type="button"
           onClick={() => void hearWeeklyCheckIn()}
           disabled={busy}
-          className="mt-3 min-h-[48px] w-full rounded-full bg-[#b8ff2c] px-4 text-sm font-bold text-[#090c12] disabled:opacity-60"
+          className="mt-3 min-h-[48px] w-full rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10] disabled:opacity-60"
         >
           {busy ? "Checking in…" : "Hear my weekly AI check-in"}
         </button>
         {reviewText ? (
           <p className="mt-3 text-sm leading-6 text-[#f4f7fb]">{reviewText}</p>
         ) : (
-          <p className="mt-3 text-sm text-[#93a0b5]">
+          <p className="mt-3 text-sm text-[#94A0B4]">
             Your coach will recap real sets, PRs, streak, and form in the language you pick.
           </p>
         )}
         {reviewModel ? (
-          <p className="mt-1 text-xs uppercase tracking-[0.18em] text-[#93a0b5]">
+          <p className="mt-1 text-xs uppercase tracking-[0.18em] text-[#94A0B4]">
             {reviewModel}
           </p>
         ) : null}
@@ -478,13 +475,13 @@ export function WeeklyCoachAndFlex({
           ref={canvasRef}
           width={1080}
           height={1350}
-          className="mt-3 h-auto w-full rounded-2xl border border-white/10 bg-[#090c12]"
+          className="mt-3 h-auto w-full rounded-2xl border border-white/10 bg-[#0A0C10]"
           aria-label="RepQuest flex card preview"
         />
         <button
           type="button"
           onClick={downloadFlexCard}
-          className="mt-3 min-h-[48px] w-full rounded-full bg-[#f5c542] px-4 text-sm font-bold text-[#090c12]"
+          className="mt-3 min-h-[48px] w-full rounded-full bg-[#f5c542] px-4 text-sm font-bold text-[#0A0C10]"
         >
           Download Flex Card (PNG)
         </button>
@@ -497,7 +494,7 @@ export function WeeklyCoachAndFlex({
         </button>
       </article>
 
-      <p className="px-1 text-sm text-[#93a0b5]" aria-live="polite">
+      <p className="px-1 text-sm text-[#94A0B4]" aria-live="polite">
         {status}
       </p>
       {error ? (

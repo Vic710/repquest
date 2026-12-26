@@ -46,9 +46,9 @@ export function OnboardingModal({ language, profile, onClose, onSave }: Onboardi
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 px-4">
       <div className="w-full max-w-lg rounded-[28px] border border-white/10 bg-[#10151f] p-5 shadow-2xl">
-        <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">30-second setup</p>
+        <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">30-second setup</p>
         <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl">Your 2027 calisthenics plan</h2>
-        <p className="mt-2 text-sm text-[#93a0b5]">
+        <p className="mt-2 text-sm text-[#94A0B4]">
           Pick a goal, level, language, and daily set target. You can change this anytime.
         </p>
 
@@ -60,7 +60,7 @@ export function OnboardingModal({ language, profile, onClose, onSave }: Onboardi
               onClick={() => setGoal(item.id)}
               className={`rounded-2xl border px-3 py-2 text-left text-sm ${
                 goal === item.id
-                  ? "border-[#b8ff2c] bg-[#b8ff2c]/10"
+                  ? "border-[#C8F135] bg-[#C8F135]/10"
                   : "border-white/10 bg-white/5"
               }`}
             >
@@ -76,7 +76,7 @@ export function OnboardingModal({ language, profile, onClose, onSave }: Onboardi
               type="button"
               onClick={() => setLevel(item.id)}
               className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                level === item.id ? "bg-[#b8ff2c] text-[#090c12]" : "border border-white/10"
+                level === item.id ? "bg-[#C8F135] text-[#0A0C10]" : "border border-white/10"
               }`}
             >
               {item.label}
@@ -84,7 +84,7 @@ export function OnboardingModal({ language, profile, onClose, onSave }: Onboardi
           ))}
         </div>
 
-        <label className="mt-4 flex items-center justify-between gap-3 text-sm text-[#93a0b5]">
+        <label className="mt-4 flex items-center justify-between gap-3 text-sm text-[#94A0B4]">
           Language
           <select
             value={preferredLanguage}
@@ -99,7 +99,7 @@ export function OnboardingModal({ language, profile, onClose, onSave }: Onboardi
           </select>
         </label>
 
-        <label className="mt-3 flex items-center justify-between gap-3 text-sm text-[#93a0b5]">
+        <label className="mt-3 flex items-center justify-between gap-3 text-sm text-[#94A0B4]">
           Daily set target
           <input
             type="number"
@@ -124,7 +124,7 @@ export function OnboardingModal({ language, profile, onClose, onSave }: Onboardi
             onClick={() =>
               onSave({ goal, level, preferredLanguage, dailyTargetSets })
             }
-            className="rounded-full bg-[#b8ff2c] px-4 py-2 text-sm font-bold text-[#090c12]"
+            className="rounded-full bg-[#C8F135] px-4 py-2 text-sm font-bold text-[#0A0C10]"
           >
             Save plan
           </button>

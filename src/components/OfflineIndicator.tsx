@@ -26,7 +26,7 @@ export function OfflineIndicator() {
       role="status"
       aria-live="polite"
     >
-      <span className="rounded-full border border-white/15 bg-[#090b10]/95 px-4 py-2 text-xs font-medium text-[#93a0b5] shadow-lg backdrop-blur-sm">
+      <span className="rounded-full border border-white/15 bg-[#090b10]/95 px-4 py-2 text-xs font-medium text-[#94A0B4] shadow-lg backdrop-blur-sm">
         Offline — logs sync when you&apos;re back online
       </span>
     </div>

@@ -3,6 +3,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { CelebrationToast } from "@/components/CelebrationToast";
 import { Dashboard, SARVAM_LAB_BUTTON_CLASS } from "@/components/Dashboard";
+import {
+  BarChartIcon,
+  CalendarIcon,
+  CubeIcon,
+  GitBranchIcon,
+  HomeIcon,
+  SlidersIcon,
+  TargetIcon,
+} from "@/components/Icons";
 import { ActiveWorkoutPlayer } from "@/components/ActiveWorkoutPlayer";
 import { SarvamLabDrawer } from "@/components/SarvamLabDrawer";
 import {
@@ -28,7 +37,7 @@ type AppView = "dashboard" | "form" | "tutorial" | "tree" | "plan" | "progress";
 
 const NAV: { id: AppView; label: string }[] = [
   { id: "dashboard", label: "Dashboard" },
-  { id: "form", label: "Form Checker" },
+  { id: "form", label: "Form Check" },
   { id: "tutorial", label: "3D Tutorial" },
   { id: "tree", label: "Skill Tree / RAG" },
   { id: "plan", label: "30-Day Plan" },
@@ -199,13 +208,17 @@ export function RepQuestApp() {
 
   const goal = journey?.profile.goal;
   const level = journey?.profile.level;
-  const mobileNav: { id: AppView; label: string; icon: string }[] = [
-    { id: "dashboard", label: "Coach", icon: "🎙" },
-    { id: "plan", label: "Plan", icon: "📅" },
-    { id: "form", label: "Form", icon: "◎" },
-    { id: "tutorial", label: "3D", icon: "▲" },
-    { id: "tree", label: "Tree", icon: "⌘" },
-    { id: "progress", label: "Stats", icon: "▦" },
+  const mobileNav: {
+    id: AppView;
+    label: string;
+    Icon: typeof HomeIcon;
+  }[] = [
+    { id: "dashboard", label: "Home", Icon: HomeIcon },
+    { id: "plan", label: "Plan", Icon: CalendarIcon },
+    { id: "form", label: "Form", Icon: TargetIcon },
+    { id: "tutorial", label: "3D", Icon: CubeIcon },
+    { id: "tree", label: "Skills", Icon: GitBranchIcon },
+    { id: "progress", label: "Progress", Icon: BarChartIcon },
   ];
 
   const planLanguage: LanguageCode = isLanguageCode(journey?.profile.preferredLanguage ?? "")
@@ -223,7 +236,7 @@ export function RepQuestApp() {
   }
 
   return (
-    <div className="rq-grid min-h-screen overflow-x-hidden max-md:pb-[calc(108px+env(safe-area-inset-bottom,0px))] md:pb-8">
+    <div className="min-h-screen overflow-x-hidden bg-[#0A0C10] max-md:pb-[calc(108px+env(safe-area-inset-bottom,0px))] md:pb-8">
       <nav className="mx-auto hidden max-w-7xl flex-wrap gap-2 px-4 pt-2 md:flex">
         {NAV.map((item) => (
           <button
@@ -231,7 +244,7 @@ export function RepQuestApp() {
             type="button"
             onClick={() => openView(item.id)}
             className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-emerald-400 ${
-              view === item.id ? "bg-[#b8ff2c] text-[#090c12]" : "border border-white/10 bg-white/5"
+              view === item.id ? "bg-[#C8F135] text-[#0A0C10]" : "border border-white/10 bg-white/5"
             }`}
           >
             {item.label}
@@ -247,10 +260,8 @@ export function RepQuestApp() {
               onClick={() => setSarvamLabOpen(true)}
               className={SARVAM_LAB_BUTTON_CLASS}
             >
-              <span aria-hidden className="mr-1">
-                ✨
-              </span>
-              AI Tools
+              <SlidersIcon size={14} />
+              Tools
             </button>
           </div>
           <WarmupCollapsibleCard languageCode={planLanguage} />
@@ -334,18 +345,18 @@ export function RepQuestApp() {
       <div className="sr-only" aria-live="polite">
         {announce}
       </div>
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#090c12]/95 pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-[#0A0C10]/90 backdrop-blur-md pb-[env(safe-area-inset-bottom)] md:hidden">
         <div className="grid grid-cols-6">
           {mobileNav.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => openView(item.id)}
-              className={`flex min-h-[56px] select-none flex-col items-center justify-center gap-0.5 text-[10px] font-semibold focus-visible:ring-2 focus-visible:ring-emerald-400 ${
-                view === item.id ? "text-[#b8ff2c]" : "text-[#93a0b5]"
+              className={`flex min-h-[56px] select-none flex-col items-center justify-center gap-0.5 text-[11px] font-medium focus-visible:ring-2 focus-visible:ring-[#C8F135]/40 ${
+                view === item.id ? "text-[#C8F135]" : "text-[#94A0B4]"
               }`}
             >
-              <span aria-hidden="true">{item.icon}</span>
+              <item.Icon size={20} aria-hidden />
               {item.label}
             </button>
           ))}

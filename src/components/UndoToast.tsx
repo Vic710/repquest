@@ -30,7 +30,7 @@ export function UndoToast({
       <button
         type="button"
         onClick={() => onUndo(toast.logId)}
-        className="min-h-[44px] rounded-full bg-[#b8ff2c] px-3 py-1 text-xs font-bold text-[#090c12] focus-visible:ring-2 focus-visible:ring-emerald-400"
+        className="min-h-[44px] rounded-full bg-[#C8F135] px-3 py-1 text-xs font-bold text-[#0A0C10] focus-visible:ring-2 focus-visible:ring-emerald-400"
       >
         Undo
       </button>

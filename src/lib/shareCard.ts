@@ -110,16 +110,16 @@ export function renderWorkoutShareCard(
   const gradient = ctx.createLinearGradient(0, 0, SHARE_CARD_WIDTH, SHARE_CARD_HEIGHT);
   gradient.addColorStop(0, "#090b10");
   gradient.addColorStop(0.5, "#0d121c");
-  gradient.addColorStop(1, "#090c12");
+  gradient.addColorStop(1, "#0A0C10");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, SHARE_CARD_WIDTH, SHARE_CARD_HEIGHT);
 
-  ctx.strokeStyle = "rgba(184, 255, 44, 0.15)";
+  ctx.strokeStyle = "rgba(200, 241, 53, 0.15)";
   ctx.lineWidth = 2;
   roundRect(ctx, 48, 48, SHARE_CARD_WIDTH - 96, SHARE_CARD_HEIGHT - 96, 32);
   ctx.stroke();
 
-  ctx.fillStyle = "#b8ff2c";
+  ctx.fillStyle = "#C8F135";
   ctx.font = "bold 56px system-ui, sans-serif";
   ctx.fillText("REPQUEST", 96, 140);
 
@@ -127,9 +127,9 @@ export function renderWorkoutShareCard(
   ctx.font = "600 40px system-ui, sans-serif";
   ctx.fillText(`${model.rankLabel} · Lv ${model.level}`, 96, 210);
 
-  ctx.fillStyle = "#93a0b5";
+  ctx.fillStyle = "#94A0B4";
   ctx.font = "32px system-ui, sans-serif";
-  ctx.fillText(`🔥 ${model.streak} day streak`, 96, 280);
+  ctx.fillText(`${model.streak} day streak`, 96, 280);
   ctx.fillText(`${model.totalXp.toLocaleString()} XP total`, 96, 330);
   ctx.fillText(`${model.activeDays7}/7 active days`, 96, 380);
 
@@ -141,12 +141,12 @@ export function renderWorkoutShareCard(
   model.weekVolumes.forEach((volume, index) => {
     const x = 96 + index * (barW + gap);
     const h = volume === 0 ? 8 : 16 + (volume / maxVol) * (barMaxH - 16);
-    ctx.fillStyle = volume > 0 ? "#b8ff2c" : "rgba(255,255,255,0.12)";
+    ctx.fillStyle = volume > 0 ? "#C8F135" : "rgba(255,255,255,0.12)";
     roundRect(ctx, x, barY + barMaxH - h, barW, h, 8);
     ctx.fill();
   });
 
-  ctx.fillStyle = "#b8ff2c";
+  ctx.fillStyle = "#C8F135";
   ctx.font = "600 28px system-ui, sans-serif";
   ctx.fillText("HIGHLIGHT", 96, 620);
 
@@ -158,7 +158,7 @@ export function renderWorkoutShareCard(
   ctx.font = "32px system-ui, sans-serif";
   wrapText(ctx, model.highlightDetail, 96, 760, SHARE_CARD_WIDTH - 192, 42);
 
-  ctx.fillStyle = "#b8ff2c";
+  ctx.fillStyle = "#C8F135";
   ctx.font = "600 28px system-ui, sans-serif";
   ctx.fillText("TOP PRs", 96, 900);
 
