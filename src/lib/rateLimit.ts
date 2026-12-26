@@ -1,4 +1,4 @@
-import { callerKeyFromRequest } from "@/lib/caller";
+import { rateLimitKeyForVerifiedCaller } from "@/lib/caller";
 
 export type RateLimitTier = "standard" | "heavy";
 
@@ -53,12 +53,11 @@ export function rateLimitExceededResponse(retryAfterSec: number): Response {
 }
 
 export function enforceSlidingRateLimit(
-  request: Request,
   route: string,
-  tier: RateLimitTier = "standard",
-  callerId?: string,
+  tier: RateLimitTier,
+  callerId: string,
 ): Response | null {
-  const callerKey = callerId ? `id:${callerId}` : callerKeyFromRequest(request);
+  const callerKey = rateLimitKeyForVerifiedCaller(callerId);
   const result = checkSlidingRateLimit(callerKey, route, tier);
   if (result.allowed) return null;
   return rateLimitExceededResponse(result.retryAfterSec);

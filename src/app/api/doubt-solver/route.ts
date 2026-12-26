@@ -1,4 +1,4 @@
-import { requireSignedInCaller } from "@/lib/caller";
+import { requireSignedInCaller, verifiedRateLimitCallerId } from "@/lib/caller";
 import {
   doubtContext,
   fallbackDoubtAnswer,
@@ -15,7 +15,10 @@ export async function POST(request: Request) {
   const unauthorized = await requireSignedInCaller(request);
   if (unauthorized) return unauthorized;
 
-  const limited = enforceRateLimit(request, "doubt-solver");
+  const rateId = await verifiedRateLimitCallerId(request);
+  if (rateId instanceof Response) return rateId;
+
+  const limited = enforceRateLimit("doubt-solver", rateId);
   if (limited) return limited;
 
   try {
