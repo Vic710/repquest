@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PLAYER, applySetLog, levelFromXp, rankTitle } from "@/lib/progress";
+import {
+  DEFAULT_PLAYER,
+  applySetLog,
+  buildExercisePrBoard,
+  levelFromXp,
+  rankTitle,
+  sevenDayConsistencyVolume,
+} from "@/lib/progress";
 import type { CoachSetResult } from "@/lib/types";
 
 const sample: CoachSetResult = {
@@ -31,5 +38,49 @@ describe("progress", () => {
     expect(next.xp).toBe(DEFAULT_PLAYER.xp + 80);
     expect(next.loggedSets).toHaveLength(1);
     expect(next.streak).toBe(1);
+  });
+
+  it("builds seven-day volume bars and per-exercise PR board", () => {
+    const today = "2026-12-26";
+    const bars = sevenDayConsistencyVolume(
+      [
+        {
+          loggedAt: `${today}T10:00:00.000Z`,
+          exerciseName: "Pull-Ups",
+          reps: 8,
+          sets: 2,
+        },
+        {
+          loggedAt: "2026-12-25T10:00:00.000Z",
+          exerciseName: "Push-Ups",
+          reps: 10,
+          sets: 1,
+        },
+      ],
+      today,
+    );
+    expect(bars).toHaveLength(7);
+    expect(bars.at(-1)?.repVolume).toBe(16);
+    expect(bars.at(-2)?.repVolume).toBe(10);
+    expect(bars.at(-3)?.active).toBe(false);
+
+    const board = buildExercisePrBoard([
+      {
+        loggedAt: `${today}T10:00:00.000Z`,
+        exerciseName: "Pull-Ups",
+        reps: 8,
+        sets: 2,
+      },
+      {
+        loggedAt: `${today}T11:00:00.000Z`,
+        exerciseName: "Pull-Ups",
+        reps: 10,
+        sets: 1,
+      },
+    ]);
+    expect(board[0]?.exerciseName).toBe("Pull-Ups");
+    expect(board[0]?.bestSetReps).toBe(10);
+    expect(board[0]?.lifetimeReps).toBe(26);
+    expect(board[0]?.sessionCount).toBe(2);
   });
 });

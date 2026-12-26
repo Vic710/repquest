@@ -8,6 +8,26 @@ import {
 } from "@/lib/exportData";
 
 function snapshot(overrides: Partial<AthleteSnapshot> = {}): AthleteSnapshot {
+  const recentLogs = overrides.recentLogs ?? [
+    {
+      id: "log-1",
+      userId: "local-athlete",
+      exerciseId: "pull-ups",
+      exerciseName: "Clean Pull-Ups",
+      reps: 8,
+      sets: 3,
+      holdSeconds: null,
+      rpe: 7,
+      xpEarned: 80,
+      source: "voice",
+      transcript: 'Aaj 8 pull ups, last 2 "kipping"',
+      coachCue: "Dead hang first.",
+      languageCode: "hi-IN",
+      isNewPr: true,
+      loggedAt: "2026-12-26T10:00:00.000Z",
+    },
+  ];
+
   return {
     profile: {
       userId: "local-athlete",
@@ -84,25 +104,8 @@ function snapshot(overrides: Partial<AthleteSnapshot> = {}): AthleteSnapshot {
       doubtsSolved: 0,
       languagesUsed: ["hi-IN"],
     },
-    recentLogs: [
-      {
-        id: "log-1",
-        userId: "local-athlete",
-        exerciseId: "pull-ups",
-        exerciseName: "Clean Pull-Ups",
-        reps: 8,
-        sets: 3,
-        holdSeconds: null,
-        rpe: 7,
-        xpEarned: 80,
-        source: "voice",
-        transcript: 'Aaj 8 pull ups, last 2 "kipping"',
-        coachCue: "Dead hang first.",
-        languageCode: "hi-IN",
-        isNewPr: true,
-        loggedAt: "2026-12-26T10:00:00.000Z",
-      },
-    ],
+    recentLogs,
+    progressLogs: overrides.progressLogs ?? recentLogs,
     completedDays: [1, 2],
     ...overrides,
   };

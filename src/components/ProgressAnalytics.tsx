@@ -1,0 +1,212 @@
+"use client";
+
+import { useState } from "react";
+import type { AthleteSnapshot } from "@/lib/athlete-state";
+import type { SetLogRecord } from "@/lib/db";
+import {
+  buildExercisePrBoard,
+  sevenDayConsistencyVolume,
+  type ExercisePrSummary,
+  type ProgressLogSlice,
+  type SevenDayBar,
+} from "@/lib/progress";
+
+function toSlice(log: SetLogRecord): ProgressLogSlice {
+  return {
+    loggedAt: log.loggedAt,
+    exerciseName: log.exerciseName,
+    reps: log.reps,
+    sets: log.sets,
+    holdSeconds: log.holdSeconds,
+  };
+}
+
+function formatLogTime(iso: string): string {
+  return iso.slice(0, 16).replace("T", " ");
+}
+
+function SevenDayChart({ bars }: { bars: SevenDayBar[] }) {
+  const max = Math.max(1, ...bars.map((bar) => bar.repVolume));
+  return (
+    <div className="mt-4 overflow-x-hidden">
+      <svg
+        viewBox="0 0 320 120"
+        className="h-28 w-full max-w-full"
+        role="img"
+        aria-label="Seven day rep volume"
+      >
+        {bars.map((bar, index) => {
+          const gap = 8;
+          const barWidth = (320 - gap * (bars.length + 1)) / bars.length;
+          const x = gap + index * (barWidth + gap);
+          const height = bar.repVolume === 0 ? 4 : 12 + (bar.repVolume / max) * 72;
+          const y = 88 - height;
+          return (
+            <g key={bar.date}>
+              <rect
+                x={x}
+                y={y}
+                width={barWidth}
+                height={height}
+                rx={4}
+                fill={bar.active ? "#b8ff2c" : "rgba(255,255,255,0.12)"}
+              />
+              <text
+                x={x + barWidth / 2}
+                y={104}
+                textAnchor="middle"
+                fill="#93a0b5"
+                fontSize="9"
+              >
+                {bar.label}
+              </text>
+              {bar.repVolume > 0 ? (
+                <text
+                  x={x + barWidth / 2}
+                  y={y - 4}
+                  textAnchor="middle"
+                  fill="#e2e8f0"
+                  fontSize="8"
+                >
+                  {bar.repVolume}
+                </text>
+              ) : null}
+            </g>
+          );
+        })}
+      </svg>
+      <p className="mt-1 text-xs text-[#93a0b5]">
+        {bars.filter((b) => b.active).length} active days ·{" "}
+        {bars.reduce((sum, bar) => sum + bar.repVolume, 0)} reps logged
+      </p>
+    </div>
+  );
+}
+
+function PrCard({ record }: { record: ExercisePrSummary }) {
+  const headline =
+    record.bestHoldSeconds > 0
+      ? `${record.bestHoldSeconds}s hold PR`
+      : `${record.bestSetReps} rep PR`;
+  return (
+    <li className="rounded-2xl border border-white/10 bg-white/5 p-3">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-sm font-semibold leading-snug">{record.exerciseName}</p>
+        <span className="shrink-0 text-lg" aria-hidden>
+          🏆
+        </span>
+      </div>
+      <p className="mt-1 text-xs text-[#b8ff2c]">{headline}</p>
+      <p className="mt-2 text-xs text-[#93a0b5]">
+        {record.lifetimeReps.toLocaleString()} lifetime reps · {record.sessionCount} sets logged
+      </p>
+    </li>
+  );
+}
+
+function HistoryRow({
+  log,
+  onUndo,
+  busy,
+}: {
+  log: SetLogRecord;
+  onUndo: (id: string) => void;
+  busy: string | null;
+}) {
+  const detail = log.holdSeconds ? `${log.holdSeconds}s hold` : `${log.reps} reps × ${log.sets}`;
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/5 px-3 py-2.5 text-sm">
+      <div className="min-w-0 flex-1">
+        <span className="font-medium">{log.exerciseName}</span>
+        <span className="mt-0.5 block text-xs text-[#93a0b5]">
+          {detail} · {formatLogTime(log.loggedAt)}
+        </span>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        {log.isNewPr ? (
+          <span className="rounded-full bg-[#b8ff2c] px-2 py-0.5 text-xs font-bold text-[#090c12]">
+            PR
+          </span>
+        ) : null}
+        <button
+          type="button"
+          disabled={busy === log.id}
+          onClick={() => onUndo(log.id)}
+          className="min-h-[44px] min-w-[72px] rounded-full border border-white/15 px-3 text-xs font-semibold text-[#e2e8f0] disabled:opacity-50"
+          aria-label={`Undo ${log.exerciseName} set`}
+        >
+          {busy === log.id ? "…" : "Undo"}
+        </button>
+      </div>
+    </li>
+  );
+}
+
+export function ProgressAnalytics({
+  snapshot,
+  onDeleteLog,
+}: {
+  snapshot: AthleteSnapshot;
+  onDeleteLog?: (logId: string) => void | Promise<void>;
+}) {
+  const logs = snapshot.progressLogs ?? snapshot.recentLogs;
+  const slices = logs.map(toSlice);
+  const weekBars = sevenDayConsistencyVolume(slices);
+  const prBoard = buildExercisePrBoard(slices);
+  const history = snapshot.recentLogs.slice(0, 10);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function handleUndo(id: string) {
+    if (!onDeleteLog) return;
+    setBusyId(id);
+    try {
+      await onDeleteLog(id);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <section className="space-y-4" aria-labelledby="progress-prs-heading">
+      <article className="rq-card overflow-x-hidden rounded-[28px] p-5">
+        <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Progress & PRs</p>
+        <h2
+          id="progress-prs-heading"
+          className="font-[family-name:var(--font-bebas)] text-4xl leading-none"
+        >
+          Last 7 days
+        </h2>
+        <SevenDayChart bars={weekBars} />
+      </article>
+
+      <article className="rq-card rounded-[28px] p-5">
+        <p className="text-xs uppercase tracking-[0.2em] text-[#b8ff2c]">Personal records</p>
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {prBoard.length === 0 ? (
+            <li className="text-sm text-[#93a0b5]">Log a set to unlock your PR board.</li>
+          ) : (
+            prBoard.slice(0, 8).map((record) => <PrCard key={record.exerciseName} record={record} />)
+          )}
+        </ul>
+      </article>
+
+      <article className="rq-card rounded-[28px] p-5">
+        <p className="text-xs uppercase tracking-[0.2em] text-[#b8ff2c]">Recent workouts</p>
+        <ul className="mt-3 space-y-2">
+          {history.length === 0 ? (
+            <li className="text-sm text-[#93a0b5]">No sets logged yet.</li>
+          ) : (
+            history.map((log) => (
+              <HistoryRow
+                key={log.id}
+                log={log}
+                busy={busyId}
+                onUndo={(id) => void handleUndo(id)}
+              />
+            ))
+          )}
+        </ul>
+      </article>
+    </section>
+  );
+}

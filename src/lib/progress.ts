@@ -162,3 +162,86 @@ export function resetPlayer(): PlayerState {
   window.localStorage.removeItem(STORAGE_KEY);
   return DEFAULT_PLAYER;
 }
+
+export type SevenDayBar = {
+  date: string;
+  label: string;
+  repVolume: number;
+  active: boolean;
+};
+
+export type ProgressLogSlice = {
+  loggedAt: string;
+  exerciseName: string;
+  reps: number;
+  sets: number;
+  holdSeconds?: number | null;
+};
+
+function shortWeekday(stamp: string): string {
+  const day = new Date(`${stamp}T12:00:00.000Z`).getUTCDay();
+  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][day] ?? stamp.slice(5);
+}
+
+/** Daily rep volume (reps × sets) for the trailing 7 calendar days. */
+export function sevenDayConsistencyVolume(
+  logs: ProgressLogSlice[],
+  todayStamp = new Date().toISOString().slice(0, 10),
+): SevenDayBar[] {
+  const totals = new Map<string, number>();
+  for (const log of logs) {
+    const date = log.loggedAt.slice(0, 10);
+    totals.set(date, (totals.get(date) ?? 0) + log.reps * Math.max(1, log.sets));
+  }
+
+  const bars: SevenDayBar[] = [];
+  for (let offset = -6; offset <= 0; offset += 1) {
+    const date = shiftDayUtc(todayStamp, offset);
+    const repVolume = totals.get(date) ?? 0;
+    bars.push({
+      date,
+      label: shortWeekday(date),
+      repVolume,
+      active: repVolume > 0,
+    });
+  }
+  return bars;
+}
+
+function shiftDayUtc(stamp: string, days: number): string {
+  const date = new Date(`${stamp}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+export type ExercisePrSummary = {
+  exerciseName: string;
+  bestSetReps: number;
+  bestHoldSeconds: number;
+  lifetimeReps: number;
+  sessionCount: number;
+};
+
+/** Per-exercise PR board from persisted set logs. */
+export function buildExercisePrBoard(logs: ProgressLogSlice[]): ExercisePrSummary[] {
+  const byExercise = new Map<string, ExercisePrSummary>();
+
+  for (const log of logs) {
+    const exerciseName = log.exerciseName.trim() || "Workout";
+    const sets = Math.max(1, log.sets);
+    const current = byExercise.get(exerciseName) ?? {
+      exerciseName,
+      bestSetReps: 0,
+      bestHoldSeconds: 0,
+      lifetimeReps: 0,
+      sessionCount: 0,
+    };
+    current.sessionCount += 1;
+    current.lifetimeReps += log.reps * sets;
+    current.bestSetReps = Math.max(current.bestSetReps, log.reps);
+    current.bestHoldSeconds = Math.max(current.bestHoldSeconds, log.holdSeconds ?? 0);
+    byExercise.set(exerciseName, current);
+  }
+
+  return [...byExercise.values()].sort((a, b) => b.lifetimeReps - a.lifetimeReps);
+}

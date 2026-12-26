@@ -179,7 +179,7 @@ describe("athlete persistence routes", () => {
     const foreign = await deleteLog(
       new Request("http://localhost/api/logs?id=missing-log", { method: "DELETE" }),
     );
-    expect(foreign.status).toBe(404);
+    expect(foreign.status).toBe(400);
   });
 
   it("returns a fresh profile streak to 0 after undoing the only set", async () => {

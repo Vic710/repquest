@@ -1198,7 +1198,7 @@ export function Dashboard({
             snapshot={journey}
             language={player.language}
             onDeleteLog={(logId) => {
-              void fetch(`/api/logs?id=${encodeURIComponent(logId)}`, { method: "DELETE" })
+              void fetch(`/api/logs/${encodeURIComponent(logId)}`, { method: "DELETE" })
                 .then((response) => (response.ok ? response.json() : null))
                 .then((data: { state: AthleteSnapshot } | null) => {
                   if (!data?.state) return;

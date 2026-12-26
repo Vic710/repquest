@@ -41,6 +41,8 @@ export interface AthleteSnapshot {
     languagesUsed: string[];
   };
   recentLogs: SetLogRecord[];
+  /** Up to 200 logs for progress charts and PR aggregation. */
+  progressLogs: SetLogRecord[];
   completedDays: number[];
 }
 
@@ -130,6 +132,7 @@ export function buildAthleteSnapshot(userId: string): AthleteSnapshot {
       languagesUsed,
     },
     recentLogs: logs.slice(0, 20),
+    progressLogs: logs,
     completedDays: profile.completedPlanDays,
   };
 }

@@ -1,9 +1,8 @@
 import { getNode } from "@/data/calisthenics-kb";
 import { buildAthleteSnapshot } from "@/lib/athlete-state";
 import { requireAthleteId } from "@/lib/caller";
-import { deleteSetLog } from "@/lib/db";
+import { deleteSetLogForRequest } from "@/lib/deleteSetLogHandler";
 import { QUEST_BONUS_XP, celebrationTriggers } from "@/lib/habit";
-import { recomputeAthleteFromLogs } from "@/lib/recompute";
 import { rankForXp as rankFromXp } from "@/lib/retention";
 import {
   ensureProfile,
@@ -140,23 +139,9 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const userId = await requireAthleteId(request);
-  if (userId instanceof Response) {
-    return userId;
-  }
-
   const id = new URL(request.url).searchParams.get("id")?.trim() ?? "";
   if (!id) {
     return Response.json({ error: "id is required" }, { status: 400 });
   }
-
-  const deleted = deleteSetLog(userId, id);
-  if (!deleted) {
-    return Response.json({ error: "Set log not found" }, { status: 404 });
-  }
-
-  return Response.json(
-    { deletedId: id, state: recomputeAthleteFromLogs(userId) },
-    { headers: { "Cache-Control": "private, no-store" } },
-  );
+  return deleteSetLogForRequest(request, id);
 }
