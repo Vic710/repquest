@@ -16,6 +16,8 @@ import { getSkill } from "@/data/skill-tree";
 import type { SkillRoadmapEntry, SkillRoadmapStatus } from "@/lib/skillRoadmap";
 import type { SkillWebNodeState } from "@/lib/skillWeb";
 import type { SkillNode } from "@/lib/types";
+import { getTutorialForSkill, type SkillTutorial } from "@/data/skill-tutorials";
+import { TutorialVideoModal } from "@/components/TutorialVideoModal";
 
 function statusLabel(status: SkillRoadmapStatus): string {
   if (status === "unlocked") return "Unlocked";
@@ -166,14 +168,17 @@ export function SkillRoadmapView({
   onAskCoach: (node: SkillNode) => void;
 }) {
   const [actionsOpenId, setActionsOpenId] = useState<string | null>(null);
+  const [activeTutorial, setActiveTutorial] = useState<SkillTutorial | null>(null);
 
   return (
+    <>
     <ol className="space-y-2">
       {entries.map((entry, index) => {
         const node = getSkill(entry.nodeId);
         if (!node) return null;
         const selectedRow = entry.nodeId === selectedNodeId;
         const actionsOpen = actionsOpenId === entry.nodeId;
+        const tutorial = getTutorialForSkill(entry.nodeId) ?? getTutorialForSkill(node.name);
         return (
           <li key={entry.nodeId}>
             <div
@@ -210,6 +215,18 @@ export function SkillRoadmapView({
                       <span className="text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">
                         {statusLabel(entry.status)}
                       </span>
+                      {tutorial ? (
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setActiveTutorial(tutorial);
+                          }}
+                          className="ml-auto rounded-lg border border-[#C8F135]/40 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#C8F135]"
+                        >
+                          Tutorial
+                        </button>
+                      ) : null}
                     </span>
                     <span className="mt-0.5 block text-xs text-[#94A0B4]">
                       Target · {entry.benchmarkLabel}
@@ -243,6 +260,10 @@ export function SkillRoadmapView({
         );
       })}
     </ol>
+    {activeTutorial ? (
+      <TutorialVideoModal tutorial={activeTutorial} onClose={() => setActiveTutorial(null)} />
+    ) : null}
+    </>
   );
 }
 

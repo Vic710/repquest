@@ -49,6 +49,8 @@ import {
 } from "@/data/skill-tree";
 import { searchLibrary } from "@/lib/rag";
 import type { BodyweightExercise } from "@/lib/types";
+import { getTutorialForSkill, type SkillTutorial } from "@/data/skill-tutorials";
+import { TutorialVideoModal } from "@/components/TutorialVideoModal";
 import { LANGUAGES, isLanguageCode } from "@/lib/languages";
 import { formatRagSourceLabels } from "@/lib/rag";
 import {
@@ -403,10 +405,17 @@ export function Dashboard({
   const [libraryMuscle, setLibraryMuscle] = useState("");
   const [libraryLevel, setLibraryLevel] = useState("");
   const [libraryPick, setLibraryPick] = useState<BodyweightExercise | null>(null);
+  const [libraryTutorialOpen, setLibraryTutorialOpen] = useState<SkillTutorial | null>(null);
   const libraryHits = useMemo(
     () => searchLibrary(libraryQuery, libraryMuscle, libraryLevel),
     [libraryQuery, libraryMuscle, libraryLevel],
   );
+  const libraryExerciseTutorial = useMemo(() => {
+    if (!libraryPick) return null;
+    return (
+      getTutorialForSkill(libraryPick.id) ?? getTutorialForSkill(libraryPick.name)
+    );
+  }, [libraryPick]);
 
   useEffect(() => {
     if (view !== "form") setFormPanelModePick(null);
@@ -1800,6 +1809,15 @@ export function Dashboard({
                     >
                       Ask Sarvam 105B
                     </button>
+                    {libraryExerciseTutorial ? (
+                      <button
+                        type="button"
+                        className="rounded-full bg-[#C8F135] px-3 py-1 text-xs font-bold text-[#0A0B0E]"
+                        onClick={() => setLibraryTutorialOpen(libraryExerciseTutorial)}
+                      >
+                        Watch tutorial
+                      </button>
+                    ) : null}
                   </div>
                 </div>
               ) : null}
@@ -1830,6 +1848,13 @@ export function Dashboard({
           <DoubtSolverPanel language={player.language} initialQuestion={doubtCoachSeed} />
         </div>
       </main>
+
+      {libraryTutorialOpen ? (
+        <TutorialVideoModal
+          tutorial={libraryTutorialOpen}
+          onClose={() => setLibraryTutorialOpen(null)}
+        />
+      ) : null}
 
       {showQuickSetup ? (
         <QuickSetupModal
