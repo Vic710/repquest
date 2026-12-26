@@ -70,6 +70,7 @@ interface FormCheckerProps {
   playing: boolean;
   error: string | null;
   initialMovement?: FormMovementId;
+  initialPanelMode?: "live" | "verify";
   onAnalyze: (
     telemetry: string,
     details: { formScore: number; reps: number; phase: string; exercise: string },
@@ -88,6 +89,7 @@ export function FormChecker({
   playing,
   error,
   initialMovement,
+  initialPanelMode,
   onAnalyze,
   onLogSet,
   onLogVerifiedSet,
@@ -141,6 +143,11 @@ export function FormChecker({
     setHolding(false);
     setReport(null);
   }, [initialMovement]);
+
+  useEffect(() => {
+    if (!initialPanelMode) return;
+    setPanelMode(initialPanelMode);
+  }, [initialPanelMode]);
 
   useEffect(() => {
     let cancelled = false;

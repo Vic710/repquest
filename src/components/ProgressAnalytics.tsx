@@ -6,6 +6,7 @@ import { pluralUnit } from "@/lib/plural";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import type { SetLogRecord } from "@/lib/db";
 import { ShareCardButton } from "@/components/ShareCardButton";
+import { StrengthStandardsPanel } from "@/components/StrengthStandardsPanel";
 import { VerifiedSetPill } from "@/components/VerifiedBadge";
 import {
   buildExercisePrBoard,
@@ -182,8 +183,12 @@ export function ProgressAnalytics({
     <section className="space-y-4" aria-labelledby="progress-prs-heading">
       <ShareCardButton snapshot={snapshot} className="sm:max-w-xs" />
 
+      <StrengthStandardsPanel prBoard={prBoard} />
+
       <article className="rq-card overflow-x-hidden rounded-[28px] p-5">
-        <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Progress & PRs</p>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
+          Progress and PRs
+        </p>
         <h2
           id="progress-prs-heading"
           className="font-[family-name:var(--font-bebas)] text-4xl leading-none"

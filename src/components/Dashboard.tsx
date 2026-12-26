@@ -14,6 +14,7 @@ import {
   StopIcon,
   TrophyIcon,
 } from "@/components/Icons";
+import { SkillRoadmapView } from "@/components/SkillRoadmapView";
 import { TodaysSessionCard } from "@/components/TodaysSessionCard";
 import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
 import type { SoreMuscleGroup } from "@/lib/recovery";
@@ -39,13 +40,17 @@ import {
 import {
   SKILL_TREE_CURRENT,
   getSkill,
-  skillStatus,
-  skillsForTrack,
 } from "@/data/skill-tree";
 import { searchLibrary } from "@/lib/rag";
 import type { BodyweightExercise } from "@/lib/types";
 import { LANGUAGES, isLanguageCode } from "@/lib/languages";
 import { formatRagSourceLabels } from "@/lib/rag";
+import {
+  buildRoadmapForTrack,
+  coachQuestionForSkillNode,
+  type SkillRoadmapEntry,
+} from "@/lib/skillRoadmap";
+import type { ProgressLogSlice } from "@/lib/progress";
 import {
   DEFAULT_PLAYER,
   applySetLog,
@@ -222,6 +227,8 @@ export function Dashboard({
   const [profileToast, setProfileToast] = useState<string | null>(null);
   const [tutorialMovePick, setTutorialMovePick] = useState<TutorialMove | null>(null);
   const [localFormMovementPick, setLocalFormMovementPick] = useState<FormMovementId | null>(null);
+  const [formPanelModePick, setFormPanelModePick] = useState<"live" | "verify" | null>(null);
+  const [doubtCoachSeed, setDoubtCoachSeed] = useState<string | null>(null);
   const formMovementPick = controlledFormMovementPick ?? localFormMovementPick;
   const openFormChecker = useCallback(
     (movement: FormMovementId) => {
@@ -349,7 +356,22 @@ export function Dashboard({
     ? getNode(questNode.nextNodeId)?.name
     : "Track complete";
   const selectedNode = getSkill(selectedNodeId) ?? getNode(selectedNodeId) ?? questNode;
-  const trackNodes = useMemo(() => skillsForTrack(track), [track]);
+  const progressLogSlices = useMemo((): ProgressLogSlice[] => {
+    const logs = journey?.progressLogs ?? journey?.recentLogs ?? [];
+    return logs.map((log) => ({
+      loggedAt: log.loggedAt,
+      exerciseName: log.exerciseName,
+      reps: log.reps,
+      sets: log.sets,
+      holdSeconds: log.holdSeconds,
+      verified: log.verified,
+      formScore: log.formScore,
+    }));
+  }, [journey]);
+  const roadmapEntries = useMemo(
+    () => buildRoadmapForTrack(track, progressLogSlices, player.masteredNodeIds),
+    [track, progressLogSlices, player.masteredNodeIds],
+  );
   const [libraryQuery, setLibraryQuery] = useState("");
   const [libraryMuscle, setLibraryMuscle] = useState("");
   const [libraryLevel, setLibraryLevel] = useState("");
@@ -358,6 +380,37 @@ export function Dashboard({
     () => searchLibrary(libraryQuery, libraryMuscle, libraryLevel),
     [libraryQuery, libraryMuscle, libraryLevel],
   );
+
+  useEffect(() => {
+    if (view !== "form") setFormPanelModePick(null);
+  }, [view]);
+
+  const handleRoadmapPractice3D = useCallback(
+    (node: SkillNode, entry: SkillRoadmapEntry) => {
+      setTrack(node.track);
+      setSelectedNodeId(node.id);
+      setTutorialMovePick(entry.tutorialMove as TutorialMove);
+      navigateTo("tutorial");
+    },
+    [navigateTo],
+  );
+
+  const handleRoadmapVerifyVideo = useCallback(
+    (node: SkillNode, entry: SkillRoadmapEntry) => {
+      if (!entry.formMovementId) return;
+      setSelectedNodeId(node.id);
+      setFormPanelModePick("verify");
+      openFormChecker(entry.formMovementId);
+    },
+    [openFormChecker],
+  );
+
+  const handleRoadmapAskCoach = useCallback((node: SkillNode) => {
+    const prompt = coachQuestionForSkillNode(node);
+    setSelectedNodeId(node.id);
+    setDoubt(prompt);
+    setDoubtCoachSeed(prompt);
+  }, []);
 
   async function persistVerifiedVideoSet(result: VideoVerifyResult) {
     if (!result.isVerified) return;
@@ -1203,6 +1256,7 @@ export function Dashboard({
             playing={formPlaying}
             error={formError}
             initialMovement={formMovementPick ?? undefined}
+            initialPanelMode={formPanelModePick ?? undefined}
             onReplay={replayFormAudio}
             onAnalyze={(telemetry, details) => {
               void fetch("/api/form-checks", {
@@ -1567,14 +1621,16 @@ export function Dashboard({
         </section>
 
 
-        <div className={view === "tree" ? "" : "hidden"}>
-          <DoubtSolverPanel language={player.language} />
+        <div className={view === "tree" ? "" : "hidden"} id="skill-doubt-solver">
+          <DoubtSolverPanel language={player.language} initialQuestion={doubtCoachSeed} />
         </div>
         <section className={`rq-card rounded-[28px] p-6 ${view === "tree" ? "" : "hidden"}`}>
           <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Skill Tree & Knowledge Base</p>
-              <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl">Progression path</h2>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
+                Skill roadmap
+              </p>
+              <h2 className="mt-1 text-lg font-semibold text-[#F4F6F8]">Progression path</h2>
             </div>
             <div className="flex flex-wrap gap-2">
               {TRACKS.map((item) => (
@@ -1598,50 +1654,14 @@ export function Dashboard({
           </div>
 
           <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
-            <ol className="space-y-3">
-              {trackNodes.map((node, index) => {
-                const status = skillStatus(node, player.masteredNodeIds);
-                return (
-                  <li key={node.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedNodeId(node.id)}
-                      className={`flex w-full items-center gap-4 rounded-2xl border px-4 py-3 text-left transition ${
-                        selectedNodeId === node.id
-                          ? "border-[#C8F135] bg-[#C8F135]/10"
-                          : "border-white/8 bg-white/3 hover:border-white/20"
-                      }`}
-                    >
-                      <span
-                        className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold ${
-                          status === "mastered"
-                            ? "bg-emerald-400 text-[#0A0C10]"
-                            : status === "current"
-                              ? "bg-[#C8F135] text-[#0A0C10]"
-                              : "bg-white/10 text-[#94A0B4]"
-                        }`}
-                      >
-                        {index + 1}
-                      </span>
-                      <span className="flex-1">
-                        <span className="block font-semibold">{node.name}</span>
-                        <span className="block text-xs text-[#94A0B4]">{node.unlockBenchmark}</span>
-                        {(node.prerequisites ?? []).length ? (
-                          <span className="mt-1 flex flex-wrap gap-1">
-                            {(node.prerequisites ?? []).map((id) => (
-                              <span key={id} className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-[#c5d0e0]">
-                                needs {getSkill(id)?.shortName ?? id}
-                              </span>
-                            ))}
-                          </span>
-                        ) : null}
-                      </span>
-                      <StatusBadge status={status} />
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
+            <SkillRoadmapView
+              entries={roadmapEntries}
+              selectedNodeId={selectedNodeId}
+              onSelectNode={setSelectedNodeId}
+              onPractice3D={handleRoadmapPractice3D}
+              onVerifyVideo={handleRoadmapVerifyVideo}
+              onAskCoach={handleRoadmapAskCoach}
+            />
 
             <div className="mt-5 rounded-3xl border border-white/8 bg-black/20 p-4">
               <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Exercise Library</p>
@@ -1859,19 +1879,6 @@ function PipelineStrip({ pipeline }: { pipeline: PipelineState }) {
         </div>
       ))}
     </div>
-  );
-}
-
-function StatusBadge({ status }: { status: "mastered" | "current" | "locked" }) {
-  const styles = {
-    mastered: "bg-emerald-400/15 text-emerald-300",
-    current: "bg-[#C8F135]/15 text-[#C8F135]",
-    locked: "bg-white/10 text-[#94A0B4]",
-  };
-  return (
-    <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase ${styles[status]}`}>
-      {status}
-    </span>
   );
 }
 

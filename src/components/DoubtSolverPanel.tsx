@@ -1,7 +1,7 @@
 "use client";
 
 import { MicIcon, StopIcon } from "@/components/Icons";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { LanguageCode, SttResponse, TtsResponse } from "@/lib/types";
 
 const POPULAR_DOUBTS = [
@@ -25,9 +25,21 @@ interface DoubtResult {
   model: string;
 }
 
-export function DoubtSolverPanel({ language }: { language: LanguageCode }) {
+export function DoubtSolverPanel({
+  language,
+  initialQuestion,
+}: {
+  language: LanguageCode;
+  initialQuestion?: string | null;
+}) {
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (initialQuestion?.trim()) {
+      setQuestion(initialQuestion.trim());
+    }
+  }, [initialQuestion]);
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<DoubtResult | null>(null);
