@@ -26,6 +26,8 @@ import {
   type SkillWebNodeState,
 } from "@/lib/skillWeb";
 import type { SkillNode } from "@/lib/types";
+import { getTutorialForSkill, type SkillTutorial } from "@/data/skill-tutorials";
+import { TutorialVideoModal } from "@/components/TutorialVideoModal";
 
 const PILLAR_FILTERS: Array<{ id: SkillWebBranch | "all"; label: string }> = [
   { id: "all", label: "All" },
@@ -102,6 +104,7 @@ export function SkillWebView({
   const dragRef = useRef<{ x: number; y: number; active: boolean } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const mobileFocusedRef = useRef(false);
+  const [activeTutorial, setActiveTutorial] = useState<SkillTutorial | null>(null);
 
   const nextRecommended = useMemo(() => getNextRecommendedNode(graph), [graph]);
 
@@ -193,6 +196,10 @@ export function SkillWebView({
     if (resolved) return resolved;
     const def = SKILL_WEB_NODES.find((node) => node.id === selected.id);
     return def ? resolveSkillNodeForWeb(def) : null;
+  }, [selected]);
+  const selectedTutorial = useMemo(() => {
+    if (!selected) return null;
+    return getTutorialForSkill(selected.skillId ?? selected.id);
   }, [selected]);
 
   return (
@@ -288,11 +295,34 @@ export function SkillWebView({
         </svg>
       </div>
 
+      {selected?.id === "foundation" && entry && selectedTutorial ? (
+        <article className="rounded-2xl border border-white/[0.08] bg-[#12151C] p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">Hub</p>
+          <h3 className="text-lg font-semibold text-[#F4F6F8]">{selected.label}</h3>
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0A0C10]/60 px-3 py-2.5">
+            <span className="rounded-full border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c5d0e0]">
+              {selectedTutorial.creator}
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveTutorial(selectedTutorial)}
+              className="min-h-[40px] flex-1 rounded-lg bg-[#C8F135] px-3 text-xs font-semibold text-[#0A0B0E] sm:flex-none"
+            >
+              Watch tutorial
+            </button>
+          </div>
+        </article>
+      ) : null}
+
       {selected && entry && skillNode && selected.id !== "foundation" ? (
         <SkillWebInspector
           node={selected}
           entry={entry}
           graph={graph}
+          tutorial={selectedTutorial}
+          onWatchTutorial={() => {
+            if (selectedTutorial) setActiveTutorial(selectedTutorial);
+          }}
           onSelectNode={onSelectNode}
           onPractice3D={() => onPractice3D(skillNode, entry)}
           onVerifyVideo={() => onVerifyVideo(skillNode, entry)}
@@ -300,6 +330,10 @@ export function SkillWebView({
           onQuickLogSet={onQuickLogSet}
           onBossSet={() => onBossSet?.(selected, entry)}
         />
+      ) : null}
+
+      {activeTutorial ? (
+        <TutorialVideoModal tutorial={activeTutorial} onClose={() => setActiveTutorial(null)} />
       ) : null}
     </div>
   );
@@ -483,6 +517,8 @@ function SkillWebInspector({
   node,
   entry,
   graph,
+  tutorial,
+  onWatchTutorial,
   onSelectNode,
   onPractice3D,
   onVerifyVideo,
@@ -493,6 +529,8 @@ function SkillWebInspector({
   node: SkillWebNodeState;
   entry: SkillRoadmapEntry;
   graph: SkillWebGraph;
+  tutorial: SkillTutorial | null;
+  onWatchTutorial: () => void;
   onSelectNode: (id: string) => void;
   onPractice3D: () => void;
   onVerifyVideo: () => void;
@@ -535,6 +573,22 @@ function SkillWebInspector({
       </div>
 
       <p className="mt-2 text-xs text-[#94A0B4]">Target · {entry.benchmarkLabel}</p>
+
+      {tutorial ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0A0C10]/60 px-3 py-2.5">
+          <span className="rounded-full border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c5d0e0]">
+            {tutorial.creator}
+          </span>
+          <button
+            type="button"
+            onClick={onWatchTutorial}
+            className="min-h-[40px] flex-1 rounded-lg bg-[#C8F135] px-3 text-xs font-semibold text-[#0A0B0E] sm:flex-none"
+          >
+            Watch tutorial
+          </button>
+        </div>
+      ) : null}
+
       <div className="mt-2">
         <div className="flex justify-between text-[10px] uppercase tracking-wide text-[#94A0B4]">
           <span>Progress</span>
