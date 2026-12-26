@@ -114,7 +114,7 @@ export function FormChecker({
     phase: "TOP",
     reps: 0,
     angle: null,
-    formScore: 100,
+    formScore: null,
   });
   const [live, setLive] = useState(false);
   const [liveDemo, setLiveDemo] = useState(false);
@@ -132,7 +132,7 @@ export function FormChecker({
   const drawUiRef = useRef({
     reps: 0,
     phase: "TOP" as RepSnapshot["phase"],
-    formScore: 100,
+    formScore: -1,
     faultSig: "",
   });
   const movementDemos = useMemo(
@@ -145,7 +145,7 @@ export function FormChecker({
     const nextExercise = FORM_MOVEMENTS.find((item) => item.id === initialMovement)?.exercise ?? "Pull-Up";
     setMovement(initialMovement);
     counterRef.current = new HysteresisRepCounter(configForExercise(nextExercise));
-    setReps({ phase: "TOP", reps: 0, angle: null, formScore: 100 });
+    setReps({ phase: "TOP", reps: 0, angle: null, formScore: null });
     setHoldSeconds(0);
     setHolding(false);
     setReport(null);
@@ -260,7 +260,7 @@ export function FormChecker({
     const nextExercise = FORM_MOVEMENTS.find((item) => item.id === next)?.exercise ?? "Pull-Up";
     setMovement(next);
     counterRef.current = new HysteresisRepCounter(configForExercise(nextExercise));
-    setReps({ phase: "TOP", reps: 0, angle: null, formScore: 100 });
+    setReps({ phase: "TOP", reps: 0, angle: null, formScore: null });
     prevRepsRef.current = 0;
     setHoldSeconds(0);
     setHolding(false);
@@ -346,7 +346,7 @@ export function FormChecker({
     demoStartRef.current = performance.now();
     counterRef.current = new HysteresisRepCounter(configForExercise(exercise));
     prevRepsRef.current = 0;
-    setReps({ phase: "TOP", reps: 0, angle: null, formScore: 100 });
+    setReps({ phase: "TOP", reps: 0, angle: null, formScore: null });
     if (movement === "plank") {
       setHolding(true);
       setHoldSeconds(0);
@@ -685,7 +685,7 @@ export function FormChecker({
           ) : null}
           {critiqueLoading ? (
             <div className="rounded-2xl border border-[#C8F135]/30 bg-[#C8F135]/10 px-4 py-2 text-sm text-[#eaffb0]">
-              Sarvam 105B is writing the form critique…
+              Coach is writing your form critique…
             </div>
           ) : null}
           {error ? (

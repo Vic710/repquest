@@ -128,13 +128,28 @@ export function SkillWebView({
     if (typeof window === "undefined") return;
     const mobile = window.matchMedia("(max-width: 639px)").matches;
     if (!mobile || !nextRecommended || mobileFocusedRef.current) return;
-    setZoom(MOBILE_SKILL_WEB_ZOOM);
-    const el = containerRef.current;
-    if (el) {
+
+    const focusNextOnMobile = () => {
+      const el = containerRef.current;
+      if (!el) return false;
+      const { width, height } = el.getBoundingClientRect();
+      if (width < 48 || height < 48) return false;
+      mobileFocusedRef.current = true;
+      setZoom(MOBILE_SKILL_WEB_ZOOM);
       setPan(panOffsetForNode(nextRecommended, el, MOBILE_SKILL_WEB_ZOOM));
       onSelectNode(nextRecommended.id);
-    }
-    mobileFocusedRef.current = true;
+      return true;
+    };
+
+    if (focusNextOnMobile()) return undefined;
+
+    const el = containerRef.current;
+    if (!el) return undefined;
+    const observer = new ResizeObserver(() => {
+      if (focusNextOnMobile()) observer.disconnect();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [graph, nextRecommended, onSelectNode]);
 
   useEffect(() => {

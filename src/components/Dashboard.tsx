@@ -32,7 +32,12 @@ import {
   COACH_PERSONAS,
   type CoachPersona,
 } from "@/lib/userProfile";
-import { CORE_TUTORIAL_MOVES, moveForNode, type TutorialMove } from "@/lib/tutorialMoves";
+import {
+  CORE_TUTORIAL_MOVES,
+  isProxiedTutorialRig,
+  moveForNode,
+  type TutorialMove,
+} from "@/lib/tutorialMoves";
 import type { FormMovementId } from "@/lib/pose";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import { canonicalXpEarned, type AthleteGoal, type AthleteLevel, type SetSource } from "@/lib/retention";
@@ -1521,6 +1526,7 @@ export function Dashboard({
             </div>
             <Exercise3DViewerLazy
               move={tutorialMove}
+              proxyReference={isProxiedTutorialRig(selectedNode.id, tutorialMove)}
               onOpenFormChecker={(exerciseId) => {
                 openFormChecker(exerciseId as FormMovementId);
               }}
@@ -1541,7 +1547,7 @@ export function Dashboard({
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-[#94A0B4]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#C8F135]" aria-hidden />
                   Ready
                 </span>
                 <CoachPersonaPills
@@ -1669,7 +1675,7 @@ export function Dashboard({
                   type="button"
                   disabled={lidBusy}
                   onClick={() => void autoDetectLanguage()}
-                  className="min-h-[44px] shrink-0 rounded-full border border-sky-400/40 bg-sky-400/10 px-3 text-xs font-bold text-sky-100 focus-visible:ring-2 focus-visible:ring-sky-400 disabled:opacity-50"
+                  className="min-h-[44px] shrink-0 rounded-full border border-[#C8F135]/40 bg-[#C8F135]/10 px-3 text-xs font-bold text-[#eaffb0] focus-visible:ring-2 focus-visible:ring-[#C8F135]/50 disabled:opacity-50"
                 >
                   {lidBusy ? "Detecting…" : "Auto-Detect"}
                 </button>
@@ -1701,7 +1707,7 @@ export function Dashboard({
             </div>
             <div className="mb-3 h-2 overflow-hidden rounded-full bg-white/10 md:mb-2">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#C8F135] to-emerald-400 transition-all duration-700"
+                className="h-full rounded-full bg-gradient-to-r from-[#C8F135] to-[#eaffb0] transition-all duration-700"
                 style={{ width: `${questProgress}%` }}
               />
             </div>
@@ -1738,24 +1744,24 @@ export function Dashboard({
             ) : null}
 
             {coach ? (
-              <div className="mt-2 rounded-2xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-2 text-sm leading-6 text-emerald-50">
+              <div className="mt-2 rounded-2xl border border-white/10 bg-[#12151C] px-4 py-2 text-sm leading-6 text-[#F4F6F8]">
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[10px] uppercase tracking-[0.2em] text-emerald-200">Coach reply</p>
+                  <p className="text-[10px] uppercase tracking-[0.2em] text-[#C8F135]">Coach reply</p>
                   {TRANSLITERATE_LANGUAGES.includes(player.language) ? (
                     <button
                       type="button"
                       disabled={scriptBusy}
                       onClick={() => void toggleCoachScript()}
-                      className="min-h-[44px] rounded-full border border-emerald-300/40 px-3 text-xs font-bold text-emerald-100 focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-50"
+                      className="min-h-[44px] rounded-full border border-[#C8F135]/35 px-3 text-xs font-bold text-[#eaffb0] focus-visible:ring-2 focus-visible:ring-[#C8F135]/50 disabled:opacity-50"
                     >
                       {coachScriptRoman ? "Roman ↔ Native" : "Native ↔ Roman"}
                     </button>
                   ) : null}
                 </div>
-                {setResult?.formNote ? <p className="mb-1 text-emerald-200">{setResult.formNote}</p> : null}
+                {setResult?.formNote ? <p className="mb-1 text-[#94A0B4]">{setResult.formNote}</p> : null}
                 <p>{coachReplyText ?? (doubtResult?.answer ?? coach.coachCue)}</p>
                 {coach.ragNodeIds?.length ? (
-                  <p className="mt-1 text-xs text-emerald-200">
+                  <p className="mt-1 text-xs text-[#94A0B4]">
                     Sources · {formatRagSourceLabels(coach.ragNodeIds).join(", ")}
                   </p>
                 ) : null}
