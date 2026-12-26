@@ -1,20 +1,70 @@
 "use client";
 
+import { useState } from "react";
+import { WeeklyCoachAndFlex } from "@/components/WeeklyCoachAndFlex";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
+import {
+  downloadTextFile,
+  workoutLogsToCsv,
+  workoutSnapshotToJson,
+} from "@/lib/exportData";
+import { isLanguageCode } from "@/lib/languages";
+import type { LanguageCode } from "@/lib/types";
 
 export function ProgressJourney({
   snapshot,
+  language,
   onDeleteLog,
 }: {
   snapshot: AthleteSnapshot | null;
+  language?: LanguageCode;
   onDeleteLog?: (logId: string) => void;
 }) {
+  const [exportStatus, setExportStatus] = useState("");
+
   if (!snapshot) {
     return (
       <section className="rq-card rounded-[28px] p-5">
         <p className="text-sm text-[#93a0b5]">Loading your training journey…</p>
       </section>
     );
+  }
+
+  const hydrated = snapshot;
+  const coachLanguage: LanguageCode = isLanguageCode(language ?? "")
+    ? (language as LanguageCode)
+    : hydrated.player.language;
+
+  async function latestSnapshot(): Promise<AthleteSnapshot> {
+    try {
+      const response = await fetch("/api/state");
+      if (!response.ok) {
+        return hydrated;
+      }
+      return (await response.json()) as AthleteSnapshot;
+    } catch {
+      return hydrated;
+    }
+  }
+
+  async function exportCsv() {
+    const latest = await latestSnapshot();
+    downloadTextFile(
+      "repquest-workout-history.csv",
+      workoutLogsToCsv(latest),
+      "text/csv;charset=utf-8",
+    );
+    setExportStatus("Workout history exported as CSV.");
+  }
+
+  async function exportJson() {
+    const latest = await latestSnapshot();
+    downloadTextFile(
+      "repquest-athlete-snapshot.json",
+      workoutSnapshotToJson(latest),
+      "application/json;charset=utf-8",
+    );
+    setExportStatus("Profile snapshot exported as JSON.");
   }
 
   const maxSets = Math.max(1, ...snapshot.heatmap.map((day) => day.sets));
@@ -55,6 +105,43 @@ export function ProgressJourney({
           })}
         </div>
       </div>
+
+      <article className="rq-card rounded-[28px] p-5">
+        <p className="text-xs uppercase tracking-[0.2em] text-[#b8ff2c]">Your data</p>
+        <h3 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-none">
+          1-tap export
+        </h3>
+        <p className="mt-2 text-sm text-[#93a0b5]">
+          Download the full workout log as CSV, or the profile snapshot as JSON.
+        </p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => void exportCsv()}
+            className="min-h-[44px] rounded-full bg-[#b8ff2c] px-4 text-sm font-bold text-[#090c12] focus-visible:ring-2 focus-visible:ring-emerald-400"
+          >
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => void exportJson()}
+            className="min-h-[44px] rounded-full border border-white/15 px-4 text-sm font-bold focus-visible:ring-2 focus-visible:ring-emerald-400"
+          >
+            Export JSON
+          </button>
+        </div>
+        {exportStatus ? (
+          <p className="mt-2 text-sm text-[#93a0b5]" aria-live="polite">
+            {exportStatus}
+          </p>
+        ) : null}
+      </article>
+
+      <WeeklyCoachAndFlex
+        key={coachLanguage}
+        languageCode={coachLanguage}
+        embedded
+      />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <article className="rq-card rounded-[28px] p-5">
