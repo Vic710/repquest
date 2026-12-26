@@ -1,90 +1,87 @@
 # RepQuest
 
-**Duolingo for calisthenics.** RepQuest turns a New Year gym resolution into a daily habit: speak a set in Hinglish, get a grounded coaching cue, and keep the streak alive.
+**Live app:** [https://repquest.apps.grok.bot](https://repquest.apps.grok.bot)
 
-## Problem
+**Track:** Sarvam Year-End Hackathon 2026 — **Hit the Gym** (Fitness / 2027 New Year Resolution Habit Tracker)
 
-January gym plans in India often die in the first two weeks. Lifters train in noisy gyms, mix Hindi and English, and have no coach checking form or telling them what to do tomorrow. RepQuest is built for the Sarvam Year-End Hackathon **Hit the Gym** track: a voice-first calisthenics coach that logs the set, protects the streak, and shows the 30-day journey.
+RepQuest is a mobile-first calisthenics coach: speak a set in Hinglish, hear Bulbul’s next cue, protect your streak on sore days, and share a PR story card when you earn it.
 
-## Features
+## All 8 Sarvam AI products wired
 
-- **Voice-first Hinglish logging.** Tap to speak, or type a set such as *"Aaj 8 pull ups kiye, last 2 mein kipping hui"*. Saaras hears the set, Sarvam 105B parses it, and Bulbul speaks the next cue.
-- **Inline Sarvam Language ID & transliteration.** **Auto-Detect** on the Dashboard coach calls `text-lid` to set the language selector; **Roman ↔ Native** on the coach reply flips cues via `transliterate` for `hi-IN`, `mr-IN`, `ta-IN`, `te-IN`, and `bn-IN`.
-- **Sarvam AI Studio (8/8).** A in-app **Sarvam Lab (8)** drawer plus `/sarvam-lab` for Vision workout scanning, instant coach voice cloning, LID, and transliteration demos — all eight Sarvam products in one place.
-- **RAG doubt solver.** Grounded in a 35-node skill tree plus 191+ bodyweight exercises, with citation chips and Bulbul playback.
-- **1-tap AI workout builder.** Custom routines by equipment, duration, focus, and level on the 30-Day Plan tab.
-- **3-minute joint warm-up.** Collapsible Push & Wrist, Pull & Scapular, and Legs & Core mobility timers with Bulbul voice cues.
-- **MediaPipe AI Form Checker + hysteresis rep counter.** Six movements (push-up, squat, pull-up, plank, dip, pike push-up) via webcam, upload, or demo pose.
-- **Interactive 3D tutorials.** React Three Fiber playback with speed and phase scrubber for the same six core moves.
-- **35-node prerequisite skill tree.** Pull, push, legs, core, and skills with unlock benchmarks and XP.
-- **30-day guided resolution plans.** Goal- and level-specific days with SQLite-backed set logging and Bulbul rest timer.
-- **SQLite Progress & Journey.** Heatmap, PRs, streaks, freezes, form-check history, Weekly Boss Quests, Sarvam weekly check-in, shareable Flex Card, CSV/JSON export, and `.ics` habit calendar with No-Zero-Day comeback prompts.
-- **Installable PWA.** Standalone manifest, service worker, and safe-area mobile thumb navigation.
-
-## Sarvam AI — 8 live products
-
-| Product | Model / API | App route | Role |
-| --- | --- | --- | --- |
-| Sarvam 105B | `sarvam-105b` / `sarvam-105b-conversations` | `POST /api/coach`, `POST /api/doubt-solver` | Set parsing, cues, grounded doubts |
-| Saaras STT | `saaras:v4` (`mode: codemix`) | `POST /api/stt` | Hears Hinglish set logs |
-| Bulbul TTS | `bulbul:v4-flash` | `POST /api/tts` | Speaks coaching cues (`shubh_enhi_ads`, fallback `bulbul:v3`) |
-| Mayura Translate | `mayura:v1` | `POST /api/translate` | Skill-tree cue translation (fallback `sarvam-translate:v1`) |
-| Language ID | `text-lid` | `POST /api/sarvam/lid` | Auto-detect language/script on coach input |
-| Transliterate | `transliterate` | `POST /api/sarvam/transliterate` | Roman ↔ native Indic script on coach replies |
-| Sarvam Vision | `sarvam-vision` | `POST /api/sarvam/scan-workout` | Whiteboard/PDF workout extraction → SQLite logs |
-| Voice clone | `voices/clone` | `POST /api/sarvam/voice-clone` | Record ~10s, clone a coach voice, speak custom cues |
+| Product | Models / APIs | Where it shows up |
+| --- | --- | --- |
+| **Sarvam 105B** | `sarvam-105b`, `sarvam-105b-conversations` | RAG doubt solver, workout builder, **3 coach personas** (Encouraging, Drill Sgt, Gym Bro), **recovery cues** |
+| **Bulbul** | `bulbul:v4-flash` | Live voice coaching, rest-timer hype, recovery playback |
+| **Saaras** | `saaras:v4` (codemix) | Hands-free Hinglish mid-set logging |
+| **Mayura** | `mayura:v1` | Indic translation for skill-tree cues |
+| **Language ID** | `text-lid` | Inline language detection on coach input |
+| **Transliterate** | `transliterate` | Roman ↔ native script toggle on coach replies |
+| **Sarvam Vision** | `sarvam-vision` | Whiteboard / PDF workout scanner → structured plan |
+| **Instant voice clone** | `/voices/create` + `/voices/clone` | Custom coach voice in Sarvam Lab |
 
 Languages: `en-IN`, `hi-IN`, `mr-IN`, `ta-IN`, `te-IN`, `bn-IN`.
 
-## Architecture
+## Flagship features
 
-```mermaid
-flowchart TD
-  Athlete[Athlete: voice, chips, plan, form, Sarvam Lab]
-  Athlete --> STT["POST /api/stt · Saaras"]
-  Athlete --> Coach["POST /api/coach · Sarvam 105B + RAG"]
-  Athlete --> LID["POST /api/sarvam/lid"]
-  Athlete --> Xlit["POST /api/sarvam/transliterate"]
-  Athlete --> Scan["POST /api/sarvam/scan-workout · Vision"]
-  Coach --> TTS["POST /api/tts · Bulbul"]
-  Coach --> Logs["POST /api/logs"]
-  Scan --> Logs
-  Logs --> DB[(SQLite WAL · user-scoped)]
-  DB --> State["GET /api/state"]
-  State --> UI[Dashboard, Plan, Progress, Studio drawer]
-  Coach --> Translate["POST /api/translate · Mayura"]
-```
+- **3-Tap 2027 Goal Setup** — goal, coach persona, equipment, language; skip anytime
+- **Active Workout Player** — rest timer, set logging, Bulbul voice cues
+- **AI Form Checker** — MediaPipe Pose, **1-tap 30 fps Live Demo**, live voice form cues
+- **Interactive 3D Exercise Viewer** — Three.js tutorials with **Check my form →** handoff
+- **Skill tree & daily 2-min micro-challenges** — XP, streaks, persona-aware coach
+- **Progress & PRs analytics** — 7-day inline SVG chart, PR board, authenticated **Undo** (`DELETE /api/logs/[id]`)
+- **1-tap shareable PR story cards** — client-side **1080×1350** PNG (`navigator.share` + download fallback)
+- **5-min smart recovery & streak-saver** — mobility flows, +20 XP quick complete, coach/TTS recovery plan
+- **Installable mobile PWA** — `manifest.webmanifest`, offline pill, safe-area thumb nav
 
-The Sarvam key stays on the server as `SARVAM_API_KEY`. Paid routes require a signed-in Grok Build caller in production. SQLite lives in `.repquest-data/repquest.db`, or `/tmp/repquest-data` when the working directory is read-only.
+## Security & engineering
 
-## Local setup
+- **Verified caller auth** on mutating and Sarvam routes (production)
+- **Verified-identity rate limits** — sliding window `429` + `Retry-After` (not spoofable via `x-forwarded-for` / `x-repquest-user`)
+- **Upload caps** — strict MIME + size (`400` / `413`)
+- **HTTP security headers** — CSP, HSTS, `X-Frame-Options: DENY`, `Permissions-Policy`, `poweredByHeader: false`
+- **CSV formula-injection escaping** and **sanitized API errors** (no keys, paths, or stack traces)
+- **`224+` Vitest tests** — run `npm test` for the current count
+
+## Quick start
 
 ```bash
 npm install
 cp .env.example .env.local
 ```
 
-Set the key in `.env.local`:
+Add your Sarvam key:
 
 ```bash
 SARVAM_API_KEY=your_sarvam_api_key_here
 ```
 
 ```bash
-npm run dev
+npm run dev    # http://localhost:3000
 npm test
 npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) or [http://localhost:3000/sarvam-lab](http://localhost:3000/sarvam-lab). `GET /api/health` returns `sarvamConfigured: true` when the key is loaded. Never commit `.env.local` or `.repquest-data/`.
+- **`GET /api/health`** — `{ status: "ok", app: "repquest", sarvamConfigured, dbReady, timestamp }` (or `503` degraded if SQLite fails)
+- SQLite data: `.repquest-data/repquest.db` (or `REPQUEST_DATA_DIR`). Never commit `.env.local` or DB files.
 
-## Tests
+## Architecture (high level)
 
-`npm test` runs **158** Vitest cases (API routes, RAG, pose geometry, habit reminders, warm-up routines, Sarvam Lab guards, and SQLite persistence).
+```mermaid
+flowchart LR
+  Athlete[Mobile / PWA client]
+  Athlete --> STT[POST /api/stt]
+  Athlete --> Coach[POST /api/coach]
+  Athlete --> Vision[POST /api/sarvam/scan-workout]
+  Coach --> TTS[POST /api/tts]
+  Coach --> Logs[POST /api/logs]
+  Vision --> Logs
+  Logs --> DB[(SQLite)]
+  DB --> State[GET /api/state]
+```
 
 ## Open-source acknowledgements
 
-- [Sm3th/Calisthenics_Skill_Tree](https://github.com/Sm3th/Calisthenics_Skill_Tree) — MIT. 35-skill prerequisite DAG.
-- [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) — Unlicense. Body-only exercise corpus.
-- [montasim/repstate](https://github.com/montasim/repstate) — MIT. Hysteresis rep-counter state machine.
-- [Cao-unix/AI-Trainer](https://github.com/Cao-unix/AI-Trainer) — MIT. Body-line and lockout form heuristics.
+- [Sm3th/Calisthenics_Skill_Tree](https://github.com/Sm3th/Calisthenics_Skill_Tree) — MIT
+- [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) — Unlicense
+- [montasim/repstate](https://github.com/montasim/repstate) — MIT
+- [Cao-unix/AI-Trainer](https://github.com/Cao-unix/AI-Trainer) — MIT
