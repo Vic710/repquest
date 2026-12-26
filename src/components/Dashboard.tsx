@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DoubtSolverPanel } from "@/components/DoubtSolverPanel";
 import { FormChecker } from "@/components/FormChecker";
 import { OnboardingModal } from "@/components/OnboardingModal";
 import { ProgressJourney } from "@/components/ProgressJourney";
@@ -1295,6 +1296,9 @@ export function Dashboard({
         </section>
 
 
+        <div className={view === "tree" ? "" : "hidden"}>
+          <DoubtSolverPanel language={player.language} />
+        </div>
         <section className={`rq-card rounded-[28px] p-6 ${view === "tree" ? "" : "hidden"}`}>
           <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div>

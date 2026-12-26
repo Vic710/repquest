@@ -8,6 +8,7 @@ import {
   type GuidedSetLog,
 } from "@/components/GuidedWorkoutMode";
 import { UndoToast, type UndoToastState } from "@/components/UndoToast";
+import { WorkoutBuilderCard } from "@/components/WorkoutBuilderCard";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import type { CelebrationKind } from "@/lib/habit";
 import { isAthleteLevel, isResolutionGoal } from "@/lib/workoutPlans";
@@ -209,7 +210,12 @@ export function RepQuestApp() {
       </nav>
 
       {view === "plan" ? (
-        <main className="mx-auto max-w-7xl px-4 py-4">
+        <main className="mx-auto max-w-7xl overflow-x-hidden px-4 py-4">
+          <WorkoutBuilderCard
+            language={journey?.profile.preferredLanguage ?? "en-IN"}
+            level={level && isAthleteLevel(level) ? level : "beginner"}
+            onLogged={notePersistedLog}
+          />
           <GuidedWorkoutMode
             key={`${goal ?? "first_pullup"}-${level ?? "beginner"}-${journey?.profile.preferredLanguage ?? "en-IN"}`}
             goal={goal && isResolutionGoal(goal) ? goal : "first_pullup"}
