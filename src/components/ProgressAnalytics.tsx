@@ -10,6 +10,8 @@ import { StrengthStandardsPanel } from "@/components/StrengthStandardsPanel";
 import { VerifiedSetPill } from "@/components/VerifiedBadge";
 import {
   buildExercisePrBoard,
+  formatExercisePrDetail,
+  formatRecentWorkoutLogTime,
   sevenDayConsistencyVolume,
   type ExercisePrSummary,
   type ProgressLogSlice,
@@ -26,10 +28,6 @@ function toSlice(log: SetLogRecord): ProgressLogSlice {
     verified: log.verified,
     formScore: log.formScore,
   };
-}
-
-function formatLogTime(iso: string): string {
-  return iso.slice(0, 16).replace("T", " ");
 }
 
 function SevenDayChart({ bars }: { bars: SevenDayBar[] }) {
@@ -105,13 +103,7 @@ function PrCard({ record }: { record: ExercisePrSummary }) {
         <TrophyIcon size={18} className="shrink-0 text-[#C8F135]" aria-hidden />
       </div>
       <p className="mt-1 text-xs text-[#C8F135]">{headline}</p>
-      <p className="mt-2 text-xs text-[#94A0B4]">
-        {record.lifetimeReps.toLocaleString()} lifetime reps · {record.sessionCount}{" "}
-        {pluralUnit(record.sessionCount, "set")} logged
-        {record.verifiedCount > 0
-          ? ` · ${record.verifiedCount} verified · best form ${record.bestFormScore}%`
-          : ""}
-      </p>
+      <p className="mt-2 text-xs text-[#94A0B4]">{formatExercisePrDetail(record)}</p>
     </li>
   );
 }
@@ -131,7 +123,7 @@ function HistoryRow({
       <div className="min-w-0 flex-1">
         <span className="font-medium">{log.exerciseName}</span>
         <span className="mt-0.5 block text-xs text-[#94A0B4]">
-          {detail} · {formatLogTime(log.loggedAt)}
+          {detail} · {formatRecentWorkoutLogTime(log.loggedAt)}
         </span>
       </div>
       <div className="flex shrink-0 items-center gap-2">

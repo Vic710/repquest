@@ -56,10 +56,43 @@ export function logMatchesSkillNode(log: ProgressLogSlice, node: SkillNode): boo
   });
 }
 
+function benchmarkDescribesReps(benchmark: string): boolean {
+  if (/\d+\s*reps?/i.test(benchmark)) return true;
+  if (/\bsets?\s+of\s+\d+/i.test(benchmark) && /\breps?\b/i.test(benchmark)) return true;
+  if (/\d+\s*×\s*\d+\s*s\b/i.test(benchmark)) return false;
+  if (/\d+\s*×\s*\d+/i.test(benchmark)) return true;
+  if (/push-?ups?/i.test(benchmark)) return true;
+  return false;
+}
+
+function nodeDescribesRepSkill(node: SkillNode): boolean {
+  const name = node.name.toLowerCase();
+  const id = node.id.toLowerCase();
+  if (/push-?up|pseudo-planche-push|muscle-up|pull-?up|dip\b|squat|pistol|raise/i.test(id)) {
+    return true;
+  }
+  if (/push-?up/i.test(name) && !/\bhold\b/.test(name)) return true;
+  return benchmarkDescribesReps(node.unlockBenchmark);
+}
+
 /** True when progress should track hold seconds, not rep count. */
 export function skillNodeUsesHoldMetric(node: SkillNode): boolean {
   const benchmark = node.unlockBenchmark.toLowerCase();
   const name = node.name.toLowerCase();
+
+  if (nodeDescribesRepSkill(node)) {
+    const explicitHoldOnly =
+      /^\s*hold\b/i.test(benchmark) ||
+      (/\bhold\s+\d+\s*s\b/i.test(node.unlockBenchmark) && !benchmarkDescribesReps(node.unlockBenchmark));
+    if (!explicitHoldOnly) return false;
+  }
+
+  if ((node.targetReps ?? 0) > 0) {
+    const explicitHoldOnly =
+      /^\s*hold\b/i.test(benchmark) ||
+      (/\bhold\s+\d+\s*s\b/i.test(node.unlockBenchmark) && !benchmarkDescribesReps(node.unlockBenchmark));
+    if (!explicitHoldOnly) return false;
+  }
 
   if (/\b(reps?|rep\b)/i.test(node.unlockBenchmark) && !/^\s*hold\b/i.test(benchmark)) {
     if (!/\bhold\b/.test(benchmark) || /\d+\s*reps?/.test(benchmark)) {
@@ -70,14 +103,25 @@ export function skillNodeUsesHoldMetric(node: SkillNode): boolean {
   if (/\bhold\s+\d+\s*s|\d+\s*s\s+hold|hold\s+\d+s/i.test(node.unlockBenchmark)) {
     return true;
   }
-  if (/\bhold\b/.test(benchmark) && !/\d+\s*reps?/.test(benchmark)) {
+  if (/\bhold\b/.test(benchmark) && !benchmarkDescribesReps(node.unlockBenchmark)) {
     return true;
   }
 
-  const holdId =
-    /planche|lever|handstand|flag|hang|plank|hollow|manna|vsit|lsit|support-hold/i.test(node.id) ||
-    /\bhold\b/.test(name);
-  if (holdId && !/\d+\s*reps?/.test(benchmark) && !/\bsets?\s+of\s+\d+\s+reps?/i.test(benchmark)) {
+  const staticHoldId =
+    /(?:^|[-])(?:tuck|adv-tuck|straddle|full)-planche(?!-push)|lever|flag|support-hold/i.test(
+      node.id,
+    ) || /\b(dead hang|active hang|support hold|plank|hollow)\b/i.test(name);
+  if (
+    staticHoldId &&
+    !benchmarkDescribesReps(node.unlockBenchmark) &&
+    !/\bhandstand push/i.test(name)
+  ) {
+    return true;
+  }
+
+  const holdCueId =
+    /hang|plank|hollow|manna|vsit|lsit/i.test(node.id) || (/\bhold\b/.test(name) && !/push-?up/i.test(name));
+  if (holdCueId && !benchmarkDescribesReps(node.unlockBenchmark)) {
     return true;
   }
 
@@ -93,6 +137,8 @@ function repTargetFromNode(node: SkillNode): number | null {
     /sets?\s+of\s+(\d+)\s+[^,]*reps?/i,
     /(\d+)\s+reps?\s+with/i,
     /(\d+)\s+full[- ]depth\s+reps?/i,
+    /×\s*(\d+)\b/i,
+    /\d+\s*×\s*(\d+)/i,
     /(\d+)\s+reps?/i,
   ];
   for (const pattern of patterns) {
@@ -106,7 +152,8 @@ function holdTargetFromNode(node: SkillNode): number | null {
   if ((node.targetHoldSeconds ?? 0) > 0) return node.targetHoldSeconds!;
   const match =
     node.unlockBenchmark.match(/hold\s+(\d+)\s*s/i) ??
-    node.unlockBenchmark.match(/(\d+)\s*s\s+hold/i);
+    node.unlockBenchmark.match(/(\d+)\s*s\s+hold/i) ??
+    node.unlockBenchmark.match(/×\s*(\d+)\s*s\b/i);
   return match ? Number(match[1]) : null;
 }
 
