@@ -29,6 +29,7 @@ import type { FormMovementId } from "@/lib/pose";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import { canonicalXpEarned, type AthleteGoal, type AthleteLevel, type SetSource } from "@/lib/retention";
 import { nextRankProgress } from "@/lib/habit";
+import { pluralUnit } from "@/lib/plural";
 import {
   CALISTHENICS_KB,
   TRACKS,
@@ -1026,7 +1027,7 @@ export function Dashboard({
               icon={<CheckCircleIcon size={16} className="text-[#94A0B4]" />}
               label="Today"
               value={String(setsTodayCount)}
-              hint="sets"
+              hint={pluralUnit(setsTodayCount, "set")}
             />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
