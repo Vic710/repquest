@@ -2,7 +2,13 @@
 
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 
-export function ProgressJourney({ snapshot }: { snapshot: AthleteSnapshot | null }) {
+export function ProgressJourney({
+  snapshot,
+  onDeleteLog,
+}: {
+  snapshot: AthleteSnapshot | null;
+  onDeleteLog?: (logId: string) => void;
+}) {
   if (!snapshot) {
     return (
       <section className="rq-card rounded-[28px] p-5">
@@ -104,6 +110,16 @@ export function ProgressJourney({ snapshot }: { snapshot: AthleteSnapshot | null
                 ) : null}
                 <span className="rounded-full bg-white/10 px-2 py-0.5">{log.source}</span>
                 <span className="text-[#93a0b5]">{log.loggedAt.slice(0, 16).replace("T", " ")}</span>
+                {onDeleteLog ? (
+                  <button
+                    type="button"
+                    onClick={() => onDeleteLog(log.id)}
+                    className="min-h-[40px] rounded-full border border-white/10 px-2 py-1 text-xs text-[#93a0b5] focus-visible:ring-2 focus-visible:ring-emerald-400"
+                    aria-label={`Delete ${log.exerciseName} set`}
+                  >
+                    Delete
+                  </button>
+                ) : null}
               </span>
             </li>
           ))}

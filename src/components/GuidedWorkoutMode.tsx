@@ -258,6 +258,13 @@ export function GuidedWorkoutMode({
   );
 
   useEffect(() => {
+    if (!restCueText) return;
+    window.dispatchEvent(
+      new CustomEvent("repquest:announce", { detail: "Rest complete. Time for the next set." }),
+    );
+  }, [restCueText]);
+
+  useEffect(() => {
     if (!restCueText || cueLock.current) return;
     cueLock.current = true;
     void playVoiceCue(restCueText).finally(() => {

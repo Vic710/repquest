@@ -3,7 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as getState } from "@/app/api/state/route";
-import { POST as postLog } from "@/app/api/logs/route";
+import { DELETE as deleteLog, POST as postLog } from "@/app/api/logs/route";
+import { insertSetLog, ensureProfile } from "@/lib/db";
 import { POST as postOnboarding } from "@/app/api/onboarding/route";
 import { POST as postPlanDay } from "@/app/api/plan-days/route";
 import { resetDbForTests } from "@/lib/db";
@@ -103,6 +104,79 @@ describe("athlete persistence routes", () => {
     const stateResponse = await getState(new Request("http://localhost/api/state"));
     const state = (await stateResponse.json()) as { completedDays: number[] };
     expect(state.completedDays).toEqual([2]);
+  });
+
+  it("deletes a set log and recomputes XP, PRs, and streak for that athlete only", async () => {
+    const first = await postLog(
+      new Request("http://localhost/api/logs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          exerciseName: "Clean Pull-Ups",
+          exerciseId: "pull-ups",
+          reps: 6,
+          sets: 1,
+          source: "manual",
+        }),
+      }),
+    );
+    const second = await postLog(
+      new Request("http://localhost/api/logs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          exerciseName: "Clean Pull-Ups",
+          exerciseId: "pull-ups",
+          reps: 10,
+          sets: 1,
+          source: "manual",
+        }),
+      }),
+    );
+    const secondBody = (await second.json()) as {
+      log: { id: string; xpEarned: number };
+      state: { profile: { xp: number } };
+    };
+    expect(first.status).toBe(200);
+
+    ensureProfile("other-athlete");
+    insertSetLog({
+      userId: "other-athlete",
+      exerciseId: "pull-ups",
+      exerciseName: "Clean Pull-Ups",
+      reps: 12,
+      sets: 1,
+      holdSeconds: null,
+      rpe: null,
+      xpEarned: 80,
+      source: "manual",
+      transcript: "",
+      coachCue: "",
+      languageCode: "en-IN",
+      isNewPr: true,
+    });
+
+    const deleted = await deleteLog(
+      new Request(`http://localhost/api/logs?id=${secondBody.log.id}`, { method: "DELETE" }),
+    );
+    expect(deleted.status).toBe(200);
+    const undone = (await deleted.json()) as {
+      state: {
+        profile: { xp: number; currentStreak: number };
+        personalRecords: { exerciseName: string; bestReps: number }[];
+        recentLogs: { id: string; isNewPr: boolean; reps: number }[];
+      };
+    };
+    expect(undone.state.recentLogs).toHaveLength(1);
+    expect(undone.state.recentLogs[0]?.reps).toBe(6);
+    expect(undone.state.recentLogs[0]?.isNewPr).toBe(true);
+    expect(undone.state.personalRecords[0]?.bestReps).toBe(6);
+    expect(undone.state.profile.xp).toBe(980 + 80);
+
+    const foreign = await deleteLog(
+      new Request("http://localhost/api/logs?id=missing-log", { method: "DELETE" }),
+    );
+    expect(foreign.status).toBe(404);
   });
 
   it("returns 401 in production when the caller is not verified", async () => {
