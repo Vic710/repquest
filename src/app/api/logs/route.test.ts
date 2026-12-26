@@ -29,10 +29,11 @@ describe("athlete persistence routes", () => {
     const stateResponse = await getState(new Request("http://localhost/api/state"));
     expect(stateResponse.status).toBe(200);
     const initial = (await stateResponse.json()) as {
-      profile: { userId: string; xp: number };
+      profile: { userId: string; xp: number; currentStreak: number };
       heatmap: unknown[];
     };
     expect(initial.profile.userId).toBe("local-athlete");
+    expect(initial.profile.currentStreak).toBe(0);
     expect(initial.heatmap).toHaveLength(30);
 
     const logResponse = await postLog(
@@ -54,11 +55,12 @@ describe("athlete persistence routes", () => {
     const logged = (await logResponse.json()) as {
       isNewPR: boolean;
       log: { xpEarned: number };
-      state: { profile: { xp: number }; recentLogs: { exerciseName: string }[] };
+      state: { profile: { xp: number; currentStreak: number }; recentLogs: { exerciseName: string }[] };
     };
     expect(logged.isNewPR).toBe(true);
     expect(logged.log.xpEarned).toBe(80);
     expect(logged.state.profile.xp).toBe(initial.profile.xp + logged.log.xpEarned);
+    expect(logged.state.profile.currentStreak).toBe(1);
     expect(logged.state.recentLogs[0]?.exerciseName).toBe("Clean Pull-Ups");
   });
 
@@ -172,11 +174,43 @@ describe("athlete persistence routes", () => {
     expect(undone.state.recentLogs[0]?.isNewPr).toBe(true);
     expect(undone.state.personalRecords[0]?.bestReps).toBe(6);
     expect(undone.state.profile.xp).toBe(980 + 80);
+    expect(undone.state.profile.currentStreak).toBe(1);
 
     const foreign = await deleteLog(
       new Request("http://localhost/api/logs?id=missing-log", { method: "DELETE" }),
     );
     expect(foreign.status).toBe(404);
+  });
+
+  it("returns a fresh profile streak to 0 after undoing the only set", async () => {
+    const logged = await postLog(
+      new Request("http://localhost/api/logs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          exerciseName: "Push-Ups",
+          exerciseId: "push-standard",
+          reps: 10,
+          sets: 1,
+          source: "manual",
+        }),
+      }),
+    );
+    const loggedBody = (await logged.json()) as {
+      log: { id: string };
+      state: { profile: { currentStreak: number } };
+    };
+    expect(loggedBody.state.profile.currentStreak).toBe(1);
+
+    const deleted = await deleteLog(
+      new Request(`http://localhost/api/logs?id=${loggedBody.log.id}`, { method: "DELETE" }),
+    );
+    expect(deleted.status).toBe(200);
+    const undone = (await deleted.json()) as {
+      state: { profile: { currentStreak: number; longestStreak: number } };
+    };
+    expect(undone.state.profile.currentStreak).toBe(0);
+    expect(undone.state.profile.longestStreak).toBe(0);
   });
 
   it("returns 401 in production when the caller is not verified", async () => {

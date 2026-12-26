@@ -23,6 +23,7 @@ describe("progress", () => {
   it("starts at Iron Initiate around level 3", () => {
     expect(levelFromXp(DEFAULT_PLAYER.xp)).toBe(3);
     expect(rankTitle(3)).toBe("Iron Initiate");
+    expect(DEFAULT_PLAYER.streak).toBe(0);
   });
 
   it("adds XP and a logged set", () => {

@@ -52,7 +52,7 @@ export function recomputeAthleteFromLogs(userId: string) {
     xp,
     rank: rankForXp(xp),
     currentStreak: streak.currentStreak,
-    longestStreak: Math.max(profile.longestStreak, streak.longestStreak),
+    longestStreak: streak.longestStreak,
   });
 
   return buildAthleteSnapshot(userId);

@@ -25,12 +25,12 @@ export function UndoToast({
   if (!toast) return null;
 
   return (
-    <div className="fixed bottom-20 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-2xl border border-white/10 bg-[#121722] px-4 py-3 text-sm shadow-2xl md:bottom-5">
+    <div className="fixed bottom-20 inset-x-3 z-50 flex max-w-[calc(100vw-1.5rem)] items-center gap-3 rounded-2xl border border-white/10 bg-[#121722] px-4 py-3 text-sm shadow-2xl md:bottom-4 md:left-5 md:right-auto md:inset-x-auto">
       <p>{toast.message}</p>
       <button
         type="button"
         onClick={() => onUndo(toast.logId)}
-        className="min-h-[40px] rounded-full bg-[#b8ff2c] px-3 py-1 text-xs font-bold text-[#090c12] focus-visible:ring-2 focus-visible:ring-emerald-400"
+        className="min-h-[44px] rounded-full bg-[#b8ff2c] px-3 py-1 text-xs font-bold text-[#090c12] focus-visible:ring-2 focus-visible:ring-emerald-400"
       >
         Undo
       </button>
