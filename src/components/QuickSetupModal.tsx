@@ -51,120 +51,124 @@ export function QuickSetupModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 px-3 pb-4 sm:items-center sm:px-4">
       <div
-        className="max-h-[92vh] w-full max-w-lg overflow-y-auto overflow-x-hidden rounded-[28px] border border-white/10 bg-[#10151f] p-4 shadow-2xl sm:p-5"
+        className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-[28px] border border-white/10 bg-[#10151f] shadow-2xl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-setup-title"
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">3-tap setup</p>
-            <h2
-              id="quick-setup-title"
-              className="font-[family-name:var(--font-bebas)] text-3xl leading-tight sm:text-4xl"
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">3-tap setup</p>
+              <h2
+                id="quick-setup-title"
+                className="font-[family-name:var(--font-bebas)] text-3xl leading-tight sm:text-4xl"
+              >
+                Your 2027 goal & coach vibe
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={onSkip}
+              className="min-h-[44px] shrink-0 rounded-full border border-white/20 px-3 py-2 text-xs font-semibold text-[#93a0b5]"
             >
-              Your 2027 goal & coach vibe
-            </h2>
+              Skip for now
+            </button>
           </div>
+
+          <p className="mt-2 text-sm text-[#93a0b5]">
+            Three quick taps to tailor your 2027 plan and AI coach — or skip anytime.
+          </p>
+
+          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#b8ff2c]">
+            2027 resolution goal
+          </p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {RESOLUTION_GOALS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setGoal(id)}
+                className={`min-h-[48px] rounded-2xl border px-3 py-2 text-left text-sm font-semibold ${
+                  goal === id
+                    ? "border-[#b8ff2c] bg-[#b8ff2c]/12 text-[#eaffb0]"
+                    : "border-white/10 bg-white/5"
+                }`}
+              >
+                {RESOLUTION_GOAL_LABELS[id]}
+              </button>
+            ))}
+          </div>
+
+          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#b8ff2c]">Coach vibe</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {COACH_PERSONAS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setCoachPersona(id)}
+                className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-semibold ${
+                  coachPersona === id
+                    ? "bg-[#b8ff2c] text-[#090c12]"
+                    : "border border-white/15 bg-white/5 text-[#eaffb0]"
+                }`}
+              >
+                {COACH_PERSONA_LABELS[id]}
+              </button>
+            ))}
+          </div>
+
+          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#b8ff2c]">Equipment</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {EQUIPMENT_OPTIONS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setEquipment(id)}
+                className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-semibold ${
+                  equipment === id
+                    ? "bg-emerald-400/20 text-emerald-100 ring-1 ring-emerald-400/40"
+                    : "border border-white/15 bg-white/5"
+                }`}
+              >
+                {EQUIPMENT_LABELS[id]}
+              </button>
+            ))}
+          </div>
+
+          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#93a0b5]">Coach language</p>
+          <select
+            value={lang}
+            onChange={(event) => setLang(event.target.value as LanguageCode)}
+            className="mt-2 min-h-[44px] w-full max-w-full rounded-xl border border-white/15 bg-[#0b1018] px-3 py-2 text-sm"
+            aria-label="Coach language"
+          >
+            {LANGUAGES.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="shrink-0 border-t border-white/10 bg-[#10151f] p-4 sm:p-5">
           <button
             type="button"
-            onClick={onSkip}
-            className="min-h-[44px] shrink-0 rounded-full border border-white/20 px-3 py-2 text-xs font-semibold text-[#93a0b5]"
+            disabled={saving}
+            onClick={() =>
+              onSave({
+                goal,
+                coachPersona,
+                equipment,
+                language: lang,
+                onboardingCompleted: true,
+              })
+            }
+            className="min-h-[48px] w-full rounded-2xl bg-[#b8ff2c] px-4 py-3 text-sm font-bold text-[#090c12] disabled:opacity-50"
           >
-            Skip for now
+            {saving ? "Saving…" : "Save my 2027 plan"}
           </button>
         </div>
-
-        <p className="mt-2 text-sm text-[#93a0b5]">
-          Three taps — or skip anytime. Judges keep full app access with zero blocking.
-        </p>
-
-        <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#b8ff2c]">
-          2027 resolution goal
-        </p>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          {RESOLUTION_GOALS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setGoal(id)}
-              className={`min-h-[48px] rounded-2xl border px-3 py-2 text-left text-sm font-semibold ${
-                goal === id
-                  ? "border-[#b8ff2c] bg-[#b8ff2c]/12 text-[#eaffb0]"
-                  : "border-white/10 bg-white/5"
-              }`}
-            >
-              {RESOLUTION_GOAL_LABELS[id]}
-            </button>
-          ))}
-        </div>
-
-        <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#b8ff2c]">Coach vibe</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {COACH_PERSONAS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setCoachPersona(id)}
-              className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-semibold ${
-                coachPersona === id
-                  ? "bg-[#b8ff2c] text-[#090c12]"
-                  : "border border-white/15 bg-white/5 text-[#eaffb0]"
-              }`}
-            >
-              {COACH_PERSONA_LABELS[id]}
-            </button>
-          ))}
-        </div>
-
-        <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#b8ff2c]">Equipment</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {EQUIPMENT_OPTIONS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setEquipment(id)}
-              className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-semibold ${
-                equipment === id
-                  ? "bg-emerald-400/20 text-emerald-100 ring-1 ring-emerald-400/40"
-                  : "border border-white/15 bg-white/5"
-              }`}
-            >
-              {EQUIPMENT_LABELS[id]}
-            </button>
-          ))}
-        </div>
-
-        <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#93a0b5]">Coach language</p>
-        <select
-          value={lang}
-          onChange={(event) => setLang(event.target.value as LanguageCode)}
-          className="mt-2 min-h-[44px] w-full max-w-full rounded-xl border border-white/15 bg-[#0b1018] px-3 py-2 text-sm"
-          aria-label="Coach language"
-        >
-          {LANGUAGES.map((item) => (
-            <option key={item.code} value={item.code}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-
-        <button
-          type="button"
-          disabled={saving}
-          onClick={() =>
-            onSave({
-              goal,
-              coachPersona,
-              equipment,
-              language: lang,
-              onboardingCompleted: true,
-            })
-          }
-          className="mt-5 min-h-[48px] w-full rounded-2xl bg-[#b8ff2c] px-4 py-3 text-sm font-bold text-[#090c12] disabled:opacity-50"
-        >
-          {saving ? "Saving…" : "Save my 2027 plan"}
-        </button>
       </div>
     </div>
   );

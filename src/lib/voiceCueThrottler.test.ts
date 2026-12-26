@@ -28,6 +28,17 @@ describe("VoiceCueThrottler", () => {
     expect(speak).toHaveBeenCalledTimes(2);
   });
 
+  it("blocks cues after stop until reset re-enables emission", async () => {
+    const speak = vi.fn(async () => {});
+    const throttler = new VoiceCueThrottler({ speak });
+    throttler.stop();
+    expect(await throttler.trySpeak("blocked")).toBe(false);
+    expect(speak).not.toHaveBeenCalled();
+    throttler.reset();
+    expect(await throttler.trySpeak("live again")).toBe(true);
+    expect(speak).toHaveBeenCalledWith("live again");
+  });
+
   it("resets cleanly after stop", async () => {
     let clock = 0;
     const speak = vi.fn(async () => {});
