@@ -24,6 +24,7 @@ export function TodaysSessionCard({
   onStartRecovery,
   onRecoveryQuickComplete,
   onAnnounce,
+  onOpenExcuseDestroyer,
 }: {
   setsToday: number;
   dailyTargetSets: number;
@@ -38,6 +39,7 @@ export function TodaysSessionCard({
   onStartRecovery?: (session: ActiveWorkoutSession) => void;
   onRecoveryQuickComplete?: (group: SoreMuscleGroup) => Promise<void>;
   onAnnounce?: (message: string) => void;
+  onOpenExcuseDestroyer?: () => void;
 }) {
   const today = todayDateKey();
   const challenge = dailyChallengeForDate(today);
@@ -87,6 +89,15 @@ export function TodaysSessionCard({
           >
             <HeartPulseIcon size={16} />
             5-min recovery
+          </button>
+        ) : null}
+        {onOpenExcuseDestroyer ? (
+          <button
+            type="button"
+            onClick={onOpenExcuseDestroyer}
+            className="rq-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-xs font-medium"
+          >
+            Not today?
           </button>
         ) : null}
       </div>

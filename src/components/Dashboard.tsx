@@ -15,6 +15,7 @@ import {
   TrophyIcon,
 } from "@/components/Icons";
 import { SkillRoadmapPanel } from "@/components/SkillRoadmapView";
+import { ExcuseDestroyerSheet } from "@/components/ExcuseDestroyerSheet";
 import { TodaysSessionCard } from "@/components/TodaysSessionCard";
 import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
 import type { SoreMuscleGroup } from "@/lib/recovery";
@@ -225,6 +226,7 @@ export function Dashboard({
   const [showQuickSetup, setShowQuickSetup] = useState(false);
   const [quickSetupSaving, setQuickSetupSaving] = useState(false);
   const [profileToast, setProfileToast] = useState<string | null>(null);
+  const [excuseDestroyerOpen, setExcuseDestroyerOpen] = useState(false);
   const [tutorialMovePick, setTutorialMovePick] = useState<TutorialMove | null>(null);
   const [localFormMovementPick, setLocalFormMovementPick] = useState<FormMovementId | null>(null);
   const [formPanelModePick, setFormPanelModePick] = useState<"live" | "verify" | null>(null);
@@ -1238,8 +1240,20 @@ export function Dashboard({
               await saveUserProfile({ action: "completeRecovery", soreGroup: group });
             }}
             onAnnounce={onAnnounce}
+            onOpenExcuseDestroyer={() => setExcuseDestroyerOpen(true)}
           />
         ) : null}
+
+        <ExcuseDestroyerSheet
+          open={excuseDestroyerOpen}
+          onClose={() => setExcuseDestroyerOpen(false)}
+          languageCode={player.language}
+          coachPersona={journey?.userProfile?.coachPersona ?? "encouraging"}
+          onStartMicroQuest={(session) => {
+            setExcuseDestroyerOpen(false);
+            onStartWorkout?.(session);
+          }}
+        />
 
         {sarvamConfigured === false ? (
           <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
