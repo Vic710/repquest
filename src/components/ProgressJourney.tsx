@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CommunityLeaderboard } from "@/components/CommunityLeaderboard";
 import { HabitSettingsCard } from "@/components/HabitSettingsCard";
 import { ProgressAnalytics } from "@/components/ProgressAnalytics";
 import { WeeklyCoachAndFlex } from "@/components/WeeklyCoachAndFlex";
@@ -155,12 +156,14 @@ export function ProgressJourney({
         embedded
       />
 
+      <CommunityLeaderboard />
+
       <div className="grid gap-4 lg:grid-cols-2">
         <article className="rq-card rounded-[28px] p-5">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">PR leaderboard</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Your PR board</p>
           <ul className="mt-3 space-y-2 text-sm">
             {snapshot.personalRecords.length === 0 ? (
-              <li className="text-[#94A0B4]">Log a set to start the PR board.</li>
+              <li className="text-[#94A0B4]">Log a set to start tracking PRs.</li>
             ) : (
               snapshot.personalRecords.slice(0, 6).map((record) => (
                 <li key={record.exerciseName} className="flex justify-between gap-3">

@@ -70,4 +70,20 @@ CREATE TABLE IF NOT EXISTS usage_events (
 CREATE INDEX IF NOT EXISTS idx_set_logs_user_time ON set_logs (user_id, logged_at);
 CREATE INDEX IF NOT EXISTS idx_form_checks_user_time ON form_checks (user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_usage_events_user_time ON usage_events (user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS leaderboard_entries (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL UNIQUE,
+  handle TEXT NOT NULL UNIQUE,
+  xp INTEGER NOT NULL,
+  rank_title TEXT NOT NULL,
+  streak_days INTEGER NOT NULL,
+  verified_sets INTEGER NOT NULL,
+  top_pr_label TEXT NOT NULL,
+  proof_url TEXT,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_leaderboard_xp ON leaderboard_entries (xp DESC, updated_at ASC);
+CREATE INDEX IF NOT EXISTS idx_leaderboard_verified ON leaderboard_entries (verified_sets DESC);
 `;

@@ -131,14 +131,14 @@ export function BossFight({
   );
 
   const speakLine = useCallback(async (text: string) => {
-    const pack = await fetchBulbulAudio(text);
+    const pack = await fetchBulbulAudio(text, fetch, languageCode);
     if (!pack) return;
     try {
       await playAudioUrl(pack.url, voiceAudioRef);
     } finally {
       pack.revoke();
     }
-  }, []);
+  }, [languageCode]);
 
   useEffect(() => {
     voiceThrottlerRef.current = new VoiceCueThrottler({ speak: speakLine, cooldownMs: 3200 });

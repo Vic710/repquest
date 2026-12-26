@@ -92,10 +92,32 @@ export function inferExcusePattern(excuse: string, hint?: ExcusePattern): Excuse
   return "later";
 }
 
+export function isLatinHinglishChipExcuse(excuse: string): boolean {
+  const trimmed = excuse.trim();
+  return EXCUSE_PRESET_CHIPS.some(
+    (chip) =>
+      chip.languageCode === "hi-IN" &&
+      chip.label.localeCompare(trimmed, undefined, { sensitivity: "accent" }) === 0,
+  );
+}
+
+export function microQuestTargetLine(quest: ExcuseMicroQuest): string {
+  if (quest.holdSeconds != null && quest.holdSeconds > 0) {
+    return `${quest.holdSeconds}s hold · 2-min streak saver`;
+  }
+  const reps = quest.targetReps ?? 0;
+  return `${reps} reps · 2-min streak saver`;
+}
+
+export function microQuestTitle(quest: ExcuseMicroQuest): string {
+  return quest.exerciseName.trim();
+}
+
 export function buildExcuseDestroyerPrompt(
   excuse: string,
   languageCode: LanguageCode,
   persona?: string,
+  options?: { romanHinglish?: boolean },
 ): string {
   const personaLine = persona?.trim()
     ? `Coach tone: ${persona.trim()} — warm, direct, zero guilt.`
@@ -107,13 +129,19 @@ export function buildExcuseDestroyerPrompt(
     "Return only a JSON object with these keys: excuseHeard, pattern, reframe, microQuest, spokenReply, languageCode.",
     "pattern must be one of: later, fatigue, time, mood, soreness.",
     "microQuest must be an object with exerciseId, exerciseName, label, and either targetReps or holdSeconds.",
+    "microQuest.label must be a short target cue only (sets/reps/tempo) — do NOT repeat exerciseName in label.",
     "spokenReply is a short Bulbul-friendly line to speak aloud (under 220 characters).",
+    options?.romanHinglish
+      ? "The athlete wrote in Latin/Roman Hinglish — write spokenReply in natural Roman Hinglish (Latin script), not Devanagari."
+      : null,
     "Use real exercise names from calisthenics. Do not invent placeholder text or ellipses.",
     languageInstruction(languageCode),
     personaLine,
     `Athlete excuse: ${excuse.slice(0, 400)}`,
     `Set languageCode to ${languageCode}.`,
-  ].join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 const FALLBACK_COPY: Record<
@@ -128,7 +156,7 @@ const FALLBACK_COPY: Record<
       exerciseId: "push-standard",
       exerciseName: "Push-Ups",
       targetReps: 6,
-      label: "6 clean push-ups, rest 20s, repeat once — under two minutes.",
+      label: "6 reps, rest 20s, repeat once — under two minutes.",
     },
   },
   fatigue: {
@@ -139,7 +167,7 @@ const FALLBACK_COPY: Record<
       exerciseId: "core-plank",
       exerciseName: "Plank",
       holdSeconds: 25,
-      label: "25-second plank, breathe slow, no heroics.",
+      label: "25s hold, breathe slow, no heroics.",
     },
   },
   time: {
@@ -149,7 +177,7 @@ const FALLBACK_COPY: Record<
       exerciseId: "legs-squat",
       exerciseName: "Air Squats",
       targetReps: 8,
-      label: "8 smooth squats, two sets, 20s rest — clock-friendly.",
+      label: "8 reps, two sets, 20s rest — clock-friendly.",
     },
   },
   mood: {
@@ -159,7 +187,7 @@ const FALLBACK_COPY: Record<
       exerciseId: "push-standard",
       exerciseName: "Push-Ups",
       targetReps: 5,
-      label: "5 push-ups at an easy tempo — treat it like a warm-up, not a test.",
+      label: "5 reps at an easy tempo — treat it like a warm-up, not a test.",
     },
   },
   soreness: {
@@ -170,7 +198,7 @@ const FALLBACK_COPY: Record<
       exerciseId: "pull-scapular",
       exerciseName: "Active Hang",
       holdSeconds: 20,
-      label: "20s dead or active hang — decompress, no kipping.",
+      label: "20s hang — decompress, no kipping.",
     },
   },
 };

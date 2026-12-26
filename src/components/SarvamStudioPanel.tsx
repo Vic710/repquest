@@ -100,6 +100,12 @@ export function SarvamStudioPanel({
       const data = (await response.json()) as { voice_id: string; reference_text: string };
       setVoiceId(data.voice_id);
       setStatus(`Coach voice ready: ${data.voice_id}`);
+      const { saveClonedVoicePrefs } = await import("@/lib/clonedVoice");
+      saveClonedVoicePrefs({
+        voiceId: data.voice_id,
+        voiceName: voiceName.trim() || "My Coach",
+        enabled: true,
+      });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Voice create failed");
     } finally {
@@ -307,7 +313,7 @@ export function SarvamStudioPanel({
         ) : null}
       </section>
 
-      <section className="rq-card rounded-[28px] p-4">
+      <section id="voice-clone-studio" className="rq-card rounded-[28px] p-4">
         <h2 className="font-[family-name:var(--font-bebas)] text-3xl">Custom coach voice cloner</h2>
         <p className="mt-1 text-sm text-[#94A0B4]">
           Record or upload a 10–15s clip to clone your coach for mid-set cues.

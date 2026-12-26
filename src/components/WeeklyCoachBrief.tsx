@@ -17,6 +17,7 @@ import {
   type WeeklyRecapLog,
 } from "@/lib/weeklyRecap";
 import type { SkillTrack } from "@/lib/types";
+import { speakWithPreferredVoice } from "@/lib/ttsClient";
 
 function toRecapLogs(logs: SetLogRecord[]): WeeklyRecapLog[] {
   return logs.map((log) => ({
@@ -37,26 +38,6 @@ async function readError(response: Response): Promise<string> {
     return data.error ?? `Request failed (${response.status})`;
   } catch {
     return `Request failed (${response.status})`;
-  }
-}
-
-async function playBase64Wav(audioBase64: string): Promise<boolean> {
-  const binary = atob(audioBase64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  const url = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
-  const audio = new Audio(url);
-  try {
-    await audio.play();
-    await new Promise<void>((resolve) => {
-      audio.onended = () => resolve();
-      audio.onerror = () => resolve();
-    });
-    return true;
-  } catch {
-    return false;
-  } finally {
-    URL.revokeObjectURL(url);
   }
 }
 
@@ -152,16 +133,8 @@ export function WeeklyCoachBrief({
     const text = briefToSpeech(brief);
     setPlaying(true);
     try {
-      const response = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, language_code: language }),
-      });
-      if (!response.ok) throw new Error("tts");
-      const data = (await response.json()) as { audioBase64?: string };
-      if (!data.audioBase64) throw new Error("no audio");
-      const played = await playBase64Wav(data.audioBase64);
-      if (!played) speakFallback(text, language);
+      const spoken = await speakWithPreferredVoice(text, language, audioRef);
+      if (!spoken.ok) speakFallback(text, language);
     } catch {
       speakFallback(text, language);
     } finally {

@@ -40,6 +40,7 @@ import {
   type WorkoutSession,
 } from "@/lib/workoutSession";
 import type { CoachSetResult } from "@/lib/types";
+import { speakWithPreferredVoice } from "@/lib/ttsClient";
 
 export const PAUSED_WORKOUT_STORAGE_KEY = "repquest.live-workout.v1";
 
@@ -80,26 +81,6 @@ function pickMimeType(): string {
     "audio/mp4",
   ];
   return candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? "";
-}
-
-async function playBase64Wav(audioBase64: string): Promise<boolean> {
-  const binary = atob(audioBase64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  const url = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
-  const audio = new Audio(url);
-  try {
-    await audio.play();
-    await new Promise<void>((resolve) => {
-      audio.onended = () => resolve();
-      audio.onerror = () => resolve();
-    });
-    return true;
-  } catch {
-    return false;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
 }
 
 function speakFallback(text: string, languageCode: string): void {
@@ -237,17 +218,11 @@ export function LiveWorkoutSession({
       );
       setVoiceNote("Coaching cue…");
       try {
-        const response = await fetch("/api/tts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, language_code: session.languageCode }),
-        });
-        if (!response.ok) throw new Error("tts");
-        const data = (await response.json()) as { audioBase64?: string };
-        if (!data.audioBase64) throw new Error("no audio");
-        const played = await playBase64Wav(data.audioBase64);
-        setVoiceNote(played ? "Bulbul cue" : "Tap speaker if blocked");
-        if (!played) speakFallback(text, session.languageCode);
+        const spoken = await speakWithPreferredVoice(text, session.languageCode);
+        const label =
+          spoken.voiceMode === "cloned" ? "My voice cue" : spoken.ok ? "Bulbul cue" : "Tap speaker if blocked";
+        setVoiceNote(spoken.ok ? label : "Tap speaker if blocked");
+        if (!spoken.ok) speakFallback(text, session.languageCode);
       } catch {
         speakFallback(text, session.languageCode);
         setVoiceNote("Voice fallback");
@@ -261,16 +236,8 @@ export function LiveWorkoutSession({
       if (!voiceOn) return;
       const text = buildSetCompleteCue(xpEarned, session.languageCode);
       try {
-        const response = await fetch("/api/tts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, language_code: session.languageCode }),
-        });
-        if (!response.ok) throw new Error("tts");
-        const data = (await response.json()) as { audioBase64?: string };
-        if (!data.audioBase64) throw new Error("no audio");
-        const played = await playBase64Wav(data.audioBase64);
-        if (!played) speakFallback(text, session.languageCode);
+        const spoken = await speakWithPreferredVoice(text, session.languageCode);
+        if (!spoken.ok) speakFallback(text, session.languageCode);
       } catch {
         speakFallback(text, session.languageCode);
       }
