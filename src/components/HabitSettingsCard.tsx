@@ -1,0 +1,148 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { AthleteSnapshot } from "@/lib/athlete-state";
+import {
+  downloadIcsFile,
+  generateHabitIcs,
+  getComebackPrompt,
+  isValidHabitTime,
+} from "@/lib/reminders";
+
+const GOAL_TITLES: Record<string, string> = {
+  first_pullup: "first pull-up",
+  muscle_up: "muscle-up",
+  handstand: "handstand",
+  daily_consistency: "daily consistency",
+};
+
+export function HabitSettingsCard() {
+  const [timeHHMM, setTimeHHMM] = useState("18:00");
+  const [durationMin, setDurationMin] = useState(30);
+  const [goalTitle, setGoalTitle] = useState("calisthenics");
+  const [streak, setStreak] = useState(0);
+  const [setsToday, setSetsToday] = useState(0);
+  const [freezeCount, setFreezeCount] = useState(0);
+  const [notifyOn, setNotifyOn] = useState(false);
+  const [status, setStatus] = useState("Set a daily time, then add it to your calendar.");
+  const prompt = getComebackPrompt({ streak, setsToday, freezeCount });
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/state")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: AthleteSnapshot | null) => {
+        if (cancelled || !data) return;
+        setStreak(data.profile.currentStreak);
+        setSetsToday(data.todaySets.reduce((sum, log) => sum + log.sets, 0));
+        setFreezeCount(data.profile.streakFreezes);
+        setGoalTitle(GOAL_TITLES[data.profile.goal] ?? "calisthenics");
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function downloadCalendar() {
+    const ics = generateHabitIcs({
+      timeHHMM: isValidHabitTime(timeHHMM) ? timeHHMM : "18:00",
+      goalTitle,
+      durationMin,
+    });
+    downloadIcsFile("repquest-daily-habit.ics", ics);
+    setStatus("Calendar file downloaded. Open it to add the daily session.");
+  }
+
+  async function toggleNotifications() {
+    if (typeof window === "undefined" || typeof Notification === "undefined") {
+      setNotifyOn(false);
+      setStatus("This browser does not support notifications. Use the calendar file instead.");
+      return;
+    }
+    if (notifyOn) {
+      setNotifyOn(false);
+      setStatus("Browser reminders off.");
+      return;
+    }
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        setNotifyOn(false);
+        setStatus("Notifications blocked. The .ics download still works on any phone.");
+        return;
+      }
+      setNotifyOn(true);
+      new Notification("RepQuest habit reminder", {
+        body: `Daily session at ${timeHHMM}. One set keeps the streak alive.`,
+      });
+      setStatus("Browser reminders on. Keep this tab available for the daily ping.");
+    } catch {
+      setNotifyOn(false);
+      setStatus("Could not enable notifications. Download the calendar file instead.");
+    }
+  }
+
+  return (
+    <section className="rq-card w-full overflow-x-hidden rounded-[28px] p-4 text-[#f4f7fb]">
+      <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Habit calendar</p>
+      <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none">
+        Daily session block
+      </h2>
+      <p className="mt-2 text-sm text-[#93a0b5]">
+        Add a repeating RepQuest session to iOS, Android, or Google Calendar in one tap.
+      </p>
+
+      <label className="mt-3 block text-sm text-[#93a0b5]" htmlFor="habit-time">
+        Session time
+      </label>
+      <input
+        id="habit-time"
+        type="time"
+        value={timeHHMM}
+        onChange={(event) => setTimeHHMM(event.target.value)}
+        className="mt-1 min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 text-base"
+      />
+
+      <label className="mt-3 block text-sm text-[#93a0b5]" htmlFor="habit-duration">
+        Duration (minutes)
+      </label>
+      <input
+        id="habit-duration"
+        type="number"
+        min={5}
+        max={180}
+        value={durationMin}
+        onChange={(event) => setDurationMin(Number(event.target.value) || 30)}
+        className="mt-1 min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 text-base"
+      />
+
+      <button
+        type="button"
+        onClick={downloadCalendar}
+        className="mt-3 min-h-[44px] w-full rounded-full bg-[#b8ff2c] px-4 text-sm font-bold text-[#090c12]"
+      >
+        Add Daily Habit to Calendar (.ics)
+      </button>
+      <button
+        type="button"
+        onClick={() => void toggleNotifications()}
+        className="mt-2 min-h-[44px] w-full rounded-full border border-white/15 px-4 text-sm font-bold"
+      >
+        {notifyOn ? "Turn off browser reminders" : "Enable browser reminders"}
+      </button>
+
+      <article className="mt-4 rounded-2xl border border-[#b8ff2c]/20 bg-[#b8ff2c]/10 px-3 py-3">
+        <p className="text-xs uppercase tracking-[0.18em] text-[#b8ff2c]">{prompt.title}</p>
+        <p className="mt-1 text-sm leading-6">{prompt.message}</p>
+        {prompt.actionLabel ? (
+          <p className="mt-2 text-xs text-[#93a0b5]">{prompt.actionLabel} · then log the set.</p>
+        ) : null}
+      </article>
+
+      <p className="mt-2 text-sm text-[#93a0b5]" aria-live="polite">
+        {status}
+      </p>
+    </section>
+  );
+}
