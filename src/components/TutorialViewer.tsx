@@ -91,15 +91,15 @@ function poseFor(move: TutorialMove, phase: number) {
     case "pull-up":
       return { rootY: 0.16 + wave * 0.16, arm: 0.2 + wave * 1.4, leg: 0.1, tilt: 0 };
     case "push-up":
-      return { rootY: 0.02, arm: 0.4 + wave * 0.8, leg: 1.45, tilt: 1.25 };
+      return { rootY: 0.15, arm: 0.4 + wave * 0.8, leg: 1.4, tilt: 0 };
     case "dip":
       return { rootY: 0.35 - wave * 0.25, arm: 0.3 + wave * 1.1, leg: 0.2, tilt: 0 };
     case "squat":
-      return { rootY: 0.22 - wave * 0.14, arm: 0.7, leg: 0.15 + wave * 1.15, tilt: 0 };
+      return { rootY: 0.22 - wave * 0.14, arm: 0.75, leg: 0.2 + wave * 1.15, tilt: 0 };
     case "plank":
-      return { rootY: 0.0, arm: 1.15, leg: 1.5, tilt: 1.35 };
+      return { rootY: 0.12, arm: 1.2, leg: 1.48, tilt: 0 };
     case "pike-push-up":
-      return { rootY: 0.08, arm: 0.35 + wave * 0.9, leg: 0.85, tilt: 0.55 };
+      return { rootY: 0.18, arm: 0.35 + wave * 0.95, leg: 0.95, tilt: 0 };
     case "l-sit":
       return { rootY: 0.25, arm: 0.1, leg: 1.5, tilt: 0 };
     case "handstand":
