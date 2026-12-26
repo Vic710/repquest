@@ -126,7 +126,7 @@ function poseFor(move: TutorialMove, phase: number) {
     case "pike-push-up":
       return { rootY: 0.18, arm: 0.35 + wave * 0.95, leg: 0.95, tilt: 0 };
     case "l-sit":
-      return { rootY: 0.25, arm: 0.1, leg: 1.5, tilt: 0 };
+      return { rootY: 0.06, arm: 0.92, leg: -1.35, tilt: -0.08 };
     case "handstand":
       return { rootY: 0.15, arm: 3.0, leg: 3.0, tilt: 0 };
     case "pistol":
@@ -158,12 +158,19 @@ export function TutorialViewer(props: TutorialViewerProps) {
 export interface Exercise3DViewerProps {
   move: TutorialMove;
   title?: string;
+  /** Show when the requested skill uses a different base rig (front lever / V-sit). */
+  proxyReference?: boolean;
   onOpenFormChecker?: (exerciseId: string) => void;
 }
 
 const SPEED_OPTIONS = [0.5, 1, 1.5] as const;
 
-export function Exercise3DViewer({ move, title, onOpenFormChecker }: Exercise3DViewerProps) {
+export function Exercise3DViewer({
+  move,
+  title,
+  proxyReference = false,
+  onOpenFormChecker,
+}: Exercise3DViewerProps) {
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(1);
   const [phase, setPhase] = useState(0);
@@ -175,6 +182,13 @@ export function Exercise3DViewer({ move, title, onOpenFormChecker }: Exercise3DV
     <div className="w-full max-w-full overflow-x-hidden">
       {title ? (
         <h2 className="font-[family-name:var(--font-bebas)] text-3xl md:text-4xl">{title}</h2>
+      ) : null}
+      {proxyReference ? (
+        <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#94A0B4]">
+          <span className="rounded-full border border-[#C8F135]/35 bg-[#C8F135]/10 px-2.5 py-0.5 text-[#eaffb0]">
+            Closest 3D hold reference
+          </span>
+        </p>
       ) : null}
       {muscles ? (
         <div className="rq-pill-scroll mt-2 max-w-full">
@@ -199,7 +213,7 @@ export function Exercise3DViewer({ move, title, onOpenFormChecker }: Exercise3DV
         </div>
       ) : null}
       <div className="mt-3 flex max-w-full flex-wrap items-center gap-2">
-        <span className="rounded-full border border-[#34d399]/40 bg-[#34d399]/10 px-3 py-1.5 text-xs font-semibold text-[#a7f3d0]">
+        <span className="rounded-full border border-[#C8F135]/40 bg-[#C8F135]/10 px-3 py-1.5 text-xs font-semibold text-[#eaffb0]">
           {phaseLabel}
         </span>
         <div className="rq-pill-scroll flex-1">

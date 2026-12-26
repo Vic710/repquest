@@ -231,5 +231,8 @@ export function faultCueForMovement(movement: FormMovementId, faultText: string)
     if (movement === "dip") return "Lower until shoulders dip below elbows!";
   }
   if (/pike/i.test(faultText)) return "Drive hips up — stay in a pike!";
+  if (!faultText.trim() || /No major fault/i.test(faultText)) {
+    return "Controlled descent — keep tension.";
+  }
   return "Reset your form — check the angle overlay.";
 }

@@ -329,7 +329,7 @@ export function ExcuseDestroyerSheet({
               </button>
             </div>
             <p className="text-[11px] text-[#94A0B4]">
-              Source · {result.source === "sarvam" ? "Sarvam 105B" : "Local coach fallback"}
+              {result.source === "sarvam" ? "Coach response" : "Local coach fallback"}
             </p>
           </div>
         ) : null}

@@ -58,6 +58,18 @@ export function moveForNode(nodeId: string, track: string): TutorialMove {
   return "pull-up";
 }
 
+/** True when the 3D rig is a stand-in (e.g. front lever → plank hold). */
+export function isProxiedTutorialRig(nodeId: string, renderedMove: TutorialMove): boolean {
+  const id = nodeId.toLowerCase();
+  if ((id.includes("front-lever") || id.includes("front_lever")) && renderedMove === "plank") {
+    return true;
+  }
+  if ((id.includes("vsit") || id === "vsit") && renderedMove === "l-sit") {
+    return true;
+  }
+  return false;
+}
+
 export function highlightForMove(move: TutorialMove): string {
   if (move === "l-sit" || move === "pistol" || move === "squat" || move === "plank") {
     return "hip";

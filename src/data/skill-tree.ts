@@ -43,7 +43,7 @@ const SEED: SeedSkill[] = [
   { id: "shrimp-squat", name: "Shrimp Squat", category: "Legs", description: "Rear leg held behind.", requirement: "3 sets of 5 reps per leg", prerequisites: ["pistol-squat"], curatedId: "legs-shrimp" },
   { id: "support-hold", name: "Support Hold", category: "Static Holds", description: "Locked out above the bars.", requirement: "Hold 30s with depressed shoulders", prerequisites: [] },
   { id: "dip", name: "Dip", category: "Static Holds", description: "Lower until shoulders pass elbows.", requirement: "3 sets of 10 full-depth reps", prerequisites: ["support-hold"], curatedId: "push-dips" },
-  { id: "ring-dip", name: "Ring Dip", category: "Static Holds", description: "Dips on rings.", requirement: "3 sets of 6 reps on rings", prerequisites: ["dip"] },
+  { id: "ring-dip", name: "Ring Dips", category: "Static Holds", description: "Dips on rings.", requirement: "3 sets of 6 reps on rings", prerequisites: ["dip"] },
   { id: "wall-handstand", name: "Wall Handstand", category: "Static Holds", description: "Inverted against a wall.", requirement: "Hold 45s facing the wall", prerequisites: [], curatedId: "skills-wall-hs" },
   { id: "freestanding-handstand", name: "Freestanding Handstand", category: "Static Holds", description: "Balance with no wall.", requirement: "Hold 15s freestanding", prerequisites: ["wall-handstand"], curatedId: "skills-free-hs" },
   { id: "handstand-pushup", name: "Handstand Push-up", category: "Static Holds", description: "Press bodyweight overhead while inverted.", requirement: "3 sets of 5 full range reps", prerequisites: ["freestanding-handstand"] },
