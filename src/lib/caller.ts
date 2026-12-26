@@ -21,7 +21,7 @@ export async function requireAthleteId(
   const identity = await requireIdentity(request);
   if (identity instanceof Response) {
     if (process.env.NODE_ENV !== "production") {
-      return "local-athlete";
+      return localAthleteId(request);
     }
     return identity;
   }
@@ -31,8 +31,16 @@ export async function requireAthleteId(
   }
 
   if (process.env.NODE_ENV !== "production") {
-    return "local-athlete";
+    return localAthleteId(request);
   }
 
   return identity.sub;
+}
+
+function localAthleteId(request: Request): string {
+  const headerId = request.headers.get("x-repquest-user")?.trim() ?? "";
+  if (/^[a-zA-Z0-9._:-]{1,64}$/.test(headerId)) {
+    return headerId;
+  }
+  return "local-athlete";
 }

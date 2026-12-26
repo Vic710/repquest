@@ -10,8 +10,9 @@ January gym plans in India often die in the first two weeks. Lifters train in no
 
 - **Voice-first Hinglish logging.** Tap to speak, or type a set such as *"Aaj 8 pull ups kiye, last 2 mein kipping hui"*. Saaras hears the set, Sarvam 105B parses it, and Bulbul speaks the next cue.
 - **RAG doubt solver.** Questions are grounded in a 35-node skill tree plus 191 body-only exercises, so unlock standards stay tied to the local knowledge base.
-- **MediaPipe AI Form Checker + hysteresis rep counter.** Webcam, upload, or instant demo poses. Joint angles, body-line score, and a TOP / ECCENTRIC / BOTTOM / CONCENTRIC counter feed a spoken Sarvam correction.
-- **Interactive 3D tutorials.** React Three Fiber playback, speed control, and a phase scrubber for the selected skill.
+- **MediaPipe AI Form Checker + hysteresis rep counter.** Webcam, upload, or instant demo poses for push-ups, squats, pull-ups, plank, dips, and pike push-ups. Joint angles, body-line score, and a TOP / ECCENTRIC / BOTTOM / CONCENTRIC counter feed a spoken Sarvam correction.
+- **Interactive 3D tutorials.** React Three Fiber playback, speed control, and a phase scrubber for the 6 core movements.
+- **Installable PWA shell.** Standalone manifest, Apple web-app meta, and a service worker so RepQuest can sit on a phone home screen.
 - **35-node prerequisite skill tree.** Pull, push, legs, core, and skills, with unlock benchmarks and XP.
 - **30-day guided resolution plans.** Goal- and level-specific days, set logging, and a Bulbul voice rest timer.
 - **SQLite Progress & Journey heatmap.** Server-side XP, PRs, streaks, completed plan days, form-check history, and a 30-day consistency grid.

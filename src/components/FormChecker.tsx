@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DEMO_POSES,
+  FORM_MOVEMENTS,
   analyzeForm,
+  type FormMovementId,
   type FormReport,
   type Landmark,
 } from "@/lib/pose";
@@ -69,7 +71,8 @@ export function FormChecker({
   } | null>(null);
   const [status, setStatus] = useState("Load a demo pose, webcam, or upload.");
   const [report, setReport] = useState<FormReport | null>(null);
-  const [exercise, setExercise] = useState("Pull-Up");
+  const [movement, setMovement] = useState<FormMovementId>("pull-up");
+  const exercise = FORM_MOVEMENTS.find((item) => item.id === movement)?.exercise ?? "Pull-Up";
   const counterRef = useRef(new HysteresisRepCounter(configForExercise("Pull-Up")));
   const [reps, setReps] = useState<RepSnapshot>({
     phase: "TOP",
@@ -78,7 +81,13 @@ export function FormChecker({
     formScore: 100,
   });
   const [live, setLive] = useState(false);
+  const [holdSeconds, setHoldSeconds] = useState(0);
+  const [holding, setHolding] = useState(false);
   const tickRef = useRef(0);
+  const movementDemos = useMemo(
+    () => DEMO_POSES.filter((pose) => pose.movement === movement),
+    [movement],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -107,6 +116,17 @@ export function FormChecker({
       landmarkerRef.current?.close();
     };
   }, []);
+
+  function selectMovement(next: FormMovementId) {
+    const nextExercise = FORM_MOVEMENTS.find((item) => item.id === next)?.exercise ?? "Pull-Up";
+    setMovement(next);
+    counterRef.current = new HysteresisRepCounter(configForExercise(nextExercise));
+    setReps({ phase: "TOP", reps: 0, angle: null, formScore: 100 });
+    setHoldSeconds(0);
+    setHolding(false);
+    setReport(null);
+    setStatus(`${nextExercise} selected. Load a demo pose or start the camera.`);
+  }
 
   function draw(landmarks: Landmark[], nextExercise: string) {
     const canvas = canvasRef.current;
@@ -140,11 +160,10 @@ export function FormChecker({
       landmarks[23]?.y ?? 0.5,
       landmarks[27]?.y ?? 0.8,
     );
-    const angle = nextExercise.toLowerCase().includes("pull")
-      ? nextReport.angles.elbow
-      : nextReport.angles.knee < 150
-        ? nextReport.angles.knee
-        : nextReport.angles.elbow;
+    const lower = nextExercise.toLowerCase();
+    const angle = lower.includes("squat")
+      ? nextReport.angles.knee
+      : nextReport.angles.elbow;
     tickRef.current += 180;
     setReps(counterRef.current.step(angle, tickRef.current, Math.round((line + 100) / 2)));
     ctx.fillStyle = "#f4f7fb";
@@ -197,6 +216,14 @@ export function FormChecker({
     return () => window.clearInterval(timer);
   }, [live, exercise]);
 
+  useEffect(() => {
+    if (!holding || movement !== "plank") return;
+    const timer = window.setInterval(() => {
+      setHoldSeconds((value) => value + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [holding, movement]);
+
   async function onUpload(file: File) {
     const url = URL.createObjectURL(file);
     if (file.type.startsWith("video/")) {
@@ -224,8 +251,10 @@ export function FormChecker({
     draw(landmarks, exercise);
   }
 
+  const loggedAmount = movement === "plank" ? Math.max(holdSeconds, reps.reps) : reps.reps;
+
   return (
-    <section className="rq-card rounded-[28px] p-4">
+    <section className="rq-card overflow-x-hidden rounded-[28px] p-4">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">AI Form Checker</p>
@@ -234,19 +263,38 @@ export function FormChecker({
         <p className="max-w-md text-sm text-[#93a0b5]">{status}</p>
       </div>
 
-      <div className="mb-2 flex flex-wrap gap-2">
-        {DEMO_POSES.map((pose) => (
+      <div className="rq-pill-scroll mb-2">
+        {FORM_MOVEMENTS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => selectMovement(item.id)}
+            className={`min-h-[44px] shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${
+              movement === item.id
+                ? "bg-[#b8ff2c] text-[#090c12]"
+                : "border border-white/15 bg-white/5 text-[#eaffb0]"
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="rq-pill-scroll mb-3">
+        {movementDemos.map((pose) => (
           <button
             key={pose.id}
             type="button"
             onClick={() => {
-              setExercise(pose.exercise);
               counterRef.current = new HysteresisRepCounter(configForExercise(pose.exercise));
               draw(pose.landmarks, pose.exercise);
               setReps((current) => ({ ...current, reps: Math.max(current.reps, 1) }));
+              if (pose.movement === "plank") {
+                setHolding(true);
+              }
               setStatus(`${pose.label} loaded from the instant demo set.`);
             }}
-            className="rounded-full border border-[#b8ff2c]/25 bg-[#b8ff2c]/10 px-3 py-2 text-xs text-[#eaffb0]"
+            className="min-h-[44px] shrink-0 rounded-full border border-[#b8ff2c]/25 bg-[#b8ff2c]/10 px-3 py-2 text-xs text-[#eaffb0]"
           >
             {pose.label}
           </button>
@@ -256,17 +304,17 @@ export function FormChecker({
       <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-black">
           <video ref={videoRef} className="hidden" playsInline muted />
-          <canvas ref={canvasRef} width={640} height={420} className="mx-auto h-[280px] w-full object-contain" />
+          <canvas ref={canvasRef} width={640} height={420} className="mx-auto h-[280px] w-full object-contain md:h-[380px]" />
         </div>
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => void startWebcam()} className="rounded-full bg-[#b8ff2c] px-3 py-2 text-xs font-bold text-[#090c12]">
+            <button type="button" onClick={() => void startWebcam()} className="min-h-[44px] rounded-full bg-[#b8ff2c] px-3 py-2 text-xs font-bold text-[#090c12]">
               Live Webcam
             </button>
-            <button type="button" onClick={captureVideo} className="rounded-full border border-white/15 px-3 py-2 text-xs">
+            <button type="button" onClick={captureVideo} className="min-h-[44px] rounded-full border border-white/15 px-3 py-2 text-xs">
               Capture frame
             </button>
-            <label className="rounded-full border border-white/15 px-3 py-2 text-xs">
+            <label className="inline-flex min-h-[44px] items-center rounded-full border border-white/15 px-3 py-2 text-xs">
               Upload video/image
               <input
                 type="file"
@@ -281,8 +329,8 @@ export function FormChecker({
           </div>
           <div className="grid grid-cols-3 gap-2 text-center text-xs">
             <div className="rounded-2xl bg-white/5 px-2 py-3">
-              <p className="text-[#93a0b5]">Reps</p>
-              <p className="text-2xl font-semibold">{reps.reps}</p>
+              <p className="text-[#93a0b5]">{movement === "plank" ? "Hold" : "Reps"}</p>
+              <p className="text-2xl font-semibold">{movement === "plank" ? `${holdSeconds}s` : reps.reps}</p>
             </div>
             <div className="rounded-2xl bg-white/5 px-2 py-3">
               <p className="text-[#93a0b5]">Form</p>
@@ -290,9 +338,18 @@ export function FormChecker({
             </div>
             <div className="rounded-2xl bg-white/5 px-2 py-3">
               <p className="text-[#93a0b5]">Phase</p>
-              <p className="text-sm font-semibold">{reps.phase}</p>
+              <p className="text-sm font-semibold">{movement === "plank" ? (holding ? "HOLD" : "READY") : reps.phase}</p>
             </div>
           </div>
+          {movement === "plank" ? (
+            <button
+              type="button"
+              onClick={() => setHolding((value) => !value)}
+              className="min-h-[44px] w-full rounded-2xl border border-[#b8ff2c]/40 px-4 py-2 text-sm font-semibold text-[#b8ff2c]"
+            >
+              {holding ? "Pause plank hold" : "Start plank hold"}
+            </button>
+          ) : null}
           {critiqueLoading ? (
             <div className="rounded-2xl border border-[#b8ff2c]/30 bg-[#b8ff2c]/10 px-4 py-2 text-sm text-[#eaffb0]">
               Sarvam 105B is writing the form critique…
@@ -318,7 +375,7 @@ export function FormChecker({
               <button
                 type="button"
                 onClick={onReplay}
-                className="rounded-full border border-[#b8ff2c]/40 px-3 py-1 text-xs font-semibold text-[#b8ff2c]"
+                className="min-h-[44px] rounded-full border border-[#b8ff2c]/40 px-3 py-1 text-xs font-semibold text-[#b8ff2c]"
               >
                 Replay
               </button>
@@ -334,20 +391,20 @@ export function FormChecker({
                 onClick={() =>
                   onAnalyze(report.summary, {
                     formScore: reps.formScore,
-                    reps: reps.reps,
-                    phase: reps.phase,
+                    reps: loggedAmount,
+                    phase: movement === "plank" ? "HOLD" : reps.phase,
                     exercise,
                   })
                 }
-                className="mt-2 rounded-2xl bg-white px-4 py-2 text-sm font-bold text-[#090c12] disabled:opacity-50"
+                className="mt-2 min-h-[44px] rounded-2xl bg-white px-4 py-2 text-sm font-bold text-[#090c12] disabled:opacity-50"
               >
                 Speak form correction
               </button>
               <button
                 type="button"
-                disabled={busy || reps.reps < 1}
-                onClick={() => onLogSet(reps.reps, exercise, reps.formScore)}
-                className="mt-2 w-full rounded-2xl bg-[#b8ff2c] px-4 py-2 text-sm font-bold text-[#090c12] disabled:opacity-50"
+                disabled={busy || loggedAmount < 1}
+                onClick={() => onLogSet(loggedAmount, exercise, reps.formScore)}
+                className="mt-2 min-h-[44px] w-full rounded-2xl bg-[#b8ff2c] px-4 py-2 text-sm font-bold text-[#090c12] disabled:opacity-50"
               >
                 Auto-Log Set to Quest
               </button>

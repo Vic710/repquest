@@ -5,7 +5,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FormChecker } from "@/components/FormChecker";
 import { OnboardingModal } from "@/components/OnboardingModal";
 import { ProgressJourney } from "@/components/ProgressJourney";
-import { moveForNode, type TutorialMove } from "@/components/TutorialViewer";
+import {
+  CORE_TUTORIAL_MOVES,
+  highlightForMove,
+  moveForNode,
+  type TutorialMove,
+} from "@/components/TutorialViewer";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import { canonicalXpEarned, type AthleteGoal, type AthleteLevel, type SetSource } from "@/lib/retention";
 import { nextBestAction, nextRankProgress } from "@/lib/habit";
@@ -162,6 +167,7 @@ export function Dashboard({
   const [tutorialPlaying, setTutorialPlaying] = useState(true);
   const [tutorialSpeed, setTutorialSpeed] = useState(1);
   const [tutorialPhase, setTutorialPhase] = useState(0.25);
+  const [tutorialMovePick, setTutorialMovePick] = useState<TutorialMove | null>(null);
   const [translatedCues, setTranslatedCues] = useState<string[] | null>(null);
   const translationCache = useRef<Record<string, string[]>>({});
 
@@ -556,7 +562,8 @@ export function Dashboard({
   const setResult = coach?.kind === "set" ? (coach as CoachSetResult) : null;
   const doubtResult = coach?.kind === "doubt" ? (coach as CoachDoubtResult) : null;
   const loggedSets = setResult ? setResult.questDelta || setResult.sets || 1 : 0;
-  const tutorialMove: TutorialMove = moveForNode(selectedNode.id, selectedNode.track);
+  const tutorialMove: TutorialMove =
+    tutorialMovePick ?? moveForNode(selectedNode.id, selectedNode.track);
 
   useEffect(() => {
     function onToggleMic() {
@@ -853,22 +860,40 @@ export function Dashboard({
         ) : null}
 
         {view === "tutorial" ? (
-          <section className="rq-card rounded-[28px] p-5">
+          <section className="rq-card overflow-x-hidden rounded-[28px] p-4 md:p-5">
             <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Interactive 3D Tutorial</p>
-            <h2 className="font-[family-name:var(--font-bebas)] text-4xl">{selectedNode.name}</h2>
+            <h2 className="font-[family-name:var(--font-bebas)] text-4xl">
+              {CORE_TUTORIAL_MOVES.find((item) => item.id === tutorialMove)?.label ?? selectedNode.name}
+            </h2>
+            <div className="rq-pill-scroll mt-3">
+              {CORE_TUTORIAL_MOVES.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTutorialMovePick(item.id)}
+                  className={`min-h-[44px] shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${
+                    tutorialMove === item.id
+                      ? "bg-[#b8ff2c] text-[#090c12]"
+                      : "border border-white/15 bg-white/5 text-[#eaffb0]"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
             <TutorialViewer
               move={tutorialMove}
               playing={tutorialPlaying}
               speed={tutorialSpeed}
               phase={tutorialPhase}
-              highlight={tutorialMove === "l-sit" || tutorialMove === "pistol" ? "hip" : "elbow"}
+              highlight={highlightForMove(tutorialMove)}
             />
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => setTutorialPlaying((value) => !value)} className="rounded-full bg-[#b8ff2c] px-3 py-2 text-xs font-bold text-[#090c12]">
+              <button type="button" onClick={() => setTutorialPlaying((value) => !value)} className="min-h-[44px] rounded-full bg-[#b8ff2c] px-3 py-2 text-xs font-bold text-[#090c12]">
                 {tutorialPlaying ? "Pause" : "Play"}
               </button>
-              <button type="button" onClick={() => setTutorialSpeed(0.5)} className="rounded-full border border-white/15 px-3 py-2 text-xs">0.5x</button>
-              <button type="button" onClick={() => setTutorialSpeed(1)} className="rounded-full border border-white/15 px-3 py-2 text-xs">1x</button>
+              <button type="button" onClick={() => setTutorialSpeed(0.5)} className="min-h-[44px] rounded-full border border-white/15 px-3 py-2 text-xs">0.5x</button>
+              <button type="button" onClick={() => setTutorialSpeed(1)} className="min-h-[44px] rounded-full border border-white/15 px-3 py-2 text-xs">1x</button>
               <input
                 type="range"
                 min={0}
@@ -879,10 +904,18 @@ export function Dashboard({
                   setTutorialPlaying(false);
                   setTutorialPhase(Number(event.target.value));
                 }}
-                className="w-48"
+                className="h-11 w-48"
               />
               <span className="text-xs text-[#93a0b5]">
-                {tutorialPhase < 0.25 ? "Eccentric" : tutorialPhase < 0.5 ? "Bottom" : tutorialPhase < 0.75 ? "Concentric" : "Lockout"}
+                {tutorialMove === "plank"
+                  ? "Isometric hold"
+                  : tutorialPhase < 0.25
+                    ? "Eccentric"
+                    : tutorialPhase < 0.5
+                      ? "Bottom"
+                      : tutorialPhase < 0.75
+                        ? "Concentric"
+                        : "Lockout"}
               </span>
             </div>
           </section>

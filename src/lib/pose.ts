@@ -18,6 +18,17 @@ export interface FormReport {
   summary: string;
 }
 
+export const FORM_MOVEMENTS = [
+  { id: "push-up", label: "Push-ups", exercise: "Push-Up" },
+  { id: "squat", label: "Squats", exercise: "Squat" },
+  { id: "pull-up", label: "Pull-ups", exercise: "Pull-Up" },
+  { id: "plank", label: "Plank", exercise: "Plank" },
+  { id: "dip", label: "Dips", exercise: "Dip" },
+  { id: "pike-push-up", label: "Pike Push-ups", exercise: "Pike Push-Up" },
+] as const;
+
+export type FormMovementId = (typeof FORM_MOVEMENTS)[number]["id"];
+
 const POSE = {
   leftShoulder: 11,
   rightShoulder: 12,
@@ -63,25 +74,64 @@ export function measureAngles(landmarks: Landmark[]): JointAngles {
   };
 }
 
+export function hipLineDelta(landmarks: Landmark[]): number {
+  const shoulder = mid(landmarks[POSE.leftShoulder], landmarks[POSE.rightShoulder]);
+  const hip = mid(landmarks[POSE.leftHip], landmarks[POSE.rightHip]);
+  const ankle = mid(landmarks[POSE.leftAnkle], landmarks[POSE.rightAnkle]);
+  const expectedY = (shoulder.y + ankle.y) / 2;
+  return hip.y - expectedY;
+}
+
+function movementOf(poseName: string): FormMovementId | "other" {
+  const name = poseName.toLowerCase();
+  if (name.includes("pike")) return "pike-push-up";
+  if (name.includes("plank")) return "plank";
+  if (name.includes("dip")) return "dip";
+  if (name.includes("pull")) return "pull-up";
+  if (name.includes("squat")) return "squat";
+  if (name.includes("push")) return "push-up";
+  return "other";
+}
+
 export function analyzeForm(landmarks: Landmark[], poseName: string): FormReport {
   const angles = measureAngles(landmarks);
   const faults: string[] = [];
   const name = poseName.toLowerCase();
+  const movement = movementOf(poseName);
+  const lineDelta = hipLineDelta(landmarks);
 
-  if (name.includes("pull") && angles.elbow > 70) {
+  if (movement === "pull-up" && angles.elbow > 70) {
     faults.push("Incomplete lockout / half-rep: elbows never closed enough at the top.");
   }
-  if ((name.includes("push") || name.includes("dip")) && angles.hip < 155) {
+  if (
+    (movement === "push-up" || movement === "plank") &&
+    (lineDelta > 0.035 || (angles.hip < 155 && lineDelta > -0.03))
+  ) {
     faults.push("Hip sag: the hips dropped out of the straight body line.");
+  }
+  if ((movement === "push-up" || movement === "plank") && lineDelta < -0.035) {
+    faults.push("Hip pike: the hips lifted above the shoulder-to-heel line.");
+  }
+  if (movement === "push-up" && angles.elbow > 115) {
+    faults.push("Shallow push-up: elbows never reached a full bottom bend.");
+  }
+  if (movement === "squat" && angles.knee > 115) {
+    faults.push("Incomplete squat depth: hips never dropped below parallel.");
+  }
+  if (movement === "dip" && angles.elbow > 110) {
+    faults.push("Shallow dip: elbows never dropped to shoulder depth.");
+  }
+  if (movement === "pike-push-up" && angles.hip > 125) {
+    faults.push("Lost pike: hips opened and the press turned into a push-up.");
+  }
+  if (movement === "pike-push-up" && angles.elbow > 115) {
+    faults.push("Shallow pike press: elbows never bent enough at the bottom.");
   }
   if (name.includes("l-sit") && (angles.hip > 110 || angles.knee < 160)) {
     faults.push("L-sit compression broke: hips opened or knees bent.");
   }
   if (name.includes("handstand") && angles.hip < 165) {
     faults.push("Banana-back handstand: ribs flared and the lumbar spine arched.");
-  }
-  if (angles.knee < 150 && name.includes("pistol") === false && name.includes("squat")) {
-    faults.push("Knee cave or incomplete squat depth control.");
   }
   if (faults.length === 0) {
     faults.push("No major fault detected on this frame. Keep the same joint positions.");
@@ -102,12 +152,14 @@ export const DEMO_POSES: {
   id: string;
   label: string;
   exercise: string;
+  movement: FormMovementId | "other";
   landmarks: Landmark[];
 }[] = [
   {
     id: "pull-half",
     label: "Pull-Up Half-Rep",
     exercise: "Pull-Up",
+    movement: "pull-up",
     landmarks: blankPose({
       elbow: point(0.38, 0.34),
       wrist: point(0.36, 0.22),
@@ -116,9 +168,23 @@ export const DEMO_POSES: {
     }),
   },
   {
+    id: "pull-clean",
+    label: "Clean Pull-Up",
+    exercise: "Pull-Up",
+    movement: "pull-up",
+    landmarks: blankPose({
+      elbow: point(0.34, 0.28),
+      wrist: point(0.4, 0.18),
+      hipY: 0.52,
+      kneeY: 0.74,
+      shoulderY: 0.26,
+    }),
+  },
+  {
     id: "push-sag",
     label: "Push-Up Hip Sag",
     exercise: "Push-Up",
+    movement: "push-up",
     landmarks: blankPose({
       elbow: point(0.34, 0.52),
       wrist: point(0.28, 0.62),
@@ -128,9 +194,148 @@ export const DEMO_POSES: {
     }),
   },
   {
+    id: "push-clean",
+    label: "Clean Push-Up",
+    exercise: "Push-Up",
+    movement: "push-up",
+    landmarks: floorPose({
+      shoulder: point(0.3, 0.46),
+      elbow: point(0.22, 0.58),
+      wrist: point(0.3, 0.7),
+      hip: point(0.52, 0.46),
+      knee: point(0.68, 0.46),
+      ankle: point(0.84, 0.46),
+    }),
+  },
+  {
+    id: "squat-shallow",
+    label: "Shallow Squat",
+    exercise: "Squat",
+    movement: "squat",
+    landmarks: blankPose({
+      elbow: point(0.38, 0.4),
+      wrist: point(0.36, 0.5),
+      hipY: 0.5,
+      kneeY: 0.7,
+      ankle: point(0.46, 0.9),
+      shoulderY: 0.28,
+    }),
+  },
+  {
+    id: "squat-clean",
+    label: "Deep Squat",
+    exercise: "Squat",
+    movement: "squat",
+    landmarks: floorPose({
+      shoulder: point(0.5, 0.28),
+      elbow: point(0.4, 0.4),
+      wrist: point(0.38, 0.5),
+      hip: point(0.5, 0.58),
+      knee: point(0.38, 0.7),
+      ankle: point(0.5, 0.86),
+    }),
+  },
+  {
+    id: "plank-sag",
+    label: "Plank Hip Sag",
+    exercise: "Plank",
+    movement: "plank",
+    landmarks: floorPose({
+      shoulder: point(0.28, 0.5),
+      elbow: point(0.24, 0.6),
+      wrist: point(0.2, 0.68),
+      hip: point(0.52, 0.64),
+      knee: point(0.68, 0.58),
+      ankle: point(0.84, 0.54),
+    }),
+  },
+  {
+    id: "plank-pike",
+    label: "Plank Hip Pike",
+    exercise: "Plank",
+    movement: "plank",
+    landmarks: floorPose({
+      shoulder: point(0.28, 0.52),
+      elbow: point(0.24, 0.62),
+      wrist: point(0.2, 0.7),
+      hip: point(0.52, 0.38),
+      knee: point(0.68, 0.46),
+      ankle: point(0.84, 0.54),
+    }),
+  },
+  {
+    id: "plank-clean",
+    label: "Clean Plank",
+    exercise: "Plank",
+    movement: "plank",
+    landmarks: floorPose({
+      shoulder: point(0.28, 0.5),
+      elbow: point(0.24, 0.6),
+      wrist: point(0.2, 0.68),
+      hip: point(0.52, 0.5),
+      knee: point(0.68, 0.5),
+      ankle: point(0.84, 0.5),
+    }),
+  },
+  {
+    id: "dip-shallow",
+    label: "Shallow Dip",
+    exercise: "Dip",
+    movement: "dip",
+    landmarks: blankPose({
+      elbow: point(0.4, 0.4),
+      wrist: point(0.42, 0.5),
+      hipY: 0.58,
+      kneeY: 0.76,
+      shoulderY: 0.32,
+    }),
+  },
+  {
+    id: "dip-clean",
+    label: "Deep Dip",
+    exercise: "Dip",
+    movement: "dip",
+    landmarks: blankPose({
+      elbow: point(0.32, 0.42),
+      wrist: point(0.4, 0.5),
+      hipY: 0.6,
+      kneeY: 0.78,
+      shoulderY: 0.34,
+    }),
+  },
+  {
+    id: "pike-flat",
+    label: "Pike Push-Up Flat",
+    exercise: "Pike Push-Up",
+    movement: "pike-push-up",
+    landmarks: floorPose({
+      shoulder: point(0.3, 0.48),
+      elbow: point(0.3, 0.58),
+      wrist: point(0.3, 0.7),
+      hip: point(0.52, 0.48),
+      knee: point(0.68, 0.5),
+      ankle: point(0.84, 0.52),
+    }),
+  },
+  {
+    id: "pike-clean",
+    label: "Clean Pike Push-Up",
+    exercise: "Pike Push-Up",
+    movement: "pike-push-up",
+    landmarks: floorPose({
+      shoulder: point(0.32, 0.5),
+      elbow: point(0.24, 0.62),
+      wrist: point(0.32, 0.74),
+      hip: point(0.5, 0.26),
+      knee: point(0.64, 0.48),
+      ankle: point(0.76, 0.7),
+    }),
+  },
+  {
     id: "clean-lsit",
     label: "Clean L-Sit",
     exercise: "L-Sit",
+    movement: "other",
     landmarks: blankPose({
       elbow: point(0.4, 0.5),
       wrist: point(0.4, 0.62),
@@ -144,6 +349,7 @@ export const DEMO_POSES: {
     id: "banana-hs",
     label: "Banana-Back Handstand",
     exercise: "Handstand",
+    movement: "other",
     landmarks: blankPose({
       elbow: point(0.46, 0.62),
       wrist: point(0.46, 0.78),
@@ -155,6 +361,30 @@ export const DEMO_POSES: {
     }),
   },
 ];
+
+function floorPose(options: {
+  shoulder: Landmark;
+  elbow: Landmark;
+  wrist: Landmark;
+  hip: Landmark;
+  knee: Landmark;
+  ankle: Landmark;
+}): Landmark[] {
+  const landmarks: Landmark[] = Array.from({ length: 33 }, () => point(0.5, 0.5));
+  landmarks[POSE.leftShoulder] = options.shoulder;
+  landmarks[POSE.rightShoulder] = point(options.shoulder.x, options.shoulder.y + 0.04);
+  landmarks[POSE.leftElbow] = options.elbow;
+  landmarks[POSE.rightElbow] = point(options.elbow.x, options.elbow.y + 0.04);
+  landmarks[POSE.leftWrist] = options.wrist;
+  landmarks[POSE.rightWrist] = point(options.wrist.x, options.wrist.y + 0.04);
+  landmarks[POSE.leftHip] = options.hip;
+  landmarks[POSE.rightHip] = point(options.hip.x, options.hip.y + 0.04);
+  landmarks[POSE.leftKnee] = options.knee;
+  landmarks[POSE.rightKnee] = point(options.knee.x, options.knee.y + 0.04);
+  landmarks[POSE.leftAnkle] = options.ankle;
+  landmarks[POSE.rightAnkle] = point(options.ankle.x, options.ankle.y + 0.04);
+  return landmarks;
+}
 
 function blankPose(options: {
   elbow: Landmark;

@@ -245,7 +245,7 @@ export function RepQuestApp() {
               key={item.id}
               type="button"
               onClick={() => openView(item.id)}
-              className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[10px] font-semibold focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+              className={`flex min-h-[56px] select-none flex-col items-center justify-center gap-0.5 text-[10px] font-semibold focus-visible:ring-2 focus-visible:ring-emerald-400 ${
                 view === item.id ? "text-[#b8ff2c]" : "text-[#93a0b5]"
               }`}
             >
