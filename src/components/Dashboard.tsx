@@ -955,7 +955,7 @@ export function Dashboard({
               <button
                 type="button"
                 onClick={onOpenSarvamLab}
-                className={`${SARVAM_LAB_BUTTON_CLASS} min-h-[44px] min-w-0 flex-1 truncate sm:flex-initial`}
+                className={`${SARVAM_LAB_BUTTON_CLASS} min-h-[44px] shrink-0 whitespace-nowrap`}
               >
                 <span aria-hidden className="mr-1">
                   ✨
@@ -964,11 +964,12 @@ export function Dashboard({
               </button>
             ) : null}
             <label className="flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 text-xs text-[#93a0b5] sm:flex-initial sm:gap-2 sm:text-sm">
-              <span className="shrink-0">Language</span>
+              <span className="sr-only sm:not-sr-only sm:shrink-0">Language</span>
               <select
+                aria-label="Language"
                 value={player.language}
                 onChange={(event) => updateLanguage(event.target.value as LanguageCode)}
-                className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-white/10 bg-[#121722] px-2 py-2 text-sm text-white outline-none focus:border-[#b8ff2c] sm:flex-initial sm:px-3"
+                className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-white/10 bg-[#121722] px-2 py-2 text-sm text-white outline-none focus:border-[#b8ff2c] sm:max-w-none sm:px-3"
               >
                 {LANGUAGES.map((language) => (
                   <option key={language.code} value={language.code}>
