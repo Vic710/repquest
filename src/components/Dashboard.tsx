@@ -14,7 +14,7 @@ import {
   StopIcon,
   TrophyIcon,
 } from "@/components/Icons";
-import { SkillRoadmapView } from "@/components/SkillRoadmapView";
+import { SkillRoadmapPanel } from "@/components/SkillRoadmapView";
 import { TodaysSessionCard } from "@/components/TodaysSessionCard";
 import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
 import type { SoreMuscleGroup } from "@/lib/recovery";
@@ -1654,8 +1654,10 @@ export function Dashboard({
           </div>
 
           <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
-            <SkillRoadmapView
+            <SkillRoadmapPanel
               entries={roadmapEntries}
+              logs={progressLogSlices}
+              masteredNodeIds={player.masteredNodeIds}
               selectedNodeId={selectedNodeId}
               onSelectNode={setSelectedNodeId}
               onPractice3D={handleRoadmapPractice3D}
