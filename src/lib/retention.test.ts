@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canonicalXpEarned,
   computeXpEarned,
   heatmapDays,
   isPersonalRecord,
@@ -11,11 +12,16 @@ describe("retention calculations", () => {
     expect(
       computeXpEarned({
         reps: 8,
-        sets: 2,
+        sets: 1,
         holdSeconds: null,
         matchedNodeId: "pull-ups",
       }),
-    ).toBeGreaterThan(0);
+    ).toBe(80);
+  });
+
+  it("uses the persisted SQLite XP for the dashboard badge", () => {
+    expect(canonicalXpEarned(80, 10)).toBe(80);
+    expect(canonicalXpEarned(null, 10)).toBe(10);
   });
 
   it("detects a new rep PR and ignores a lower follow-up", () => {

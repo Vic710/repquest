@@ -3,6 +3,7 @@ import {
   ATHLETE_LEVELS,
   GOAL_LABELS,
   RESOLUTION_GOALS,
+  completedDayLocksSets,
   generateResolutionPlan,
   getDayWorkout,
   getPlanCompletionStats,
@@ -176,6 +177,9 @@ describe("getPlanCompletionStats", () => {
   it("ignores duplicates and out-of-range values", () => {
     const stats = getPlanCompletionStats(plan, [1, 1, 2, 0, 31, -4, 2.2, Number.NaN, 3]);
     expect(stats.completedDays).toEqual([1, 2, 3]);
+    expect(completedDayLocksSets(stats.completedDays, 1, false)).toBe(true);
+    expect(completedDayLocksSets(stats.completedDays, 1, true)).toBe(false);
+    expect(completedDayLocksSets(stats.completedDays, 4, false)).toBe(false);
     expect(stats.completedCount).toBe(3);
     expect(stats.currentStreak).toBe(3);
     expect(stats.longestStreak).toBe(3);

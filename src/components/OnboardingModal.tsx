@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { LANGUAGES } from "@/lib/languages";
+import { onboardingFormFromProfile } from "@/lib/onboarding-form";
 import type { AthleteGoal, AthleteLevel } from "@/lib/retention";
 import type { LanguageCode } from "@/lib/types";
 
@@ -20,6 +21,12 @@ const LEVELS: { id: AthleteLevel; label: string }[] = [
 
 interface OnboardingModalProps {
   language: LanguageCode;
+  profile?: {
+    goal?: string;
+    level?: string;
+    preferredLanguage?: string;
+    dailyTargetSets?: number;
+  } | null;
   onClose: () => void;
   onSave: (input: {
     goal: AthleteGoal;
@@ -29,11 +36,12 @@ interface OnboardingModalProps {
   }) => void;
 }
 
-export function OnboardingModal({ language, onClose, onSave }: OnboardingModalProps) {
-  const [goal, setGoal] = useState<AthleteGoal>("first_pullup");
-  const [level, setLevel] = useState<AthleteLevel>("beginner");
-  const [preferredLanguage, setPreferredLanguage] = useState<LanguageCode>(language);
-  const [dailyTargetSets, setDailyTargetSets] = useState(3);
+export function OnboardingModal({ language, profile, onClose, onSave }: OnboardingModalProps) {
+  const initial = onboardingFormFromProfile(profile, language);
+  const [goal, setGoal] = useState<AthleteGoal>(initial.goal);
+  const [level, setLevel] = useState<AthleteLevel>(initial.level);
+  const [preferredLanguage, setPreferredLanguage] = useState<LanguageCode>(initial.preferredLanguage);
+  const [dailyTargetSets, setDailyTargetSets] = useState(initial.dailyTargetSets);
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 px-4">

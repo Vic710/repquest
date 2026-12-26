@@ -7,7 +7,7 @@ import { OnboardingModal } from "@/components/OnboardingModal";
 import { ProgressJourney } from "@/components/ProgressJourney";
 import { moveForNode, type TutorialMove } from "@/components/TutorialViewer";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
-import type { AthleteGoal, AthleteLevel, SetSource } from "@/lib/retention";
+import { canonicalXpEarned, type AthleteGoal, type AthleteLevel, type SetSource } from "@/lib/retention";
 import {
   CALISTHENICS_KB,
   TRACKS,
@@ -128,6 +128,7 @@ export function Dashboard({
   const view = controlledView ?? internalView;
   const setView = setInternalView;
   const [journey, setJourneyState] = useState<AthleteSnapshot | null>(null);
+  const [persistedXpEarned, setPersistedXpEarned] = useState<number | null>(null);
   const onSnapshotRef = useRef(onSnapshot);
   useEffect(() => {
     onSnapshotRef.current = onSnapshot;
@@ -280,6 +281,7 @@ export function Dashboard({
     setBusy(true);
     setError(null);
     setCoach(null);
+    setPersistedXpEarned(null);
     setTranscript(text);
     setPipeline({
       stt: options?.skipStt ? "skipped" : "done",
@@ -338,9 +340,15 @@ export function Dashboard({
           }),
         });
         if (persisted.ok) {
-          const saved = (await persisted.json()) as { state: AthleteSnapshot };
+          const saved = (await persisted.json()) as {
+            log?: { xpEarned?: number };
+            state: AthleteSnapshot;
+          };
           setJourney(saved.state);
           setPlayer(saved.state.player);
+          if (typeof saved.log?.xpEarned === "number") {
+            setPersistedXpEarned(saved.log.xpEarned);
+          }
         }
       }
 
@@ -861,7 +869,7 @@ export function Dashboard({
             {setResult ? (
               <div className="mt-2 flex flex-wrap gap-2">
                 <span className="rounded-full bg-[#b8ff2c] px-3 py-1 text-xs font-bold text-[#090c12]">
-                  +{setResult.xpEarned} XP · +{loggedSets} Set
+                  +{canonicalXpEarned(persistedXpEarned, setResult.xpEarned)} XP · +{loggedSets} Set
                 </span>
                 <span className="rounded-full bg-white/10 px-3 py-1 text-xs">
                   {setResult.exercise} · {setResult.holdSeconds ? `${setResult.holdSeconds}s` : `${setResult.reps} reps`}
@@ -1090,7 +1098,9 @@ export function Dashboard({
 
       {showOnboarding ? (
         <OnboardingModal
+          key={`${journey?.profile.goal ?? "new"}-${journey?.profile.level ?? "new"}-${journey?.profile.preferredLanguage ?? player.language}-${journey?.profile.dailyTargetSets ?? 3}`}
           language={player.language}
+          profile={journey?.profile ?? null}
           onClose={() => {
             setShowOnboarding(false);
             void fetch("/api/onboarding", {
