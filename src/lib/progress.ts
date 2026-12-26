@@ -1,0 +1,160 @@
+import {
+  DEFAULT_CURRENT_NODES,
+  DEFAULT_MASTERED_NODES,
+  getNode,
+} from "@/data/calisthenics-kb";
+import type {
+  CoachSetResult,
+  LoggedSet,
+  PlayerState,
+  SkillTrack,
+} from "@/lib/types";
+
+export const STORAGE_KEY = "repquest.player.v1";
+
+export const DEFAULT_PLAYER: PlayerState = {
+  xp: 980,
+  streak: 1,
+  lastWorkoutDate: null,
+  language: "en-IN",
+  loggedSets: [],
+  masteredNodeIds: [...DEFAULT_MASTERED_NODES],
+  currentNodeByTrack: { ...DEFAULT_CURRENT_NODES },
+};
+
+export function todayStamp(date = new Date()): string {
+  return date.toISOString().slice(0, 10);
+}
+
+export function levelFromXp(xp: number): number {
+  return Math.max(1, Math.floor(xp / 400) + 1);
+}
+
+export function rankTitle(level: number): string {
+  if (level >= 8) return "Obsidian Athlete";
+  if (level >= 6) return "Steel Adept";
+  if (level >= 4) return "Bronze Striker";
+  return "Iron Initiate";
+}
+
+export function xpIntoLevel(xp: number): { current: number; needed: number } {
+  return { current: xp % 400, needed: 400 };
+}
+
+export function applySetLog(
+  state: PlayerState,
+  result: CoachSetResult,
+  transcript: string,
+): PlayerState {
+  const logged: LoggedSet = {
+    id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+    at: new Date().toISOString(),
+    exercise: result.exercise,
+    reps: result.reps,
+    sets: result.sets,
+    holdSeconds: result.holdSeconds,
+    xpEarned: result.xpEarned,
+    formNote: result.formNote,
+    matchedNodeId: result.matchedNodeId,
+    transcript,
+  };
+
+  const today = todayStamp();
+  const yesterday = todayStamp(new Date(Date.now() - 86_400_000));
+  let streak = state.streak;
+  if (state.lastWorkoutDate !== today) {
+    streak = state.lastWorkoutDate === yesterday ? state.streak + 1 : 1;
+  }
+
+  const next: PlayerState = {
+    ...state,
+    xp: state.xp + result.xpEarned,
+    streak,
+    lastWorkoutDate: today,
+    loggedSets: [logged, ...state.loggedSets].slice(0, 40),
+  };
+
+  const node = getNode(result.matchedNodeId);
+  if (!node) {
+    return next;
+  }
+
+  const completedSets = next.loggedSets
+    .filter((entry) => entry.matchedNodeId === node.id)
+    .reduce((sum, entry) => sum + entry.sets, 0);
+
+  const hitTarget = node.targetHoldSeconds
+    ? (result.holdSeconds ?? 0) >= node.targetHoldSeconds &&
+      completedSets >= node.targetSets
+    : result.reps >= (node.targetReps ?? 0) && completedSets >= node.targetSets;
+
+  if ((result.unlockedNext || hitTarget) && node.nextNodeId) {
+    const mastered = new Set(next.masteredNodeIds);
+    mastered.add(node.id);
+    next.masteredNodeIds = [...mastered];
+    next.currentNodeByTrack = {
+      ...next.currentNodeByTrack,
+      [node.track]: node.nextNodeId,
+    };
+  }
+
+  return next;
+}
+
+export function setsLoggedToday(state: PlayerState, nodeId: string): number {
+  const today = todayStamp();
+  return state.loggedSets
+    .filter(
+      (entry) =>
+        entry.matchedNodeId === nodeId && entry.at.slice(0, 10) === today,
+    )
+    .reduce((sum, entry) => sum + entry.sets, 0);
+}
+
+export function nodeStatus(
+  state: PlayerState,
+  track: SkillTrack,
+  nodeId: string,
+): "mastered" | "current" | "locked" {
+  if (state.masteredNodeIds.includes(nodeId)) {
+    return "mastered";
+  }
+  if (state.currentNodeByTrack[track] === nodeId) {
+    return "current";
+  }
+  return "locked";
+}
+
+export function loadPlayer(): PlayerState {
+  if (typeof window === "undefined") {
+    return DEFAULT_PLAYER;
+  }
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      return DEFAULT_PLAYER;
+    }
+    const parsed = JSON.parse(raw) as Partial<PlayerState>;
+    return {
+      ...DEFAULT_PLAYER,
+      ...parsed,
+      currentNodeByTrack: {
+        ...DEFAULT_CURRENT_NODES,
+        ...parsed.currentNodeByTrack,
+      },
+      masteredNodeIds: parsed.masteredNodeIds ?? DEFAULT_PLAYER.masteredNodeIds,
+      loggedSets: parsed.loggedSets ?? [],
+    };
+  } catch {
+    return DEFAULT_PLAYER;
+  }
+}
+
+export function savePlayer(state: PlayerState): void {
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+export function resetPlayer(): PlayerState {
+  window.localStorage.removeItem(STORAGE_KEY);
+  return DEFAULT_PLAYER;
+}

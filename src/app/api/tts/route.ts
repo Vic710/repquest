@@ -1,0 +1,35 @@
+import { isLanguageCode } from "@/lib/languages";
+import { jsonError, synthesizeSpeech } from "@/lib/sarvam";
+
+export async function POST(request: Request) {
+  const started = Date.now();
+
+  try {
+    const body = (await request.json()) as {
+      text?: string;
+      language_code?: string;
+    };
+    const text = body.text?.trim() ?? "";
+    if (!text) {
+      return Response.json({ error: "text is required" }, { status: 400 });
+    }
+
+    const languageCode = isLanguageCode(body.language_code ?? "")
+      ? body.language_code
+      : "en-IN";
+
+    const result = await synthesizeSpeech({
+      text,
+      languageCode: languageCode ?? "en-IN",
+    });
+
+    return Response.json({
+      audioBase64: result.audioBase64,
+      mimeType: "audio/wav",
+      modelUsed: result.modelUsed,
+      latencyMs: Date.now() - started,
+    });
+  } catch (error) {
+    return jsonError(error);
+  }
+}

@@ -1,0 +1,203 @@
+const SARVAM_BASE = "https://api.sarvam.ai";
+
+export class SarvamConfigError extends Error {
+  constructor() {
+    super("SARVAM_API_KEY is not configured");
+    this.name = "SarvamConfigError";
+  }
+}
+
+export class SarvamApiError extends Error {
+  status: number;
+  details: string;
+
+  constructor(status: number, details: string) {
+    super(`Sarvam API error ${status}`);
+    this.name = "SarvamApiError";
+    this.status = status;
+    this.details = details;
+  }
+}
+
+export function getSarvamApiKey(): string {
+  const key = process.env.SARVAM_API_KEY?.trim();
+  if (!key) {
+    throw new SarvamConfigError();
+  }
+  return key;
+}
+
+export function isSarvamConfigured(): boolean {
+  return Boolean(process.env.SARVAM_API_KEY?.trim());
+}
+
+function authHeaders(extra?: HeadersInit): Headers {
+  const headers = new Headers(extra);
+  headers.set("api-subscription-key", getSarvamApiKey());
+  return headers;
+}
+
+async function readError(response: Response): Promise<string> {
+  const text = await response.text();
+  return text.slice(0, 800);
+}
+
+export async function transcribeAudio(options: {
+  file: Blob;
+  filename: string;
+  languageCode: string;
+}): Promise<{ transcript: string; language_code: string | null }> {
+  const form = new FormData();
+  form.set("file", options.file, options.filename);
+  form.set("model", "saaras:v4");
+  form.set("mode", "codemix");
+  form.set("language_code", options.languageCode);
+  form.set(
+    "keyterms",
+    JSON.stringify([
+      "pull ups",
+      "push ups",
+      "diamond push-ups",
+      "L-sit",
+      "muscle-up",
+      "handstand",
+      "kipping",
+      "archer pull-ups",
+      "RepQuest",
+    ]),
+  );
+
+  const response = await fetch(`${SARVAM_BASE}/speech-to-text`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: form,
+  });
+
+  if (!response.ok) {
+    throw new SarvamApiError(response.status, await readError(response));
+  }
+
+  const data = (await response.json()) as {
+    transcript?: string;
+    language_code?: string | null;
+  };
+
+  return {
+    transcript: data.transcript?.trim() ?? "",
+    language_code: data.language_code ?? null,
+  };
+}
+
+export async function chatComplete(options: {
+  model: "sarvam-105b-conversations" | "sarvam-105b";
+  messages: { role: "system" | "user" | "assistant"; content: string }[];
+  temperature?: number;
+  maxTokens?: number;
+}): Promise<string> {
+  const body: Record<string, unknown> = {
+    model: options.model,
+    messages: options.messages,
+    temperature: options.temperature ?? 0.3,
+    max_tokens: options.maxTokens ?? 900,
+    response_format: { type: "json_object" },
+  };
+
+  if (options.model === "sarvam-105b") {
+    body.reasoning_effort = "low";
+  }
+
+  const response = await fetch(`${SARVAM_BASE}/v2/chat/completions`, {
+    method: "POST",
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    throw new SarvamApiError(response.status, await readError(response));
+  }
+
+  const data = (await response.json()) as {
+    choices?: { message?: { content?: string | null } }[];
+  };
+  return data.choices?.[0]?.message?.content?.trim() ?? "";
+}
+
+const PRIMARY_TTS = {
+  model: "bulbul:v4-flash",
+  speaker: "shubh_enhi_ads",
+} as const;
+
+const FALLBACK_TTS = {
+  model: "bulbul:v3",
+  speaker: "shubh",
+} as const;
+
+async function requestTts(payload: {
+  text: string;
+  language_code: string;
+  model: string;
+  speaker: string;
+}): Promise<Response> {
+  return fetch(`${SARVAM_BASE}/text-to-speech`, {
+    method: "POST",
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({
+      text: payload.text,
+      language_code: payload.language_code,
+      model: payload.model,
+      speaker: payload.speaker,
+    }),
+  });
+}
+
+export async function synthesizeSpeech(options: {
+  text: string;
+  languageCode: string;
+}): Promise<{ audioBase64: string; modelUsed: string }> {
+  const text = options.text.slice(0, 2400);
+  let response = await requestTts({
+    text,
+    language_code: options.languageCode,
+    model: PRIMARY_TTS.model,
+    speaker: PRIMARY_TTS.speaker,
+  });
+  let modelUsed: string = PRIMARY_TTS.model;
+
+  if (response.status === 400) {
+    response = await requestTts({
+      text,
+      language_code: options.languageCode,
+      model: FALLBACK_TTS.model,
+      speaker: FALLBACK_TTS.speaker,
+    });
+    modelUsed = FALLBACK_TTS.model;
+  }
+
+  if (!response.ok) {
+    throw new SarvamApiError(response.status, await readError(response));
+  }
+
+  const data = (await response.json()) as { audios?: string[] };
+  const audioBase64 = data.audios?.[0];
+  if (!audioBase64) {
+    throw new SarvamApiError(502, "Sarvam TTS returned no audio");
+  }
+
+  return { audioBase64, modelUsed };
+}
+
+export function jsonError(error: unknown): Response {
+  if (error instanceof SarvamConfigError) {
+    return Response.json(
+      { error: "Sarvam is not configured. Set SARVAM_API_KEY on the server." },
+      { status: 503 },
+    );
+  }
+  if (error instanceof SarvamApiError) {
+    return Response.json(
+      { error: "Sarvam request failed", details: error.details },
+      { status: error.status >= 400 && error.status < 600 ? error.status : 502 },
+    );
+  }
+  return Response.json({ error: "Unexpected server error" }, { status: 500 });
+}

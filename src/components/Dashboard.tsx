@@ -1,0 +1,812 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  CALISTHENICS_KB,
+  TRACKS,
+  getNode,
+  nodesForTrack,
+} from "@/data/calisthenics-kb";
+import { LANGUAGES } from "@/lib/languages";
+import {
+  DEFAULT_PLAYER,
+  applySetLog,
+  levelFromXp,
+  loadPlayer,
+  nodeStatus,
+  rankTitle,
+  resetPlayer,
+  savePlayer,
+  setsLoggedToday,
+  xpIntoLevel,
+} from "@/lib/progress";
+import type {
+  CoachDoubtResult,
+  CoachResponse,
+  CoachSetResult,
+  LanguageCode,
+  PlayerState,
+  SkillNode,
+  SkillTrack,
+  SttResponse,
+  TtsResponse,
+} from "@/lib/types";
+
+type StageState = "idle" | "active" | "done" | "error" | "skipped";
+
+interface PipelineState {
+  stt: StageState;
+  coach: StageState;
+  tts: StageState;
+  sttMs?: number;
+  coachMs?: number;
+  ttsMs?: number;
+  ttsModel?: string;
+}
+
+const QUICK_SETS = [
+  "Aaj 8 pull ups kiye, last 2 mein kipping hui",
+  "Completed 3x10 diamond push-ups clean",
+  "L-sit hold 20 seconds, hip flexors cramping",
+];
+
+const IDLE_PIPELINE: PipelineState = {
+  stt: "idle",
+  coach: "idle",
+  tts: "idle",
+};
+
+function pickMimeType(): string {
+  const candidates = [
+    "audio/webm;codecs=opus",
+    "audio/webm",
+    "audio/mp4",
+    "audio/ogg",
+  ];
+  return candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? "";
+}
+
+async function readError(response: Response): Promise<string> {
+  try {
+    const data = (await response.json()) as { error?: string; details?: string };
+    return data.error || data.details || `Request failed (${response.status})`;
+  } catch {
+    return `Request failed (${response.status})`;
+  }
+}
+
+export function Dashboard() {
+  const [player, setPlayer] = useState<PlayerState>(DEFAULT_PLAYER);
+  const [hydrated, setHydrated] = useState(false);
+  const [sarvamConfigured, setSarvamConfigured] = useState<boolean | null>(null);
+  const [track, setTrack] = useState<SkillTrack>("pull");
+  const [selectedNodeId, setSelectedNodeId] = useState("pull-ups");
+  const [draft, setDraft] = useState("");
+  const [doubt, setDoubt] = useState("");
+  const [recording, setRecording] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [transcript, setTranscript] = useState("");
+  const [coach, setCoach] = useState<CoachResponse | null>(null);
+  const [pipeline, setPipeline] = useState<PipelineState>(IDLE_PIPELINE);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
+
+  const mediaRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setPlayer(loadPlayer());
+      setHydrated(true);
+    });
+    fetch("/api/health")
+      .then((response) => response.json())
+      .then((data: { sarvamConfigured?: boolean }) => {
+        if (!cancelled) {
+          setSarvamConfigured(Boolean(data.sarvamConfigured));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSarvamConfigured(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (hydrated) {
+      savePlayer(player);
+    }
+  }, [player, hydrated]);
+
+  useEffect(() => {
+    return () => {
+      streamRef.current?.getTracks().forEach((trackItem) => trackItem.stop());
+      if (audioUrl) {
+        URL.revokeObjectURL(audioUrl);
+      }
+    };
+  }, [audioUrl]);
+
+  const level = levelFromXp(player.xp);
+  const xpBar = xpIntoLevel(player.xp);
+  const questNode = getNode(player.currentNodeByTrack.pull) ?? CALISTHENICS_KB[2];
+  const questSets = setsLoggedToday(player, questNode.id);
+  const questTarget = questNode.targetSets;
+  const questProgress = Math.min(100, Math.round((questSets / questTarget) * 100));
+  const nextUnlock = questNode.nextNodeId
+    ? getNode(questNode.nextNodeId)?.name
+    : "Track complete";
+  const selectedNode = getNode(selectedNodeId) ?? questNode;
+  const trackNodes = useMemo(() => nodesForTrack(track), [track]);
+
+  function updateLanguage(language: LanguageCode) {
+    setPlayer((current) => ({ ...current, language }));
+  }
+
+  async function playBase64(audioBase64: string) {
+    const binary = atob(audioBase64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], { type: "audio/wav" });
+    const url = URL.createObjectURL(blob);
+    setAudioUrl((previous) => {
+      if (previous) URL.revokeObjectURL(previous);
+      return url;
+    });
+    const audio = new Audio(url);
+    audioRef.current = audio;
+    audio.onended = () => setPlaying(false);
+    setPlaying(true);
+    try {
+      await audio.play();
+    } catch {
+      setPlaying(false);
+    }
+  }
+
+  async function runCoachLoop(
+    text: string,
+    options?: {
+      skipStt?: boolean;
+      mode?: "set" | "doubt" | "auto";
+      nodeId?: string;
+      sttMs?: number;
+    },
+  ) {
+    setBusy(true);
+    setError(null);
+    setCoach(null);
+    setTranscript(text);
+    setPipeline({
+      stt: options?.skipStt ? "skipped" : "done",
+      coach: "active",
+      tts: "idle",
+      sttMs: options?.sttMs,
+    });
+
+    try {
+      const coachResponse = await fetch("/api/coach", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text,
+          language_code: player.language,
+          mode: options?.mode ?? "auto",
+          nodeId: options?.nodeId,
+        }),
+      });
+      if (!coachResponse.ok) {
+        throw new Error(await readError(coachResponse));
+      }
+      const coachData = (await coachResponse.json()) as CoachResponse;
+      setCoach(coachData);
+      setPipeline((current) => ({
+        ...current,
+        coach: "done",
+        coachMs: coachData.latencyMs,
+        tts: "active",
+      }));
+
+      if (coachData.kind === "set") {
+        setPlayer((current) => applySetLog(current, coachData, text));
+      }
+
+      const ttsResponse = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: coachData.coachCue,
+          language_code: player.language,
+        }),
+      });
+      if (!ttsResponse.ok) {
+        throw new Error(await readError(ttsResponse));
+      }
+      const ttsData = (await ttsResponse.json()) as TtsResponse;
+      setPipeline((current) => ({
+        ...current,
+        tts: "done",
+        ttsMs: ttsData.latencyMs,
+        ttsModel: ttsData.modelUsed,
+      }));
+      await playBase64(ttsData.audioBase64);
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : "Coach loop failed";
+      setError(message);
+      setPipeline((current) => ({
+        ...current,
+        coach: current.coach === "done" ? "done" : "error",
+        tts: current.coach === "done" ? "error" : current.tts,
+      }));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleAudioBlob(blob: Blob) {
+    setBusy(true);
+    setError(null);
+    setCoach(null);
+    setTranscript("");
+    setPipeline({ stt: "active", coach: "idle", tts: "idle" });
+
+    try {
+      const form = new FormData();
+      const extension = blob.type.includes("mp4") ? "mp4" : "webm";
+      form.set("file", blob, `set.${extension}`);
+      form.set("language_code", player.language);
+      const sttResponse = await fetch("/api/stt", { method: "POST", body: form });
+      if (!sttResponse.ok) {
+        throw new Error(await readError(sttResponse));
+      }
+      const sttData = (await sttResponse.json()) as SttResponse;
+      setTranscript(sttData.transcript);
+      setPipeline({
+        stt: "done",
+        coach: "active",
+        tts: "idle",
+        sttMs: sttData.latencyMs,
+      });
+      setBusy(false);
+      await runCoachLoop(sttData.transcript, {
+        skipStt: false,
+        sttMs: sttData.latencyMs,
+      });
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : "Speech recognition failed";
+      setError(message);
+      setPipeline({ stt: "error", coach: "idle", tts: "idle" });
+      setBusy(false);
+    }
+  }
+
+  async function toggleRecording() {
+    if (recording) {
+      mediaRef.current?.stop();
+      setRecording(false);
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      const mimeType = pickMimeType();
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+      chunksRef.current = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          chunksRef.current.push(event.data);
+        }
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((trackItem) => trackItem.stop());
+        const blob = new Blob(chunksRef.current, {
+          type: recorder.mimeType || "audio/webm",
+        });
+        void handleAudioBlob(blob);
+      };
+      mediaRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+    } catch {
+      setError("Microphone permission is needed for hands-free logging.");
+    }
+  }
+
+  function replayAudio() {
+    if (!audioRef.current) return;
+    audioRef.current.currentTime = 0;
+    setPlaying(true);
+    void audioRef.current.play();
+  }
+
+  const setResult = coach?.kind === "set" ? (coach as CoachSetResult) : null;
+  const doubtResult = coach?.kind === "doubt" ? (coach as CoachDoubtResult) : null;
+
+  return (
+    <div className="rq-grid min-h-screen">
+      <header className="sticky top-0 z-20 border-b border-white/5 bg-[#090c12]/85 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#b8ff2c] text-lg font-black text-[#090c12] shadow-[0_0_24px_rgba(184,255,44,0.35)]">
+              RQ
+            </div>
+            <div>
+              <p className="font-[family-name:var(--font-bebas)] text-3xl leading-none tracking-wide">
+                RepQuest
+              </p>
+              <p className="text-xs uppercase tracking-[0.22em] text-[#93a0b5]">
+                Duolingo for calisthenics
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-semibold text-amber-200">
+              {rankTitle(level)} · Lv. {level}
+            </span>
+            <span className="rounded-full border border-orange-400/30 bg-orange-400/10 px-3 py-1 text-xs font-semibold text-orange-200">
+              🔥 {player.streak} Day
+            </span>
+            <div className="min-w-[180px] rounded-full border border-white/10 bg-white/5 px-3 py-2">
+              <div className="mb-1 flex justify-between text-[10px] uppercase tracking-wider text-[#93a0b5]">
+                <span>XP</span>
+                <span>
+                  {xpBar.current}/{xpBar.needed}
+                </span>
+              </div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full bg-[#b8ff2c] transition-all duration-500"
+                  style={{ width: `${(xpBar.current / xpBar.needed) * 100}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2 text-sm text-[#93a0b5]">
+            Language
+            <select
+              value={player.language}
+              onChange={(event) => updateLanguage(event.target.value as LanguageCode)}
+              className="rounded-xl border border-white/10 bg-[#121722] px-3 py-2 text-sm text-white outline-none focus:border-[#b8ff2c]"
+            >
+              {LANGUAGES.map((language) => (
+                <option key={language.code} value={language.code}>
+                  {language.nativeLabel} · {language.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </header>
+
+      <main className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-6">
+        {sarvamConfigured === false ? (
+          <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
+            Sarvam API key is missing on the server. Add `SARVAM_API_KEY` to `.env.local` and restart `npm run dev`.
+          </div>
+        ) : null}
+
+        <section className="grid gap-5 xl:grid-cols-[0.92fr_1.08fr]">
+          <article className="rq-card rounded-[28px] p-6">
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Today&apos;s Quest</p>
+                <h1 className="mt-2 font-[family-name:var(--font-bebas)] text-4xl leading-none">
+                  Pull Progression: 3×8 Clean Pull-Ups
+                </h1>
+                <p className="mt-2 text-sm text-[#93a0b5]">
+                  Unlock target: <span className="text-white">{nextUnlock}</span>
+                </p>
+              </div>
+              <QuestRing progress={questProgress} />
+            </div>
+            <div className="mb-4 h-2 overflow-hidden rounded-full bg-white/10">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#b8ff2c] to-emerald-400 transition-all duration-700"
+                style={{ width: `${questProgress}%` }}
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <Stat label="Sets today" value={`${questSets}/${questTarget}`} />
+              <Stat label="Benchmark" value={questNode.targetReps ? `3×${questNode.targetReps}` : "Hold"} />
+              <Stat label="Total XP" value={String(player.xp)} />
+            </div>
+            <p className="mt-4 text-sm leading-6 text-[#c5d0e0]">{questNode.unlockBenchmark}</p>
+          </article>
+
+          <article className="rq-card rq-glow rounded-[28px] p-6">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Hands-Free Sarvam Voice Coach</p>
+                <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none">
+                  Speak the set. Hear the next cue.
+                </h2>
+              </div>
+              <span className="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-300">
+                Live pipeline
+              </span>
+            </div>
+
+            <div className="flex flex-col items-center gap-4 rounded-3xl border border-white/5 bg-black/20 px-4 py-6">
+              <button
+                type="button"
+                onClick={() => void toggleRecording()}
+                disabled={busy && !recording}
+                className={`flex h-24 w-24 items-center justify-center rounded-full text-3xl transition ${
+                  recording
+                    ? "rq-mic-live bg-red-500 text-white"
+                    : "bg-[#b8ff2c] text-[#090c12] hover:scale-105"
+                }`}
+                aria-label={recording ? "Stop recording" : "Tap to speak"}
+              >
+                {recording ? "■" : "🎙"}
+              </button>
+              <p className="text-sm text-[#93a0b5]">
+                {recording ? "Listening… tap to send the set" : "Tap to Speak"}
+              </p>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              {QUICK_SETS.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void runCoachLoop(chip, { skipStt: true, mode: "set" })}
+                  className="rounded-full border border-[#b8ff2c]/25 bg-[#b8ff2c]/10 px-3 py-2 text-left text-xs text-[#eaffb0] transition hover:bg-[#b8ff2c]/20 disabled:opacity-50"
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+
+            <form
+              className="mt-3 flex flex-col gap-2 sm:flex-row"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (draft.trim()) {
+                  void runCoachLoop(draft.trim(), { skipStt: true, mode: "auto" });
+                }
+              }}
+            >
+              <input
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                placeholder='Type a set: "aaj 8 pull ups kiye…"'
+                className="flex-1 rounded-2xl border border-white/10 bg-[#0b1018] px-4 py-3 text-sm outline-none focus:border-[#b8ff2c]"
+              />
+              <button
+                type="submit"
+                disabled={busy || !draft.trim()}
+                className="whitespace-nowrap rounded-2xl bg-[#b8ff2c] px-4 py-3 text-sm font-bold text-[#090c12] disabled:opacity-50"
+              >
+                Log set
+              </button>
+            </form>
+
+            <PipelineStrip pipeline={pipeline} />
+
+            {error ? (
+              <p className="mt-3 rounded-2xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
+                {error}
+              </p>
+            ) : null}
+
+            {transcript ? (
+              <p className="mt-4 rounded-2xl bg-white/5 px-4 py-3 text-sm text-[#d7e0ee]">
+                <span className="text-[#93a0b5]">Transcript · </span>
+                {transcript}
+              </p>
+            ) : null}
+
+            {setResult ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <span className="rounded-full bg-[#b8ff2c] px-3 py-1 text-xs font-bold text-[#090c12]">
+                  +{setResult.xpEarned} XP · +{setResult.questDelta} Set
+                </span>
+                <span className="rounded-full bg-white/10 px-3 py-1 text-xs">
+                  {setResult.exercise} · {setResult.holdSeconds ? `${setResult.holdSeconds}s` : `${setResult.reps} reps`}
+                </span>
+              </div>
+            ) : null}
+
+            {coach ? (
+              <div className="mt-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-3 text-sm leading-6 text-emerald-50">
+                {setResult?.formNote ? <p className="mb-1 text-emerald-200">{setResult.formNote}</p> : null}
+                <p>{doubtResult?.answer ?? coach.coachCue}</p>
+              </div>
+            ) : null}
+
+            {audioUrl ? (
+              <div className="mt-4 flex items-center justify-between rounded-2xl border border-white/10 bg-black/30 px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <div className={`rq-wave flex items-end gap-1 ${playing ? "" : "opacity-40"}`}>
+                    <span />
+                    <span />
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold">Spoken by Sarvam Bulbul</p>
+                    <p className="text-xs text-[#93a0b5]">
+                      {pipeline.ttsModel ?? "bulbul:v4-flash"} · auto-played coaching cue
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={replayAudio}
+                  className="rounded-full border border-[#b8ff2c]/40 px-3 py-1 text-xs font-semibold text-[#b8ff2c]"
+                >
+                  Replay
+                </button>
+              </div>
+            ) : null}
+          </article>
+        </section>
+
+        <section className="rq-card rounded-[28px] p-6">
+          <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Skill Tree & Knowledge Base</p>
+              <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl">Progression path</h2>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {TRACKS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setTrack(item.id);
+                    setSelectedNodeId(player.currentNodeByTrack[item.id]);
+                  }}
+                  className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                    track === item.id
+                      ? "bg-[#b8ff2c] text-[#090c12]"
+                      : "border border-white/10 bg-white/5 text-[#c5d0e0]"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+            <ol className="space-y-3">
+              {trackNodes.map((node, index) => {
+                const status = nodeStatus(player, track, node.id);
+                return (
+                  <li key={node.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedNodeId(node.id)}
+                      className={`flex w-full items-center gap-4 rounded-2xl border px-4 py-3 text-left transition ${
+                        selectedNodeId === node.id
+                          ? "border-[#b8ff2c] bg-[#b8ff2c]/10"
+                          : "border-white/8 bg-white/3 hover:border-white/20"
+                      }`}
+                    >
+                      <span
+                        className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold ${
+                          status === "mastered"
+                            ? "bg-emerald-400 text-[#090c12]"
+                            : status === "current"
+                              ? "bg-[#b8ff2c] text-[#090c12]"
+                              : "bg-white/10 text-[#93a0b5]"
+                        }`}
+                      >
+                        {index + 1}
+                      </span>
+                      <span className="flex-1">
+                        <span className="block font-semibold">{node.name}</span>
+                        <span className="block text-xs text-[#93a0b5]">{node.unlockBenchmark}</span>
+                      </span>
+                      <StatusBadge status={status} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+
+            <NodeDetail
+              node={selectedNode}
+              doubt={doubt}
+              busy={busy}
+              onDoubtChange={setDoubt}
+              onAsk={() => {
+                if (doubt.trim()) {
+                  void runCoachLoop(doubt.trim(), {
+                    skipStt: true,
+                    mode: "doubt",
+                    nodeId: selectedNode.id,
+                  });
+                }
+              }}
+            />
+          </div>
+        </section>
+      </main>
+
+      <footer className="mx-auto flex max-w-7xl items-center justify-between px-4 pb-8 text-sm text-[#93a0b5]">
+        <p>Saaras v4 · Sarvam 105B · Bulbul v4-flash</p>
+        <button
+          type="button"
+          onClick={() => {
+            setPlayer(resetPlayer());
+            setCoach(null);
+            setTranscript("");
+            setPipeline(IDLE_PIPELINE);
+            setError(null);
+          }}
+          className="rounded-full border border-white/10 px-4 py-2 text-xs font-semibold text-white hover:border-[#b8ff2c]"
+        >
+          Reset Demo
+        </button>
+      </footer>
+    </div>
+  );
+}
+
+function QuestRing({ progress }: { progress: number }) {
+  const radius = 34;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (progress / 100) * circumference;
+  return (
+    <svg width="88" height="88" viewBox="0 0 88 88" className="shrink-0">
+      <circle cx="44" cy="44" r={radius} stroke="rgba(255,255,255,0.08)" strokeWidth="8" fill="none" />
+      <circle
+        cx="44"
+        cy="44"
+        r={radius}
+        stroke="#b8ff2c"
+        strokeWidth="8"
+        fill="none"
+        strokeDasharray={circumference}
+        strokeDashoffset={offset}
+        strokeLinecap="round"
+        transform="rotate(-90 44 44)"
+      />
+      <text x="44" y="49" textAnchor="middle" fill="#f4f7fb" fontSize="16" fontWeight="700">
+        {progress}%
+      </text>
+    </svg>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl bg-white/5 px-3 py-3">
+      <p className="text-[10px] uppercase tracking-wider text-[#93a0b5]">{label}</p>
+      <p className="mt-1 text-lg font-semibold">{value}</p>
+    </div>
+  );
+}
+
+function PipelineStrip({ pipeline }: { pipeline: PipelineState }) {
+  const stages = [
+    { key: "stt", label: "1. Saaras v4 STT", state: pipeline.stt, ms: pipeline.sttMs },
+    { key: "coach", label: "2. Sarvam 105B Coach", state: pipeline.coach, ms: pipeline.coachMs },
+    { key: "tts", label: "3. Bulbul v4-flash Voice", state: pipeline.tts, ms: pipeline.ttsMs },
+  ] as const;
+
+  return (
+    <div className="mt-4 grid gap-2 md:grid-cols-3">
+      {stages.map((stage) => (
+        <div
+          key={stage.key}
+          className={`rounded-2xl border px-3 py-3 text-xs ${
+            stage.state === "done"
+              ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-200"
+              : stage.state === "active"
+                ? "border-[#b8ff2c]/50 bg-[#b8ff2c]/10 text-[#eaffb0]"
+                : stage.state === "error"
+                  ? "border-red-400/40 bg-red-500/10 text-red-200"
+                  : "border-white/10 bg-white/5 text-[#93a0b5]"
+          }`}
+        >
+          <p className="font-semibold">{stage.label}</p>
+          <p className="mt-1 uppercase tracking-wider">
+            {stage.state}
+            {stage.ms ? ` · ${stage.ms} ms` : ""}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StatusBadge({ status }: { status: "mastered" | "current" | "locked" }) {
+  const styles = {
+    mastered: "bg-emerald-400/15 text-emerald-300",
+    current: "bg-[#b8ff2c]/15 text-[#b8ff2c]",
+    locked: "bg-white/10 text-[#93a0b5]",
+  };
+  return (
+    <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase ${styles[status]}`}>
+      {status}
+    </span>
+  );
+}
+
+function NodeDetail({
+  node,
+  doubt,
+  busy,
+  onDoubtChange,
+  onAsk,
+}: {
+  node: SkillNode;
+  doubt: string;
+  busy: boolean;
+  onDoubtChange: (value: string) => void;
+  onAsk: () => void;
+}) {
+  return (
+    <aside className="rounded-3xl border border-white/8 bg-black/20 p-5">
+      <p className="text-xs uppercase tracking-[0.2em] text-[#b8ff2c]">{node.track}</p>
+      <h3 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl">{node.name}</h3>
+      <p className="mt-2 text-sm text-[#c5d0e0]">{node.unlockBenchmark}</p>
+      <div className="mt-4 space-y-3 text-sm">
+        <DetailList title="Form cues" items={node.formCues} />
+        <DetailList title="Common mistakes" items={node.commonMistakes} />
+        <p>
+          <span className="text-[#93a0b5]">Regression · </span>
+          {node.regression}
+        </p>
+      </div>
+      <form
+        className="mt-5 space-y-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onAsk();
+        }}
+      >
+        <label className="text-xs uppercase tracking-wider text-[#93a0b5]">Ask RepQuest Coach</label>
+        <textarea
+          value={doubt}
+          onChange={(event) => onDoubtChange(event.target.value)}
+          rows={3}
+          placeholder="Why do my last pull-up reps turn into kips?"
+          className="w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm outline-none focus:border-[#b8ff2c]"
+        />
+        <button
+          type="submit"
+          disabled={busy || !doubt.trim()}
+          className="w-full rounded-2xl bg-white px-4 py-2 text-sm font-bold text-[#090c12] disabled:opacity-50"
+        >
+          Solve with Sarvam 105B
+        </button>
+      </form>
+    </aside>
+  );
+}
+
+function DetailList({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div>
+      <p className="mb-1 text-[#93a0b5]">{title}</p>
+      <ul className="list-disc space-y-1 pl-5">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
