@@ -1,5 +1,4 @@
 import { getNode } from "@/data/calisthenics-kb";
-import { languageInstruction } from "@/lib/languages";
 import type { LanguageCode } from "@/lib/types";
 import type { SkillTrack } from "@/lib/types";
 
@@ -205,6 +204,36 @@ const PILLAR_LABEL: Record<SkillTrack, string> = {
   skills: "Skills",
 };
 
+/** Hard cap for `/api/coach` body text (API allows 500; stay safely under). */
+export const WEEKLY_COACH_PROMPT_MAX_CHARS = 440;
+
+const COACH_LANG_HINT: Record<LanguageCode, string> = {
+  "en-IN": "Reply in English or Hinglish.",
+  "hi-IN": "Reply in Hindi (Devanagari).",
+  "mr-IN": "Reply in Marathi (Devanagari).",
+  "ta-IN": "Reply in Tamil.",
+  "te-IN": "Reply in Telugu.",
+  "bn-IN": "Reply in Bengali.",
+};
+
+function truncateCoachPrompt(text: string, max = WEEKLY_COACH_PROMPT_MAX_CHARS): string {
+  if (text.length <= max) return text;
+  return text.slice(0, Math.max(0, max - 1)).trimEnd() + "…";
+}
+
+function formatPillarList(pillars: SkillTrack[]): string {
+  const labels = pillars.map((pillar) => PILLAR_LABEL[pillar]);
+  if (labels.length <= 1) return labels[0] ?? "";
+  if (labels.length === 2) return `${labels[0]} and ${labels[1]}`;
+  return `${labels.slice(0, -1).join(", ")}, and ${labels[labels.length - 1]}`;
+}
+
+function pillarsTiedAtTop(counts: PillarCounts): SkillTrack[] {
+  const max = Math.max(...WEEKLY_PILLARS.map((pillar) => counts[pillar]));
+  if (max <= 0) return [];
+  return WEEKLY_PILLARS.filter((pillar) => counts[pillar] === max);
+}
+
 export function buildDeterministicWeeklyBrief(recap: WeeklyRecap): WeeklyBrief {
   if (recap.totalSets === 0) {
     return {
@@ -220,15 +249,30 @@ export function buildDeterministicWeeklyBrief(recap: WeeklyRecap): WeeklyBrief {
 
   const strongest = recap.strongestPillar
     ? PILLAR_LABEL[recap.strongestPillar]
-  : "Training";
+    : "Training";
   const neglected = recap.neglectedPillar
     ? PILLAR_LABEL[recap.neglectedPillar]
     : "another pillar";
+  const tiedTop = pillarsTiedAtTop(recap.pillarCounts);
+  const neglectedZero =
+    recap.neglectedPillar != null && recap.pillarCounts[recap.neglectedPillar] === 0;
 
-  const balance =
-    recap.neglectedPillar && recap.pillarCounts[recap.neglectedPillar] === 0
-      ? `${strongest} carried most of the work; ${neglected} did not get a set yet.`
-      : `${strongest} led the week while ${neglected} stayed lighter — normal if you were prioritizing one skill.`;
+  let balance: string;
+  if (tiedTop.length > 1) {
+    const eachCount = recap.pillarCounts[tiedTop[0]!]!;
+    const tiedLine = `Balanced across ${formatPillarList(tiedTop)} (${eachCount} set${eachCount === 1 ? "" : "s"} each)`;
+    if (neglectedZero) {
+      balance = `${tiedLine}; ${neglected} has not had a set yet.`;
+    } else if (recap.neglectedPillar && !tiedTop.includes(recap.neglectedPillar)) {
+      balance = `${tiedLine}; ${neglected} stayed lighter this week.`;
+    } else {
+      balance = `${tiedLine}.`;
+    }
+  } else if (neglectedZero) {
+    balance = `${strongest} carried most of the work; ${neglected} did not get a set yet.`;
+  } else {
+    balance = `${strongest} led the week while ${neglected} stayed lighter — normal if you were prioritizing one skill.`;
+  }
 
   const verifyNote =
     recap.verifiedSets > 0
@@ -246,33 +290,27 @@ export function buildWeeklyBriefCoachPrompt(
   recap: WeeklyRecap,
   language: LanguageCode,
 ): string {
-  const pillars = WEEKLY_PILLARS.map(
-    (pillar) => `${PILLAR_LABEL[pillar]}: ${recap.pillarCounts[pillar]} sets`,
-  ).join(", ");
+  const c = recap.pillarCounts;
+  const pillarSig = `Pu${c.push} Pl${c.pull} Le${c.legs} Co${c.core} Sk${c.skills}`;
+  const prRaw = recap.topPrLabel ?? "none";
+  const pr =
+    prRaw.length > 48 ? `${prRaw.slice(0, 47).trimEnd()}…` : prRaw;
+  const top =
+    pillarsTiedAtTop(c).length > 1
+      ? `tied ${formatPillarList(pillarsTiedAtTop(c))}`
+      : recap.strongestPillar
+        ? PILLAR_LABEL[recap.strongestPillar]
+        : "n/a";
+  const light = recap.neglectedPillar ? PILLAR_LABEL[recap.neglectedPillar] : "n/a";
 
-  return [
-    "Write a concise weekly training debrief for this calisthenics athlete.",
-    "Use only the stats below — do not invent sessions, PRs, or numbers.",
-    "No emojis, no hype filler, no exclamation marks.",
-    "Respond in exactly three labeled lines:",
-    "Win: (one sentence on the best real outcome this week)",
-    "Balance: (one sentence on pillar balance)",
-    "Next focus: (one sentence on what to prioritize next week)",
-    languageInstruction(language),
-    `Active days: ${recap.activeDays}/7`,
-    `Total sets: ${recap.totalSets}`,
-    `Total reps: ${recap.totalReps}`,
-    `Total hold seconds: ${recap.totalHoldSec}`,
-    `Verified sets: ${recap.verifiedSets}`,
-    `Pillar volume: ${pillars}`,
-    recap.topPrLabel ? `Top PR signal: ${recap.topPrLabel}` : "Top PR signal: none logged",
-    recap.strongestPillar
-      ? `Strongest pillar: ${PILLAR_LABEL[recap.strongestPillar]}`
-      : "Strongest pillar: n/a",
-    recap.neglectedPillar
-      ? `Lightest pillar: ${PILLAR_LABEL[recap.neglectedPillar]}`
-      : "Lightest pillar: n/a",
-  ].join("\n");
+  const prompt = [
+    "Week debrief from stats only (7d). Reply exactly 3 lines: Win: / Balance: / Next focus: — one short sentence each, grounded in numbers below. No emoji.",
+    COACH_LANG_HINT[language],
+    `Days ${recap.activeDays}/7 | sets ${recap.totalSets} | reps ${recap.totalReps} | hold ${recap.totalHoldSec}s | verified ${recap.verifiedSets}`,
+    `Pillars ${pillarSig} | PR ${pr} | top ${top} | light ${light}`,
+  ].join(" ");
+
+  return truncateCoachPrompt(prompt);
 }
 
 export function parseCoachBriefAnswer(answer: string): WeeklyBrief | null {

@@ -101,7 +101,45 @@ describe("weeklyRecap", () => {
     expect(brief.nextFocus.toLowerCase()).toContain("next week");
   });
 
-  it("includes stats in the Sarvam coach prompt", () => {
+  it("keeps the Sarvam coach prompt under the API character limit", () => {
+    const recap = computeWeeklyRecap(
+      [
+        {
+          loggedAt: "2026-12-26T10:00:00.000Z",
+          exerciseId: "push-standard",
+          exerciseName:
+            "Extremely Long Named Pseudo Planche Push-Up Regression Drill For Testing",
+          reps: 9999,
+          sets: 99,
+          holdSeconds: null,
+          isNewPr: true,
+        },
+        {
+          loggedAt: "2026-12-25T10:00:00.000Z",
+          exerciseId: "pull-ups",
+          exerciseName: "Weighted Pull-Up",
+          reps: 8888,
+          sets: 88,
+          holdSeconds: null,
+        },
+      ],
+      now,
+    );
+    recap.totalReps = 999_999;
+    recap.totalSets = 9_999;
+    recap.totalHoldSec = 99_999;
+    recap.verifiedSets = 1_234;
+    recap.topPrLabel = "9999 reps Extremely Long Named Pseudo Planche Push-Up Regression Drill";
+
+    for (const lang of ["en-IN", "hi-IN", "ta-IN"] as const) {
+      const prompt = buildWeeklyBriefCoachPrompt(recap, lang);
+      expect(prompt.length).toBeLessThanOrEqual(450);
+      expect(prompt).toMatch(/Win:/i);
+      expect(prompt).toMatch(/sets 9999/i);
+    }
+  });
+
+  it("describes tied pillar volume in deterministic balance copy", () => {
     const recap = computeWeeklyRecap(
       [
         {
@@ -112,12 +150,31 @@ describe("weeklyRecap", () => {
           sets: 1,
           holdSeconds: null,
         },
+        {
+          loggedAt: "2026-12-26T11:00:00.000Z",
+          exerciseId: "pull-ups",
+          exerciseName: "Pull-Ups",
+          reps: 5,
+          sets: 1,
+          holdSeconds: null,
+        },
+        {
+          loggedAt: "2026-12-26T12:00:00.000Z",
+          exerciseId: "core-plank",
+          exerciseName: "Plank",
+          reps: 0,
+          sets: 1,
+          holdSeconds: 30,
+        },
       ],
       now,
     );
-    const prompt = buildWeeklyBriefCoachPrompt(recap, "en-IN");
-    expect(prompt).toContain("Total sets: 1");
-    expect(prompt).toContain("Win:");
-    expect(prompt).toContain("No emojis");
+    expect(recap.pillarCounts.push).toBe(1);
+    expect(recap.pillarCounts.pull).toBe(1);
+    expect(recap.pillarCounts.core).toBe(1);
+    const brief = buildDeterministicWeeklyBrief(recap);
+    expect(brief.balance).toContain("Balanced across Push, Pull, and Core");
+    expect(brief.balance).toContain("1 set each");
+    expect(brief.balance).toMatch(/Legs has not had a set yet/i);
   });
 });

@@ -122,9 +122,14 @@ export function WeeklyCoachBrief({
         });
         setCoachNote("Using coach summary");
       }
-    } catch {
+    } catch (error) {
       setBrief(localBrief);
-      setCoachNote("Offline — showing your local recap");
+      const message = error instanceof Error ? error.message : null;
+      setCoachNote(
+        message && message.length > 0
+          ? message
+          : "Could not reach coach — showing local recap",
+      );
     } finally {
       setCoachBusy(false);
     }
@@ -210,7 +215,9 @@ export function WeeklyCoachBrief({
           {playing ? "Stop" : "Listen"}
         </button>
       </div>
-      {coachNote ? <p className="mt-2 text-xs text-[#94A0B4]">{coachNote}</p> : null}
+      {coachNote ? (
+        <p className="mt-2 pb-24 text-xs leading-snug text-[#94A0B4] md:pb-2">{coachNote}</p>
+      ) : null}
     </article>
   );
 }
@@ -239,7 +246,7 @@ function PillarBalance({
       <p className="text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">
         Pillar balance
       </p>
-      <div className="mt-2 flex flex-wrap gap-1.5">
+      <div className="mt-2 grid grid-cols-5 gap-1.5">
         {WEEKLY_PILLARS.map((pillar) => {
           const value = counts[pillar];
           const isStrong = pillar === strongest && value > 0;
@@ -248,7 +255,7 @@ function PillarBalance({
           return (
             <div
               key={pillar}
-              className={`min-w-[62px] flex-1 rounded-xl border px-2 py-2 ${
+              className={`min-w-0 rounded-xl border px-1.5 py-2 ${
                 isStrong
                   ? "border-[#C8F135]/40 bg-[#C8F135]/10"
                   : isNeglected
