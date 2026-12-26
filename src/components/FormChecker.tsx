@@ -12,6 +12,7 @@ import {
 import {
   demoRepWave,
   faultCueForMovement,
+  DEMO_REP_PERIOD_MS,
   landmarksForDemo,
   primaryAngleForExercise,
 } from "@/lib/demoPose";
@@ -335,7 +336,7 @@ export function FormChecker({
     if (!liveDemo) return;
     const timer = window.setInterval(() => {
       const elapsed = performance.now() - demoStartRef.current;
-      const wave = demoRepWave(elapsed, movement === "plank" ? 3200 : 2200);
+      const wave = demoRepWave(elapsed, movement === "plank" ? 3200 : DEMO_REP_PERIOD_MS);
       const landmarks = landmarksForDemo(movement, wave, simulateFault);
       draw(landmarks, exercise, simulateFault && hasRealFault(analyzeForm(landmarks, exercise).faults));
     }, 1000 / 30);

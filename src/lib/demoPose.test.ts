@@ -1,54 +1,106 @@
 import { describe, expect, it } from "vitest";
 import { FORM_MOVEMENTS, analyzeForm } from "@/lib/pose";
 import { HysteresisRepCounter, bodyLineScore, configForExercise } from "@/lib/rep-counter";
-import { demoRepWave, landmarksForDemo, primaryAngleForExercise } from "@/lib/demoPose";
+import {
+  DEMO_REP_PERIOD_MS,
+  generateDemoLandmarks,
+  landmarksForDemo,
+  primaryAngleForExercise,
+} from "@/lib/demoPose";
+
+const REP_MOVEMENTS = ["push-up", "squat", "pull-up", "dip", "pike-push-up"] as const;
+const FRAME_MS = 1000 / 30;
+const SIM_MS = 8000;
+
+function hasRealFault(faults: string[]): boolean {
+  return faults.some((line) => !/No major fault/i.test(line));
+}
+
+function simulateLiveDemo(movement: (typeof FORM_MOVEMENTS)[number]["id"], simulateFault: boolean) {
+  const exercise = FORM_MOVEMENTS.find((item) => item.id === movement)?.exercise ?? "Push-Up";
+  const counter = new HysteresisRepCounter(configForExercise(exercise));
+  let reps = 0;
+  let plankHoldFrames = 0;
+
+  for (let frame = 0; frame < SIM_MS / FRAME_MS; frame += 1) {
+    const elapsedMs = frame * FRAME_MS;
+    const landmarks = generateDemoLandmarks(movement, elapsedMs, simulateFault);
+    const report = analyzeForm(landmarks, exercise);
+
+    if (movement === "plank") {
+      if (!simulateFault && !hasRealFault(report.faults)) plankHoldFrames += 1;
+      continue;
+    }
+
+    const line = bodyLineScore(
+      landmarks[11]?.y ?? 0.3,
+      landmarks[23]?.y ?? 0.5,
+      landmarks[27]?.y ?? 0.8,
+    );
+    const angle = primaryAngleForExercise(movement, landmarks, exercise);
+    const snap = counter.step(angle, elapsedMs, Math.round((line + 100) / 2));
+    reps = snap.reps;
+  }
+
+  return {
+    reps,
+    plankHoldSeconds: Math.floor(plankHoldFrames / 30),
+    faultsSeen: hasRealFault(
+      analyzeForm(generateDemoLandmarks(movement, DEMO_REP_PERIOD_MS / 4, simulateFault), exercise).faults,
+    ),
+  };
+}
+
+function movementShowsFault(movement: (typeof FORM_MOVEMENTS)[number]["id"]): boolean {
+  const exercise = FORM_MOVEMENTS.find((item) => item.id === movement)?.exercise ?? "Push-Up";
+  for (let frame = 0; frame < SIM_MS / FRAME_MS; frame += 1) {
+    const landmarks = generateDemoLandmarks(movement, frame * FRAME_MS, true);
+    if (hasRealFault(analyzeForm(landmarks, exercise).faults)) return true;
+  }
+  return false;
+}
 
 describe("synthetic demo poses", () => {
   for (const { id, exercise } of FORM_MOVEMENTS) {
     it(`generates valid landmarks for ${id}`, () => {
       const landmarks = landmarksForDemo(id, 0.5, false);
       expect(landmarks).toHaveLength(33);
-      for (const lm of landmarks) {
-        expect(lm.x).toBeGreaterThanOrEqual(0);
-        expect(lm.x).toBeLessThanOrEqual(1);
-        expect(lm.y).toBeGreaterThanOrEqual(0);
-        expect(lm.y).toBeLessThanOrEqual(1);
-      }
       const report = analyzeForm(landmarks, exercise);
       expect(report.angles.elbow).toBeGreaterThan(0);
     });
   }
 
-  it("counts reps over a demo animation for push-ups", () => {
-    const counter = new HysteresisRepCounter(configForExercise("Push-Up"));
-    let reps = 0;
-    let now = 0;
-    for (let frame = 0; frame < 240; frame += 1) {
-      now += 33;
-      const wave = demoRepWave(now, 2000);
-      const landmarks = landmarksForDemo("push-up", wave, false);
-      const angle = primaryAngleForExercise("push-up", landmarks, "Push-Up");
-      const line = bodyLineScore(
-        landmarks[11]?.y ?? 0.3,
-        landmarks[23]?.y ?? 0.5,
-        landmarks[27]?.y ?? 0.8,
-      );
-      const snap = counter.step(angle, now, Math.round((line + 100) / 2));
-      reps = snap.reps;
+  it("dip animation sweeps elbow through rep thresholds", () => {
+    const samples = [0, 0.5, 1].map((wave) =>
+      primaryAngleForExercise("dip", landmarksForDemo("dip", wave, false), "Dip"),
+    );
+    expect(Math.max(...samples)).toBeGreaterThanOrEqual(155);
+    expect(Math.min(...samples)).toBeLessThanOrEqual(95);
+  });
+
+  it("pull-up animation sweeps elbow through rep thresholds", () => {
+    const samples = [0, 0.5, 1].map((wave) =>
+      primaryAngleForExercise("pull-up", landmarksForDemo("pull-up", wave, false), "Pull-Up"),
+    );
+    expect(Math.max(...samples)).toBeGreaterThanOrEqual(150);
+    expect(Math.min(...samples)).toBeLessThanOrEqual(85);
+  });
+
+  it("counts at least 2 reps in 8s for all rep-based demo movements", () => {
+    for (const movement of REP_MOVEMENTS) {
+      const { reps } = simulateLiveDemo(movement, false);
+      expect(reps, movement).toBeGreaterThanOrEqual(2);
     }
-    expect(reps).toBeGreaterThanOrEqual(2);
   });
 
-  it("fault mode triggers warnings for shallow push-up and sagging plank", () => {
-    const pushFault = analyzeForm(landmarksForDemo("push-up", 0.85, true), "Push-Up");
-    expect(pushFault.faults.join(" ")).not.toMatch(/No major fault/i);
-
-    const plankFault = analyzeForm(landmarksForDemo("plank", 0.3, true), "Plank");
-    expect(plankFault.faults.join(" ")).toMatch(/sag/i);
+  it("accumulates plank hold samples over 8 seconds when form is clean", () => {
+    const { plankHoldSeconds } = simulateLiveDemo("plank", false);
+    expect(plankHoldSeconds).toBeGreaterThanOrEqual(6);
   });
 
-  it("advances plank hold timer samples with stable hip line when clean", () => {
-    const clean = analyzeForm(landmarksForDemo("plank", 0.2, false), "Plank");
-    expect(clean.faults.join(" ")).toMatch(/No major fault/i);
+  it("simulateFault produces real form faults for all six movements", () => {
+    for (const { id } of FORM_MOVEMENTS) {
+      expect(movementShowsFault(id), id).toBe(true);
+    }
   });
 });

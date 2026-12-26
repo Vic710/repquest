@@ -131,6 +131,9 @@ export function Dashboard({
   onPersistedLog,
   onAnnounce,
   onOpenSarvamLab,
+  onChangeView,
+  formMovementPick: controlledFormMovementPick = null,
+  onFormMovementPick,
 }: {
   view?: AppView;
   hideNav?: boolean;
@@ -143,6 +146,9 @@ export function Dashboard({
   }) => void;
   onAnnounce?: (message: string) => void;
   onOpenSarvamLab?: () => void;
+  onChangeView?: (view: AppView) => void;
+  formMovementPick?: FormMovementId | null;
+  onFormMovementPick?: (movement: FormMovementId) => void;
 } = {}) {
   const [player, setPlayer] = useState<PlayerState>(DEFAULT_PLAYER);
   const [hydrated, setHydrated] = useState(false);
@@ -170,7 +176,13 @@ export function Dashboard({
   const [formError, setFormError] = useState<string | null>(null);
   const [internalView, setInternalView] = useState<AppView>("dashboard");
   const view = controlledView ?? internalView;
-  const setView = setInternalView;
+  const navigateTo = useCallback(
+    (next: AppView) => {
+      if (onChangeView) onChangeView(next);
+      else setInternalView(next);
+    },
+    [onChangeView],
+  );
   const [journey, setJourneyState] = useState<AthleteSnapshot | null>(null);
   const [persistedXpEarned, setPersistedXpEarned] = useState<number | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
@@ -186,7 +198,16 @@ export function Dashboard({
   }, []);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [tutorialMovePick, setTutorialMovePick] = useState<TutorialMove | null>(null);
-  const [formMovementPick, setFormMovementPick] = useState<FormMovementId | null>(null);
+  const [localFormMovementPick, setLocalFormMovementPick] = useState<FormMovementId | null>(null);
+  const formMovementPick = controlledFormMovementPick ?? localFormMovementPick;
+  const openFormChecker = useCallback(
+    (movement: FormMovementId) => {
+      if (onFormMovementPick) onFormMovementPick(movement);
+      else setLocalFormMovementPick(movement);
+      navigateTo("form");
+    },
+    [navigateTo, onFormMovementPick],
+  );
   const [translatedCues, setTranslatedCues] = useState<string[] | null>(null);
   const translationCache = useRef<Record<string, string[]>>({});
 
@@ -933,7 +954,7 @@ export function Dashboard({
             key={id}
             type="button"
             onClick={() => {
-              setView(id);
+              navigateTo(id);
               if (id === "tutorial") {
                 void fetch("/api/events", {
                   method: "POST",
@@ -1125,8 +1146,7 @@ export function Dashboard({
             <Exercise3DViewerLazy
               move={tutorialMove}
               onOpenFormChecker={(exerciseId) => {
-                setFormMovementPick(exerciseId as FormMovementId);
-                setView("form");
+                openFormChecker(exerciseId as FormMovementId);
               }}
             />
           </section>

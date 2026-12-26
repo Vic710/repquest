@@ -10,6 +10,7 @@ import {
   buildHypeCue,
   createWorkoutState,
   currentExercise,
+  formatActiveWorkoutTitle,
   formatElapsed,
   nextExerciseAfterRest,
   setRestPreset,
@@ -204,7 +205,7 @@ export function ActiveWorkoutPlayer({
   if (machine.phase === "complete") {
     const streak = machine.streakAfter ?? 0;
     return (
-      <ResourceOverlay title={session.title} onExit={onExit}>
+      <ResourceOverlay title={formatActiveWorkoutTitle(session.title)} onExit={onExit}>
         <MotionCard>
           <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Workout complete</p>
           <h2 className="mt-2 font-[family-name:var(--font-bebas)] text-4xl leading-none">
@@ -236,10 +237,10 @@ export function ActiveWorkoutPlayer({
   }
 
   return (
-    <ResourceOverlay title={session.title} onExit={onExit}>
+    <ResourceOverlay title={formatActiveWorkoutTitle(session.title)} onExit={onExit}>
       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">{session.title}</p>
+          <p className="truncate text-sm font-semibold">{formatActiveWorkoutTitle(session.title)}</p>
           <p className="text-xs text-[#93a0b5]">
             Exercise {machine.progress.exerciseIndex + 1} of {exerciseCount} ·{" "}
             {formatElapsed(Date.now() - machine.startedAtMs)}
