@@ -114,6 +114,7 @@ export function getDb(): Database.Database {
   const dbPath = path.join(resolveDataDir(), "repquest.db");
   if (globalStore.repquestDb && globalStore.repquestDbPath === dbPath) {
     migrateProfileColumns(globalStore.repquestDb);
+    migrateUserProfileSchema(globalStore.repquestDb);
     return globalStore.repquestDb;
   }
   globalStore.repquestDb?.close();
@@ -122,6 +123,7 @@ export function getDb(): Database.Database {
   db.pragma("foreign_keys = ON");
   db.exec(SCHEMA_SQL);
   migrateProfileColumns(db);
+  migrateUserProfileSchema(db);
   globalStore.repquestDb = db;
   globalStore.repquestDbPath = dbPath;
   return db;
@@ -131,6 +133,21 @@ export function resetDbForTests(): void {
   globalStore.repquestDb?.close();
   globalStore.repquestDb = undefined;
   globalStore.repquestDbPath = undefined;
+}
+
+function migrateUserProfileSchema(db: Database.Database): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS user_profile (
+      user_id TEXT PRIMARY KEY,
+      goal TEXT NOT NULL DEFAULT 'first-10-pullups',
+      coach_persona TEXT NOT NULL DEFAULT 'encouraging',
+      equipment TEXT NOT NULL DEFAULT 'none',
+      language TEXT NOT NULL DEFAULT 'en-IN',
+      onboarding_completed INTEGER NOT NULL DEFAULT 0,
+      daily_challenge_completed_date TEXT,
+      updated_at TEXT NOT NULL
+    );
+  `);
 }
 
 function migrateProfileColumns(db: Database.Database): void {

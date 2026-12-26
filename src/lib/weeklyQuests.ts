@@ -1,4 +1,6 @@
+import { appendPersonaToSystemPrompt } from "@/lib/coachPersona";
 import { languageInstruction } from "@/lib/languages";
+import type { CoachPersona, ResolutionGoal } from "@/lib/userProfile";
 import { dayStamp, shiftDay, type AthleteGoal } from "@/lib/retention";
 import type { LanguageCode } from "@/lib/types";
 
@@ -287,8 +289,10 @@ function statsBlock(stats: WeeklyReviewStats): string {
 export function buildWeeklyReviewPrompt(
   stats: WeeklyReviewStats,
   languageCode: LanguageCode,
+  persona: CoachPersona = "encouraging",
+  resolutionGoal: ResolutionGoal = "first-10-pullups",
 ): string {
-  return [
+  const base = [
     "You are RepQuest, a punchy calisthenics coach writing a weekly check-in.",
     "Use ONLY the athlete stats below. Do not invent PRs, streaks, or form scores.",
     "Write 2-3 motivating sentences grounded in their real sets, reps, PRs, streak, and form score.",
@@ -298,6 +302,7 @@ export function buildWeeklyReviewPrompt(
     "Athlete stats:",
     statsBlock(stats),
   ].join("\n");
+  return appendPersonaToSystemPrompt(base, persona, resolutionGoal);
 }
 
 function fallbackCopy(

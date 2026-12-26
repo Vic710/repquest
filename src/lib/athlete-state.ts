@@ -12,11 +12,16 @@ import {
   type FormCheckRecord,
   type SetLogRecord,
 } from "@/lib/db";
+import type { UserProfile } from "@/lib/userProfile";
+import { ensureUserProfile } from "@/lib/userProfileDb";
 import { dayStamp, heatmapDays } from "@/lib/retention";
 import type { LoggedSet, PlayerState, SkillTrack } from "@/lib/types";
 
+export type { UserProfile } from "@/lib/userProfile";
+
 export interface AthleteSnapshot {
   profile: AthleteProfile;
+  userProfile: UserProfile;
   player: PlayerState;
   todaySets: SetLogRecord[];
   heatmap: { date: string; sets: number; xp: number }[];
@@ -41,6 +46,10 @@ export interface AthleteSnapshot {
 
 export function buildAthleteSnapshot(userId: string): AthleteSnapshot {
   const profile = ensureProfile(userId);
+  const userProfile = ensureUserProfile(userId);
+  if (profile.onboardingCompleted !== userProfile.onboardingCompleted) {
+    profile.onboardingCompleted = userProfile.onboardingCompleted;
+  }
   const logs = listSetLogs(userId, 200);
   const formHistory = listFormChecks(userId, 40);
   const skills = listSkillProgress(userId);
@@ -97,6 +106,7 @@ export function buildAthleteSnapshot(userId: string): AthleteSnapshot {
 
   return {
     profile,
+    userProfile,
     player: {
       xp: profile.xp,
       streak: profile.currentStreak,

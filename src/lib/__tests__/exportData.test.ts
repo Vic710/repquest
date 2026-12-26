@@ -27,6 +27,16 @@ function snapshot(overrides: Partial<AthleteSnapshot> = {}): AthleteSnapshot {
       createdAt: "2026-12-01T00:00:00.000Z",
       updatedAt: "2026-12-26T00:00:00.000Z",
     },
+    userProfile: {
+      userId: "local-athlete",
+      goal: "first-10-pullups",
+      coachPersona: "encouraging",
+      equipment: "none",
+      language: "hi-IN",
+      onboardingCompleted: true,
+      dailyChallengeCompletedDate: null,
+      updatedAt: "2026-12-26T00:00:00.000Z",
+    },
     player: {
       xp: 1100,
       streak: 2,

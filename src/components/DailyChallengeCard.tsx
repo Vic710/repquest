@@ -1,0 +1,52 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  dailyChallengeForDate,
+  isDailyChallengeComplete,
+  todayDateKey,
+} from "@/lib/dailyChallenge";
+
+interface DailyChallengeCardProps {
+  completedDate: string | null;
+  busy?: boolean;
+  onComplete: () => Promise<{ alreadyCompleted: boolean } | void>;
+}
+
+export function DailyChallengeCard({
+  completedDate,
+  busy = false,
+  onComplete,
+}: DailyChallengeCardProps) {
+  const today = useMemo(() => todayDateKey(), []);
+  const challenge = useMemo(() => dailyChallengeForDate(today), [today]);
+  const done = isDailyChallengeComplete(completedDate, today);
+  const [claiming, setClaiming] = useState(false);
+
+  return (
+    <section className="rq-card w-full max-w-full overflow-x-hidden rounded-[28px] border border-[#34d399]/25 bg-[#0b1018] p-4">
+      <p className="text-xs uppercase tracking-[0.24em] text-[#34d399]">Daily 2-min micro-challenge</p>
+      <h3 className="mt-1 font-[family-name:var(--font-bebas)] text-2xl leading-tight text-[#f4f7fb]">
+        {challenge.title}
+      </h3>
+      <p className="mt-1 text-xs text-[#93a0b5]">~2 minutes · +25 XP · counts toward today&apos;s streak</p>
+      {done ? (
+        <div className="mt-3 flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-emerald-400/40 bg-emerald-400/15 px-4 py-3 text-sm font-semibold text-emerald-100">
+          Completed today ✓
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={busy || claiming}
+          onClick={() => {
+            setClaiming(true);
+            void onComplete().finally(() => setClaiming(false));
+          }}
+          className="mt-3 min-h-[48px] w-full max-w-full rounded-2xl bg-[#b8ff2c] px-4 py-3 text-sm font-bold text-[#090c12] disabled:opacity-50"
+        >
+          {claiming ? "Logging…" : "Complete Challenge (+25 XP)"}
+        </button>
+      )}
+    </section>
+  );
+}

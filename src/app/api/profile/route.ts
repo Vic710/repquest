@@ -1,0 +1,58 @@
+import { buildAthleteSnapshot } from "@/lib/athlete-state";
+import { requireAthleteId } from "@/lib/caller";
+import { dailyChallengeForDate, todayDateKey } from "@/lib/dailyChallenge";
+import {
+  completeDailyChallenge,
+  ensureUserProfile,
+  mergeUserProfilePatch,
+} from "@/lib/userProfileDb";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(request: Request) {
+  const userId = await requireAthleteId(request);
+  if (userId instanceof Response) return userId;
+
+  const profile = ensureUserProfile(userId);
+  const today = todayDateKey();
+  return Response.json(
+    {
+      profile,
+      dailyChallenge: dailyChallengeForDate(today),
+      today,
+    },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
+}
+
+export async function POST(request: Request) {
+  const userId = await requireAthleteId(request);
+  if (userId instanceof Response) return userId;
+
+  const body = (await request.json()) as Record<string, unknown>;
+
+  if (body.action === "completeDailyChallenge") {
+    const dateKey =
+      typeof body.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.date)
+        ? body.date
+        : todayDateKey();
+    const result = completeDailyChallenge(userId, dateKey);
+    const snapshot = buildAthleteSnapshot(userId);
+    return Response.json(
+      {
+        profile: snapshot.userProfile,
+        state: snapshot,
+        alreadyCompleted: result.alreadyCompleted,
+        xpAwarded: result.alreadyCompleted ? 0 : 25,
+      },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
+
+  const saved = mergeUserProfilePatch(userId, body);
+  const snapshot = buildAthleteSnapshot(userId);
+  return Response.json(
+    { profile: saved, state: snapshot },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
+}
