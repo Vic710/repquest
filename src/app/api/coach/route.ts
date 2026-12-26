@@ -6,7 +6,7 @@ import {
   normalizeSetResult,
 } from "@/lib/parse";
 import { detectCoachMode, retrieveGrounding } from "@/lib/rag";
-import { enforceRateLimit } from "@/lib/rate-limit";
+import { enforceRateLimit, readLimitedBytes } from "@/lib/rate-limit";
 import { chatComplete, jsonError } from "@/lib/sarvam";
 import type { CoachRequest, LanguageCode } from "@/lib/types";
 
@@ -43,11 +43,13 @@ function doubtSystemPrompt(language: LanguageCode, context: string): string {
 
 export async function POST(request: Request) {
   const started = Date.now();
-  const limited = enforceRateLimit(request, "coach");
+  const limited = enforceRateLimit("coach");
   if (limited) return limited;
 
   try {
-    const body = (await request.json()) as Partial<CoachRequest>;
+    const raw = await readLimitedBytes(request, 8_192);
+    if (raw instanceof Response) return raw;
+    const body = JSON.parse(new TextDecoder().decode(raw)) as Partial<CoachRequest>;
     const text = body.text?.trim() ?? "";
     if (!text) {
       return Response.json({ error: "text is required" }, { status: 400 });

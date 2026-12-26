@@ -1,23 +1,50 @@
 const WINDOW_MS = 60_000;
-const MAX_REQUESTS = 20;
+const MAX_REQUESTS = 30;
 
 type Bucket = { count: number; resetAt: number };
 
 const buckets = new Map<string, Bucket>();
 
-function clientKey(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim() || "local";
-  return ip;
+export function rejectOversizedBody(
+  request: Request,
+  maxBytes: number,
+): Response | null {
+  const raw = request.headers.get("content-length");
+  if (!raw) {
+    return null;
+  }
+
+  const size = Number(raw);
+  if (!Number.isFinite(size) || size < 0 || size > maxBytes) {
+    return Response.json({ error: "Request is too large." }, { status: 413 });
+  }
+
+  return null;
 }
 
-export function enforceRateLimit(request: Request, route: string): Response | null {
+export async function readLimitedBytes(
+  request: Request,
+  maxBytes: number,
+): Promise<Uint8Array | Response> {
+  const oversized = rejectOversizedBody(request, maxBytes);
+  if (oversized) {
+    return oversized;
+  }
+
+  const buffer = new Uint8Array(await request.arrayBuffer());
+  if (buffer.byteLength > maxBytes) {
+    return Response.json({ error: "Request is too large." }, { status: 413 });
+  }
+
+  return buffer;
+}
+
+export function enforceRateLimit(route: string): Response | null {
   const now = Date.now();
-  const key = `${route}:${clientKey(request)}`;
-  const current = buckets.get(key);
+  const current = buckets.get(route);
 
   if (!current || current.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + WINDOW_MS });
+    buckets.set(route, { count: 1, resetAt: now + WINDOW_MS });
     return null;
   }
 

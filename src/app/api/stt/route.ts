@@ -1,12 +1,15 @@
 import { isLanguageCode } from "@/lib/languages";
-import { enforceRateLimit } from "@/lib/rate-limit";
+import { enforceRateLimit, rejectOversizedBody } from "@/lib/rate-limit";
 import { jsonError, transcribeAudio } from "@/lib/sarvam";
 
 const MAX_AUDIO_BYTES = 2_500_000;
 
 export async function POST(request: Request) {
   const started = Date.now();
-  const limited = enforceRateLimit(request, "stt");
+  const oversized = rejectOversizedBody(request, MAX_AUDIO_BYTES);
+  if (oversized) return oversized;
+
+  const limited = enforceRateLimit("stt");
   if (limited) return limited;
 
   try {

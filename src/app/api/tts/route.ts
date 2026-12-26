@@ -1,14 +1,16 @@
 import { isLanguageCode } from "@/lib/languages";
-import { enforceRateLimit } from "@/lib/rate-limit";
+import { enforceRateLimit, readLimitedBytes } from "@/lib/rate-limit";
 import { jsonError, synthesizeSpeech } from "@/lib/sarvam";
 
 export async function POST(request: Request) {
   const started = Date.now();
-  const limited = enforceRateLimit(request, "tts");
+  const limited = enforceRateLimit("tts");
   if (limited) return limited;
 
   try {
-    const body = (await request.json()) as {
+    const raw = await readLimitedBytes(request, 4_096);
+    if (raw instanceof Response) return raw;
+    const body = JSON.parse(new TextDecoder().decode(raw)) as {
       text?: string;
       language_code?: string;
     };
