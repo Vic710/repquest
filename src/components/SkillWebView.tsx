@@ -81,8 +81,15 @@ export function SkillWebView({
   const [panSmooth, setPanSmooth] = useState(false);
   const dragRef = useRef<{ x: number; y: number; active: boolean } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const mobileFocusedRef = useRef(false);
 
   const nextRecommended = useMemo(() => getNextRecommendedNode(graph), [graph]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!window.matchMedia("(max-width: 639px)").matches) return;
+    setZoom(1.85);
+  }, []);
 
   const focusNodeOnCanvas = useCallback(
     (node: SkillWebNodeState) => {
@@ -106,6 +113,17 @@ export function SkillWebView({
     },
     [onSelectNode, zoom],
   );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!window.matchMedia("(max-width: 639px)").matches) return;
+    if (zoom !== 1.85 || !nextRecommended || mobileFocusedRef.current) return;
+    const timer = window.setTimeout(() => {
+      focusNodeOnCanvas(nextRecommended);
+      mobileFocusedRef.current = true;
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [focusNodeOnCanvas, nextRecommended, zoom]);
 
   const selected = graph.nodeById.get(selectedNodeId) ?? graph.nodes[1];
   const related = useMemo(
@@ -139,6 +157,7 @@ export function SkillWebView({
   const fitView = useCallback(() => {
     setZoom(1);
     setPan({ x: 0, y: 0 });
+    mobileFocusedRef.current = false;
   }, []);
 
   const zoomIn = () => setZoom((value) => Math.min(2.2, value + 0.15));
@@ -199,7 +218,7 @@ export function SkillWebView({
             onClick={fitView}
             className="rounded-full border border-white/[0.08] px-3 py-2 text-xs font-semibold"
           >
-            Fit
+            Fit all
           </button>
         </span>
       </div>
@@ -398,16 +417,34 @@ function SkillWebNodeGlyph({
       {node.verified ? (
         <circle cx={node.x + radius - 4} cy={node.y - radius + 4} r={4} fill="#C8F135" stroke="#0A0C10" strokeWidth={1} />
       ) : null}
-      <text
-        x={node.x}
-        y={node.y + radius + 14}
-        textAnchor="middle"
-        fill={node.status === "locked" ? "#94A0B4" : "#e8edf5"}
-        fontSize={node.id === "foundation" ? 11 : 9}
-        fontWeight={600}
-      >
-        {node.label.length > 16 ? `${node.label.slice(0, 15)}…` : node.label}
-      </text>
+      {(() => {
+        const labelText =
+          node.label.length > 16 ? `${node.label.slice(0, 15)}…` : node.label;
+        const labelWidth = Math.min(120, labelText.length * 6.2 + 12);
+        const labelY = node.y + radius + 14;
+        return (
+          <>
+            <rect
+              x={node.x - labelWidth / 2}
+              y={labelY - 10}
+              width={labelWidth}
+              height={16}
+              rx={8}
+              fill="rgba(10,12,16,0.88)"
+            />
+            <text
+              x={node.x}
+              y={labelY}
+              textAnchor="middle"
+              fill={node.status === "locked" ? "#94A0B4" : "#f4f6f8"}
+              fontSize={11}
+              fontWeight={600}
+            >
+              {labelText}
+            </text>
+          </>
+        );
+      })()}
     </g>
   );
 }

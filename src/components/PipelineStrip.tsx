@@ -1,0 +1,73 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  getCoachPipelineState,
+  subscribeCoachPipeline,
+  type CoachPipelineState,
+} from "@/lib/coachPipelineBus";
+
+export function PipelineStrip({ pipeline }: { pipeline: CoachPipelineState }) {
+  const stages = [
+    { key: "stt", label: "Saaras v4 STT", state: pipeline.stt, ms: pipeline.sttMs },
+    { key: "coach", label: "Sarvam 105B Coach", state: pipeline.coach, ms: pipeline.coachMs },
+    { key: "tts", label: "Bulbul v4-flash Voice", state: pipeline.tts, ms: pipeline.ttsMs },
+  ] as const;
+
+  return (
+    <div className="grid gap-2 md:grid-cols-3">
+      {stages.map((stage) => (
+        <div
+          key={stage.key}
+          className={`rounded-2xl border px-3 py-3 text-xs ${
+            stage.state === "done"
+              ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-200"
+              : stage.state === "active"
+                ? "border-[#C8F135]/50 bg-[#C8F135]/10 text-[#eaffb0]"
+                : stage.state === "error"
+                  ? "border-red-400/40 bg-red-500/10 text-red-200"
+                  : "border-white/10 bg-white/5 text-[#94A0B4]"
+          }`}
+        >
+          <p className="font-semibold">{stage.label}</p>
+          <p className="mt-1 uppercase tracking-wider">{stage.state}</p>
+          {stage.ms != null ? <p className="mt-0.5 tabular-nums text-[10px]">{stage.ms}ms</p> : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function useCoachPipelineSubscription(): CoachPipelineState {
+  const [pipeline, setPipeline] = useState(getCoachPipelineState);
+  useEffect(() => subscribeCoachPipeline(setPipeline), []);
+  return pipeline;
+}
+
+export function ToolsDeveloperPanel({
+  onResetDemo,
+}: {
+  onResetDemo: () => void;
+}) {
+  const pipeline = useCoachPipelineSubscription();
+  return (
+    <div className="mt-4 rounded-2xl border border-white/[0.08] bg-[#0A0C10]/60 p-3">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#94A0B4]">
+        Developer
+      </p>
+      <p className="mt-1 text-xs text-[#94A0B4]">
+        Saaras v4 · Sarvam 105B · Bulbul v4-flash · Mayura Translate
+      </p>
+      <div className="mt-3">
+        <PipelineStrip pipeline={pipeline} />
+      </div>
+      <button
+        type="button"
+        onClick={onResetDemo}
+        className="mt-3 min-h-[44px] w-full rounded-full border border-white/10 px-4 text-xs font-semibold text-[#F4F6F8] hover:border-[#C8F135]"
+      >
+        Reset demo state
+      </button>
+    </div>
+  );
+}

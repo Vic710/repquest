@@ -46,14 +46,17 @@ export function TodaysSessionCard({
   const challengeDone = isDailyChallengeComplete(challengeCompletedDate, today);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
 
+  const setsLine =
+    dailyTargetSets > 0 && setsToday >= dailyTargetSets
+      ? `${setsToday} ${pluralUnit(setsToday, "set")} · goal met`
+      : `${setsToday}/${dailyTargetSets} ${pluralUnit(setsToday, "set")} logged`;
+
   return (
     <section className="rq-card rounded-2xl p-4">
       <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
         Today&apos;s session
       </p>
-      <p className="mt-1 tabular-nums text-sm text-[#94A0B4]">
-        {setsToday}/{dailyTargetSets} {pluralUnit(setsToday, "set")} logged
-      </p>
+      <p className="mt-1 tabular-nums text-sm text-[#94A0B4]">{setsLine}</p>
       <button
         type="button"
         onClick={onQuickLog}

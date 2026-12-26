@@ -62,6 +62,7 @@ export function SkillRoadmapPanel({
   onVerifyVideo,
   onAskCoach,
   onQuickLogSet,
+  onViewModeChange,
 }: {
   entries: SkillRoadmapEntry[];
   logs: ProgressLogSlice[];
@@ -77,6 +78,7 @@ export function SkillRoadmapPanel({
     reps: number;
     holdSeconds?: number | null;
   }) => Promise<void>;
+  onViewModeChange?: (mode: "web" | "list") => void;
 }) {
   const [view, setView] = useState<"web" | "list">("web");
   const [webNodeId, setWebNodeId] = useState("pullup");
@@ -85,6 +87,10 @@ export function SkillRoadmapPanel({
     const match = SKILL_WEB_NODES.find((node) => node.skillId === selectedNodeId);
     if (match) setWebNodeId(match.id);
   }, [selectedNodeId]);
+
+  useEffect(() => {
+    onViewModeChange?.(view);
+  }, [onViewModeChange, view]);
 
   function handleWebSelect(id: string) {
     setWebNodeId(id);
