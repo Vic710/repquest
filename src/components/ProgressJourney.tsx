@@ -27,7 +27,7 @@ export function ProgressJourney({
   if (!snapshot) {
     return (
       <section className="rq-card rounded-[28px] p-5">
-        <p className="text-sm text-[#93a0b5]">Loading your training journey…</p>
+        <p className="text-sm text-[#94A0B4]">Loading your training journey…</p>
       </section>
     );
   }
@@ -81,11 +81,11 @@ export function ProgressJourney({
       <div className="rq-card rounded-[28px] p-5">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Progress & Journey</p>
+            <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Progress & Journey</p>
             <h2 className="font-[family-name:var(--font-bebas)] text-4xl">30-day consistency</h2>
           </div>
           <div className="flex flex-wrap gap-2 text-xs">
-            <span className="rounded-full bg-[#b8ff2c] px-3 py-1 font-bold text-[#090c12]">
+            <span className="rounded-full bg-[#C8F135] px-3 py-1 font-bold text-[#0A0C10]">
               Streak {snapshot.profile.currentStreak}
             </span>
             <span className="rounded-full bg-white/10 px-3 py-1">
@@ -104,7 +104,7 @@ export function ProgressJourney({
                 key={day.date}
                 title={`${day.date}: ${day.sets} sets · ${day.xp} XP`}
                 className="aspect-square rounded-md"
-                style={{ background: `rgba(184, 255, 44, ${intensity})` }}
+                style={{ background: `rgba(200, 241, 53, ${intensity})` }}
               />
             );
           })}
@@ -112,18 +112,18 @@ export function ProgressJourney({
       </div>
 
       <article className="rq-card rounded-[28px] p-5">
-        <p className="text-xs uppercase tracking-[0.2em] text-[#b8ff2c]">Your data</p>
+        <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Your data</p>
         <h3 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-none">
           1-tap export
         </h3>
-        <p className="mt-2 text-sm text-[#93a0b5]">
+        <p className="mt-2 text-sm text-[#94A0B4]">
           Download the full workout log as CSV, or the profile snapshot as JSON.
         </p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => void exportCsv()}
-            className="min-h-[44px] rounded-full bg-[#b8ff2c] px-4 text-sm font-bold text-[#090c12] focus-visible:ring-2 focus-visible:ring-emerald-400"
+            className="min-h-[44px] rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10] focus-visible:ring-2 focus-visible:ring-emerald-400"
           >
             Export CSV
           </button>
@@ -136,7 +136,7 @@ export function ProgressJourney({
           </button>
         </div>
         {exportStatus ? (
-          <p className="mt-2 text-sm text-[#93a0b5]" aria-live="polite">
+          <p className="mt-2 text-sm text-[#94A0B4]" aria-live="polite">
             {exportStatus}
           </p>
         ) : null}
@@ -157,15 +157,15 @@ export function ProgressJourney({
 
       <div className="grid gap-4 lg:grid-cols-2">
         <article className="rq-card rounded-[28px] p-5">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#b8ff2c]">PR leaderboard</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">PR leaderboard</p>
           <ul className="mt-3 space-y-2 text-sm">
             {snapshot.personalRecords.length === 0 ? (
-              <li className="text-[#93a0b5]">Log a set to start the PR board.</li>
+              <li className="text-[#94A0B4]">Log a set to start the PR board.</li>
             ) : (
               snapshot.personalRecords.slice(0, 6).map((record) => (
                 <li key={record.exerciseName} className="flex justify-between gap-3">
                   <span>{record.exerciseName}</span>
-                  <span className="text-[#b8ff2c]">
+                  <span className="text-[#C8F135]">
                     {record.bestHoldSeconds > 0
                       ? `${record.bestHoldSeconds}s`
                       : `${record.bestReps} reps`}
@@ -179,14 +179,14 @@ export function ProgressJourney({
         </article>
 
         <article className="rq-card rounded-[28px] p-5">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#b8ff2c]">Journey stats</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Journey stats</p>
           <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
             <Stat label="Sessions" value={snapshot.journey.totalSessions} />
             <Stat label="Voice logs" value={snapshot.journey.voiceLogs} />
             <Stat label="Form checks" value={snapshot.journey.formChecks} />
             <Stat label="Doubts solved" value={snapshot.journey.doubtsSolved} />
           </div>
-          <p className="mt-3 text-xs text-[#93a0b5]">
+          <p className="mt-3 text-xs text-[#94A0B4]">
             Languages · {snapshot.journey.languagesUsed.join(", ") || snapshot.profile.preferredLanguage}
           </p>
         </article>
@@ -194,7 +194,7 @@ export function ProgressJourney({
 
       {snapshot.formHistory.length > 0 ? (
         <article className="rq-card rounded-[28px] p-5">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#b8ff2c]">Form checks</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Form checks</p>
           <ul className="mt-3 space-y-2">
             {snapshot.formHistory.slice(0, 6).map((check) => (
               <li
@@ -204,7 +204,7 @@ export function ProgressJourney({
                 <span>
                   {check.exerciseName} · score {check.formScore}
                 </span>
-                <span className="text-xs text-[#93a0b5]">
+                <span className="text-xs text-[#94A0B4]">
                   {check.createdAt.slice(0, 16).replace("T", " ")}
                 </span>
               </li>
@@ -219,7 +219,7 @@ export function ProgressJourney({
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-2xl bg-white/5 px-3 py-3">
-      <p className="text-xs text-[#93a0b5]">{label}</p>
+      <p className="text-xs text-[#94A0B4]">{label}</p>
       <p className="text-2xl font-semibold">{value}</p>
     </div>
   );
@@ -239,9 +239,9 @@ function Sparkline({ label, values }: { label: string; values: number[] }) {
 
   return (
     <div className="mt-4">
-      <p className="mb-1 text-xs text-[#93a0b5]">{label}</p>
+      <p className="mb-1 text-xs text-[#94A0B4]">{label}</p>
       <svg viewBox={`0 0 ${width} ${height}`} className="h-14 w-full">
-        <polyline fill="none" stroke="#b8ff2c" strokeWidth="2" points={points || "0,53"} />
+        <polyline fill="none" stroke="#C8F135" strokeWidth="2" points={points || "0,53"} />
       </svg>
     </div>
   );
