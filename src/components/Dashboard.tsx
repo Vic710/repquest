@@ -5,6 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DoubtSolverPanel } from "@/components/DoubtSolverPanel";
 import { FormChecker } from "@/components/FormChecker";
 import { DailyChallengeCard } from "@/components/DailyChallengeCard";
+import { RecoveryModeCard } from "@/components/RecoveryModeCard";
+import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
+import type { SoreMuscleGroup } from "@/lib/recovery";
 import { QuickSetupModal } from "@/components/QuickSetupModal";
 import { ProgressJourney } from "@/components/ProgressJourney";
 import {
@@ -140,6 +143,7 @@ export function Dashboard({
   onChangeView,
   formMovementPick: controlledFormMovementPick = null,
   onFormMovementPick,
+  onStartWorkout,
 }: {
   view?: AppView;
   hideNav?: boolean;
@@ -155,6 +159,7 @@ export function Dashboard({
   onChangeView?: (view: AppView) => void;
   formMovementPick?: FormMovementId | null;
   onFormMovementPick?: (movement: FormMovementId) => void;
+  onStartWorkout?: (session: ActiveWorkoutSession) => void;
 } = {}) {
   const [player, setPlayer] = useState<PlayerState>(DEFAULT_PLAYER);
   const [hydrated, setHydrated] = useState(false);
@@ -1085,16 +1090,30 @@ export function Dashboard({
           </div>
         ) : null}
         {view === "dashboard" ? (
-          <DailyChallengeCard
-            completedDate={journey?.userProfile?.dailyChallengeCompletedDate ?? null}
-            busy={quickSetupSaving}
-            onComplete={async () => {
-              const data = (await saveUserProfile({ action: "completeDailyChallenge" })) as
-                | { alreadyCompleted?: boolean }
-                | null;
-              return { alreadyCompleted: Boolean(data?.alreadyCompleted) };
-            }}
-          />
+          <div className="space-y-2">
+            <DailyChallengeCard
+              completedDate={journey?.userProfile?.dailyChallengeCompletedDate ?? null}
+              busy={quickSetupSaving}
+              onComplete={async () => {
+                const data = (await saveUserProfile({ action: "completeDailyChallenge" })) as
+                  | { alreadyCompleted?: boolean }
+                  | null;
+                return { alreadyCompleted: Boolean(data?.alreadyCompleted) };
+              }}
+            />
+            {onStartWorkout ? (
+              <RecoveryModeCard
+                languageCode={player.language}
+                coachPersona={journey?.userProfile?.coachPersona ?? "encouraging"}
+                busy={quickSetupSaving}
+                onStartSession={onStartWorkout}
+                onQuickComplete={async (group: SoreMuscleGroup) => {
+                  await saveUserProfile({ action: "completeRecovery", soreGroup: group });
+                }}
+                onAnnounce={onAnnounce}
+              />
+            ) : null}
+          </div>
         ) : null}
         {view === "dashboard" ? (
           <NextActionStrip

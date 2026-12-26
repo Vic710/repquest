@@ -21,6 +21,7 @@ import {
   type ActiveWorkoutSession,
   type ActiveWorkoutMachineState,
 } from "@/lib/activeWorkout";
+import { ShareCardButton } from "@/components/ShareCardButton";
 import type { SetSource } from "@/lib/retention";
 
 async function playBase64Wav(audioBase64: string): Promise<boolean> {
@@ -220,6 +221,17 @@ export function ActiveWorkoutPlayer({
           <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-amber-300/40 bg-amber-300/10 px-3 py-1 text-sm font-semibold text-amber-100">
             🔥 Streak {streak} day{streak === 1 ? "" : "s"}
           </p>
+          {lastSnapshot ? (
+            <div className="mt-4">
+              <ShareCardButton
+                snapshot={lastSnapshot}
+                highlight={{
+                  title: "Workout complete",
+                  detail: `+${machine.totals.totalXp} XP · ${machine.totals.totalSets} sets · ${formatActiveWorkoutTitle(session.title)}`,
+                }}
+              />
+            </div>
+          ) : null}
           <button
             type="button"
             onClick={() => {
@@ -227,7 +239,7 @@ export function ActiveWorkoutPlayer({
               else void fetch("/api/state").then((response) => response.ok && response.json()).then((state) => state && onComplete(state as AthleteSnapshot));
               onExit();
             }}
-            className="mt-6 min-h-[48px] w-full rounded-full bg-[#b8ff2c] px-4 text-base font-bold text-[#090c12]"
+            className="mt-4 min-h-[48px] w-full rounded-full bg-[#b8ff2c] px-4 text-base font-bold text-[#090c12]"
           >
             Done · View Progress
           </button>
