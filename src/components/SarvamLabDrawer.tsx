@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { SarvamStudioPanel } from "@/components/SarvamStudioPanel";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import { isLanguageCode } from "@/lib/languages";
+import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
 import type { LanguageCode } from "@/lib/types";
 
 export function SarvamLabDrawer({
@@ -11,11 +12,13 @@ export function SarvamLabDrawer({
   languageCode,
   onClose,
   onRefreshState,
+  onStartWorkout,
 }: {
   open: boolean;
   languageCode: LanguageCode;
   onClose: () => void;
   onRefreshState?: (state: AthleteSnapshot) => void;
+  onStartWorkout?: (session: ActiveWorkoutSession) => void;
 }) {
   useEffect(() => {
     if (!open) return;
@@ -34,7 +37,7 @@ export function SarvamLabDrawer({
     <div className="fixed inset-0 z-[60] flex items-end justify-center overflow-hidden md:items-center md:p-4">
       <button
         type="button"
-        aria-label="Close Sarvam Lab"
+        aria-label="Close AI Tools"
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
         onClick={onClose}
       />
@@ -46,12 +49,12 @@ export function SarvamLabDrawer({
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-[0.24em] text-fuchsia-300">Sarvam AI Studio</p>
+            <p className="text-xs uppercase tracking-[0.24em] text-fuchsia-300">RepQuest</p>
             <h2
               id="sarvam-lab-title"
               className="truncate font-[family-name:var(--font-bebas)] text-3xl leading-none text-white"
             >
-              Sarvam AI Studio (8/8)
+              ✨ AI Tools
             </h2>
           </div>
           <button
@@ -66,6 +69,7 @@ export function SarvamLabDrawer({
           <SarvamStudioPanel
             languageCode={studioLanguage}
             onRefreshState={onRefreshState}
+            onStartWorkout={onStartWorkout}
           />
         </div>
       </div>

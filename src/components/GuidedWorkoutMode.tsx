@@ -42,6 +42,7 @@ export interface GuidedWorkoutModeProps {
   completedDays?: number[];
   onCompleteSet?: (entry: GuidedSetLog) => void | Promise<void>;
   onCompleteDay?: (dayNumber: number) => void;
+  onStartWorkout?: (day: PlanDay) => void;
 }
 
 interface RestTimerState {
@@ -174,6 +175,7 @@ export function GuidedWorkoutMode({
   completedDays = [],
   onCompleteSet,
   onCompleteDay,
+  onStartWorkout,
 }: GuidedWorkoutModeProps) {
   const [selectedGoal, setSelectedGoal] = useState<ResolutionGoal>(resolveGoal(goal));
   const [selectedLevel, setSelectedLevel] = useState<AthleteLevel>(resolveLevel(level));
@@ -433,6 +435,15 @@ export function GuidedWorkoutMode({
             </p>
             <h3 className="mt-1 text-2xl font-semibold text-amber-200">{day.focusTitle}</h3>
             <p className="mt-2 text-sm text-[#c5d0e0]">{day.warmupCue}</p>
+            {onStartWorkout ? (
+              <button
+                type="button"
+                onClick={() => onStartWorkout(day)}
+                className="mt-3 min-h-[48px] w-full rounded-full bg-[#b8ff2c] px-4 text-sm font-bold text-[#090c12] sm:w-auto"
+              >
+                Start workout
+              </button>
+            ) : null}
           </div>
           <div className="rounded-2xl bg-white/5 px-3 py-2 text-sm">
             <p className="text-[10px] uppercase tracking-wider text-[#93a0b5]">Estimated</p>
