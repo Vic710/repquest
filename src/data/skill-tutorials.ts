@@ -281,6 +281,8 @@ const TUTORIAL_ALIASES: Record<string, string> = {
   "dragon-squat": "web-dragon-squat",
   "pike-push-up": "web-pike-pushup",
   "pike-pushup": "web-pike-pushup",
+  dip: "dip",
+  pistol: "pistol-squat",
   handstand: "wall-handstand",
   "elbow-lever": "web-elbow-lever",
   "human-flag": "web-human-flag",
@@ -387,3 +389,8 @@ export function getTutorialForSkill(skillIdOrName: string): SkillTutorial | null
 }
 
 export const SKILL_TUTORIAL_COUNT = Object.keys(SKILL_TUTORIALS).length;
+
+/** Resolve verified coach video for interactive tutorial moves (TutorialMove ids). */
+export function getTutorialForTutorialMove(moveId: string): SkillTutorial | null {
+  return getTutorialForSkill(moveId);
+}
