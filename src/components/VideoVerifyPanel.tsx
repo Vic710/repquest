@@ -177,7 +177,9 @@ export function VideoVerifyPanel({
       tickRef.current += 33;
       const snap = counterRef.current.step(angle, tickRef.current, Math.round((line + 100) / 2));
       setReps(snap);
-      formSamplesRef.current.push(snap.formScore);
+      if (snap.formScore != null) {
+        formSamplesRef.current.push(snap.formScore);
+      }
 
       ctx.fillStyle = "#e2e8f0";
       ctx.font = "13px ui-sans-serif, system-ui, sans-serif";
@@ -486,7 +488,9 @@ function MotionHud({
       </div>
       <div className="rounded-xl bg-white/5 px-2 py-2 text-center">
         <p className="text-[10px] uppercase tracking-wide text-[#93a0b5]">Form</p>
-        <p className="text-xl font-semibold tabular-nums">{reps.formScore}%</p>
+        <p className="text-xl font-semibold tabular-nums">
+          {reps.formScore == null ? "—" : `${reps.formScore}%`}
+        </p>
       </div>
       <div className="rounded-xl bg-white/5 px-2 py-2 text-center">
         <p className="text-[10px] uppercase tracking-wide text-[#93a0b5]">{thirdLabel}</p>

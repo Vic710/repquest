@@ -3,6 +3,7 @@ import { FORM_MOVEMENTS, analyzeForm } from "@/lib/pose";
 import { HysteresisRepCounter, bodyLineScore, configForExercise } from "@/lib/rep-counter";
 import {
   DEMO_REP_PERIOD_MS,
+  demoRepWave,
   generateDemoLandmarks,
   landmarksForDemo,
   primaryAngleForExercise,
@@ -25,13 +26,6 @@ function simulateLiveDemo(movement: (typeof FORM_MOVEMENTS)[number]["id"], simul
   for (let frame = 0; frame < SIM_MS / FRAME_MS; frame += 1) {
     const elapsedMs = frame * FRAME_MS;
     const landmarks = generateDemoLandmarks(movement, elapsedMs, simulateFault);
-    const report = analyzeForm(landmarks, exercise);
-
-    if (movement === "plank") {
-      if (!simulateFault && !hasRealFault(report.faults)) plankHoldFrames += 1;
-      continue;
-    }
-
     const line = bodyLineScore(
       landmarks[11]?.y ?? 0.3,
       landmarks[23]?.y ?? 0.5,
@@ -39,6 +33,13 @@ function simulateLiveDemo(movement: (typeof FORM_MOVEMENTS)[number]["id"], simul
     );
     const angle = primaryAngleForExercise(movement, landmarks, exercise);
     const snap = counter.step(angle, elapsedMs, Math.round((line + 100) / 2));
+    const report = analyzeForm(landmarks, exercise, { repPhase: snap.phase });
+
+    if (movement === "plank") {
+      if (!simulateFault && !hasRealFault(report.faults)) plankHoldFrames += 1;
+      continue;
+    }
+
     reps = snap.reps;
   }
 
@@ -53,9 +54,24 @@ function simulateLiveDemo(movement: (typeof FORM_MOVEMENTS)[number]["id"], simul
 
 function movementShowsFault(movement: (typeof FORM_MOVEMENTS)[number]["id"]): boolean {
   const exercise = FORM_MOVEMENTS.find((item) => item.id === movement)?.exercise ?? "Push-Up";
+  const counter = new HysteresisRepCounter(configForExercise(exercise));
   for (let frame = 0; frame < SIM_MS / FRAME_MS; frame += 1) {
-    const landmarks = generateDemoLandmarks(movement, frame * FRAME_MS, true);
-    if (hasRealFault(analyzeForm(landmarks, exercise).faults)) return true;
+    const elapsedMs = frame * FRAME_MS;
+    const landmarks = generateDemoLandmarks(movement, elapsedMs, true);
+    const angle = primaryAngleForExercise(movement, landmarks, exercise);
+    const snap = counter.step(angle, elapsedMs, 85);
+    const wave = demoRepWave(elapsedMs, DEMO_REP_PERIOD_MS);
+    const repPhase =
+      movement === "pull-up" && wave >= 0.85
+        ? "CONCENTRIC"
+        : movement !== "plank" && wave >= 0.85
+          ? "BOTTOM"
+          : snap.phase;
+    if (
+      hasRealFault(analyzeForm(landmarks, exercise, { repPhase }).faults)
+    ) {
+      return true;
+    }
   }
   return false;
 }

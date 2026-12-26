@@ -497,7 +497,9 @@ export function FormChecker({
         </div>
         <div className="min-w-0 rounded-2xl bg-white/5 px-2 py-2 text-center">
           <p className="truncate text-[10px] uppercase tracking-wide text-[#94A0B4]">Form score</p>
-          <p className="text-xl font-semibold sm:text-2xl">{reps.formScore}%</p>
+          <p className="text-xl font-semibold sm:text-2xl">
+            {reps.formScore == null ? "—" : `${reps.formScore}%`}
+          </p>
         </div>
         <div className="min-w-0 rounded-2xl bg-white/5 px-2 py-2 text-center">
           <p className="truncate text-[10px] uppercase tracking-wide text-[#94A0B4]">Phase</p>
@@ -682,7 +684,7 @@ export function FormChecker({
                 disabled={busy}
                 onClick={() =>
                   onAnalyze(report.summary, {
-                    formScore: reps.formScore,
+                    formScore: reps.formScore ?? 0,
                     reps: loggedAmount,
                     phase: movement === "plank" ? "HOLD" : reps.phase,
                     exercise,
@@ -695,7 +697,7 @@ export function FormChecker({
               <button
                 type="button"
                 disabled={busy || loggedAmount < 1}
-                onClick={() => onLogSet(loggedAmount, exercise, reps.formScore)}
+                onClick={() => onLogSet(loggedAmount, exercise, reps.formScore ?? 0)}
                 className="mt-2 min-h-[44px] w-full rounded-2xl bg-[#C8F135] px-4 py-2 text-sm font-bold text-[#0A0C10] disabled:opacity-50"
               >
                 Auto-Log Set to Quest

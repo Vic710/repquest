@@ -1,6 +1,7 @@
 import { appendPersonaToSystemPrompt } from "@/lib/coachPersona";
 import { languageInstruction } from "@/lib/languages";
 import type { CoachPersona, ResolutionGoal } from "@/lib/userProfile";
+import { getIstDateKey } from "@/lib/dateKey";
 import { dayStamp, shiftDay, type AthleteGoal } from "@/lib/retention";
 import type { LanguageCode } from "@/lib/types";
 
@@ -229,7 +230,7 @@ export function buildWeeklyQuestStats(input: {
   streakFreezes: number;
   today?: string;
 }): WeeklyReviewStats {
-  const today = input.today ?? new Date().toISOString().slice(0, 10);
+  const today = input.today ?? getIstDateKey();
   const weekLogs = input.logs.filter((log) => isInCurrentWeek(log.loggedAt, today));
   const weekChecks = input.formChecks.filter((check) =>
     isInCurrentWeek(check.createdAt, today),

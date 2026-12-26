@@ -14,6 +14,7 @@ import {
 } from "@/lib/db";
 import type { UserProfile } from "@/lib/userProfile";
 import { ensureUserProfile } from "@/lib/userProfileDb";
+import { getIstDateKey } from "@/lib/dateKey";
 import { dayStamp, heatmapDays } from "@/lib/retention";
 import type { LoggedSet, PlayerState, SkillTrack } from "@/lib/types";
 
@@ -56,7 +57,7 @@ export function buildAthleteSnapshot(userId: string): AthleteSnapshot {
   const formHistory = listFormChecks(userId, 40);
   const skills = listSkillProgress(userId);
   const events = listUsageEvents(userId);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getIstDateKey();
 
   const masteredNodeIds = skills
     .filter((entry) => entry.status === "mastered")

@@ -134,10 +134,10 @@ export const SKILL_TUTORIALS: Record<string, SkillTutorial> = {
     "Support lockout with shoulders packed. Lower until the shoulders pass the elbows. Keep the chest proud and the legs quiet.",
   ),
   "ring-dip": yt(
-    "qdfrFKmZKR4",
-    "How to Korean dips? | Korean dips tutorial",
-    "JustCalisthenics",
-    "Korean dip: grip the bar behind your body, keep shoulders down, lower under control into shoulder extension, then press back to lockout. Warm up shoulders first.",
+    "Kr5Uuuy5DAI",
+    "How To Do Ring Dips (Correct Form)",
+    "FitnessFAQs",
+    "Rings vertical under the shoulders, turn the hands out slightly, lower until the shoulders pass the elbows, then press to a full lockout without swinging.",
   ),
   "web-pike-pushup": yt(
     "lIZ_C4VJnmc",
@@ -284,7 +284,6 @@ const TUTORIAL_ALIASES: Record<string, string> = {
   handstand: "wall-handstand",
   "elbow-lever": "web-elbow-lever",
   "human-flag": "web-human-flag",
-  "korean-dip": "ring-dip",
   "ring-dip": "ring-dip",
 };
 

@@ -127,7 +127,7 @@ export function landmarksForDemo(
     }
     case "squat": {
       const kneeTop = fault ? 138 : 172;
-      const kneeBottom = fault ? 128 : 68;
+      const kneeBottom = fault ? 96 : 68;
       const kneeDeg = lerp(kneeTop, kneeBottom, depth);
       const hipY = lerp(0.52, fault ? 0.5 : 0.42, depth);
       const leftLeg = legChain(0.44, hipY, Math.PI / 2 - 0.08, 0.14, 0.14, kneeDeg);
@@ -147,8 +147,8 @@ export function landmarksForDemo(
       break;
     }
     case "pull-up": {
-      const elbowTop = fault ? 118 : 172;
-      const elbowBottom = fault ? 108 : 48;
+      const elbowTop = fault ? 112 : 172;
+      const elbowBottom = fault ? 95 : 48;
       const elbowDeg = lerp(elbowTop, elbowBottom, depth);
       const leftArm = armChain(0.42, 0.24, Math.PI / 2 + 0.05, 0.13, 0.12, elbowDeg);
       const rightArm = armChain(0.58, 0.24, Math.PI / 2 + 0.05, 0.13, 0.12, elbowDeg);
@@ -227,7 +227,7 @@ export function faultCueForMovement(movement: FormMovementId, faultText: string)
   if (/shallow|depth|half-rep|lockout/i.test(faultText)) {
     if (movement === "push-up" || movement === "pike-push-up") return "Drop your chest lower!";
     if (movement === "squat") return "Sit deeper into the squat!";
-    if (movement === "pull-up") return "Pull higher — full lockout!";
+    if (movement === "pull-up") return "Pull higher — chin over the bar!";
     if (movement === "dip") return "Lower until shoulders dip below elbows!";
   }
   if (/pike/i.test(faultText)) return "Drive hips up — stay in a pike!";

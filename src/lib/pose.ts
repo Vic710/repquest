@@ -1,3 +1,5 @@
+import type { RepPhase } from "@/lib/rep-counter";
+
 export interface Landmark {
   x: number;
   y: number;
@@ -93,15 +95,39 @@ function movementOf(poseName: string): FormMovementId | "other" {
   return "other";
 }
 
-export function analyzeForm(landmarks: Landmark[], poseName: string): FormReport {
+function atPullPeak(repPhase: RepPhase | undefined, elbow: number): boolean {
+  if (repPhase) {
+    return repPhase === "BOTTOM" || repPhase === "CONCENTRIC";
+  }
+  return elbow < 140 && elbow > 85;
+}
+
+function atBottomPhase(repPhase: RepPhase | undefined, jointAngle: number, downAngle: number): boolean {
+  if (repPhase) {
+    return repPhase === "BOTTOM" || repPhase === "ECCENTRIC";
+  }
+  return jointAngle < downAngle + 45;
+}
+
+export function analyzeForm(
+  landmarks: Landmark[],
+  poseName: string,
+  options?: { repPhase?: RepPhase },
+): FormReport {
   const angles = measureAngles(landmarks);
   const faults: string[] = [];
   const name = poseName.toLowerCase();
   const movement = movementOf(poseName);
   const lineDelta = hipLineDelta(landmarks);
+  const repPhase = options?.repPhase;
 
-  if (movement === "pull-up" && angles.elbow > 70) {
-    faults.push("Incomplete lockout / half-rep: elbows never closed enough at the top.");
+  if (
+    movement === "pull-up" &&
+    atPullPeak(repPhase, angles.elbow) &&
+    angles.elbow > 85 &&
+    angles.elbow < 130
+  ) {
+    faults.push("Incomplete pull: chin not over the bar yet.");
   }
   if (
     (movement === "push-up" || movement === "plank") &&
@@ -112,13 +138,25 @@ export function analyzeForm(landmarks: Landmark[], poseName: string): FormReport
   if ((movement === "push-up" || movement === "plank") && lineDelta < -0.035) {
     faults.push("Hip pike: the hips lifted above the shoulder-to-heel line.");
   }
-  if (movement === "push-up" && angles.elbow > 115) {
+  if (
+    movement === "push-up" &&
+    atBottomPhase(repPhase, angles.elbow, 95) &&
+    angles.elbow > 115
+  ) {
     faults.push("Shallow push-up: elbows never reached a full bottom bend.");
   }
-  if (movement === "squat" && angles.knee > 115) {
+  if (
+    movement === "squat" &&
+    atBottomPhase(repPhase, angles.knee, 100) &&
+    angles.knee > 115
+  ) {
     faults.push("Incomplete squat depth: hips never dropped below parallel.");
   }
-  if (movement === "dip" && angles.elbow > 110) {
+  if (
+    movement === "dip" &&
+    atBottomPhase(repPhase, angles.elbow, 95) &&
+    angles.elbow > 110
+  ) {
     faults.push("Shallow dip: elbows never dropped to shoulder depth.");
   }
   if (movement === "pike-push-up" && angles.hip > 125) {
@@ -212,13 +250,13 @@ export const DEMO_POSES: {
     label: "Shallow Squat",
     exercise: "Squat",
     movement: "squat",
-    landmarks: blankPose({
-      elbow: point(0.38, 0.4),
-      wrist: point(0.36, 0.5),
-      hipY: 0.5,
-      kneeY: 0.7,
-      ankle: point(0.46, 0.9),
-      shoulderY: 0.28,
+    landmarks: floorPose({
+      shoulder: point(0.5, 0.3),
+      elbow: point(0.4, 0.42),
+      wrist: point(0.38, 0.52),
+      hip: point(0.5, 0.5),
+      knee: point(0.42, 0.64),
+      ankle: point(0.5, 0.88),
     }),
   },
   {

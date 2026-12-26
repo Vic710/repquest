@@ -1,3 +1,5 @@
+import { getIstDateKey } from "@/lib/dateKey";
+
 export const DAILY_CHALLENGE_XP = 25;
 
 export interface DailyChallenge {
@@ -38,7 +40,7 @@ const ROTATION: Omit<DailyChallenge, "id">[] = [
   {
     title: "Today's 2-Min Challenge: 30s Active Dead Hang",
     exerciseName: "Dead Hang",
-    exerciseId: "pull-ups",
+    exerciseId: "pull-dead-hang",
     reps: 0,
     holdSeconds: 30,
     transcript: "Daily micro-challenge: 30s active dead hang",
@@ -46,7 +48,7 @@ const ROTATION: Omit<DailyChallenge, "id">[] = [
   {
     title: "Today's 2-Min Challenge: 12 Diamond Push-Ups",
     exerciseName: "Diamond Push-Ups",
-    exerciseId: "push-standard",
+    exerciseId: "push-diamond",
     reps: 12,
     holdSeconds: null,
     transcript: "Daily micro-challenge: 12 diamond push-ups",
@@ -69,7 +71,7 @@ const ROTATION: Omit<DailyChallenge, "id">[] = [
   },
 ];
 
-/** Deterministic challenge from YYYY-MM-DD date key (local or UTC). */
+/** Deterministic challenge from YYYY-MM-DD date key (IST calendar day). */
 export function dailyChallengeForDate(dateKey: string): DailyChallenge {
   const hash = [...dateKey].reduce((sum, char) => sum + char.charCodeAt(0), 0);
   const pick = ROTATION[hash % ROTATION.length]!;
@@ -77,10 +79,7 @@ export function dailyChallengeForDate(dateKey: string): DailyChallenge {
 }
 
 export function todayDateKey(now = new Date()): string {
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return getIstDateKey(now);
 }
 
 export function isDailyChallengeComplete(

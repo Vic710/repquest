@@ -10,7 +10,7 @@ export interface RepSnapshot {
   phase: RepPhase;
   reps: number;
   angle: number | null;
-  formScore: number;
+  formScore: number | null;
 }
 
 const DEFAULTS: Record<string, RepCounterConfig> = {
@@ -50,9 +50,11 @@ export class HysteresisRepCounter {
 
   snapshot(): RepSnapshot {
     const formScore =
-      this.scores.length === 0
-        ? 100
-        : Math.round(this.scores.reduce((sum, value) => sum + value, 0) / this.scores.length);
+      this.reps === 0
+        ? null
+        : this.scores.length === 0
+          ? 100
+          : Math.round(this.scores.reduce((sum, value) => sum + value, 0) / this.scores.length);
     return { phase: this.phase, reps: this.reps, angle: this.ema, formScore };
   }
 

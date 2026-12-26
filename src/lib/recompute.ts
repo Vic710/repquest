@@ -5,6 +5,7 @@ import {
   setLogPrFlag,
   updateProfile,
 } from "@/lib/db";
+import { getIstDateKey } from "@/lib/dateKey";
 import { dayStamp, isPersonalRecord, rankForXp } from "@/lib/retention";
 import {
   QUEST_BONUS_XP,
@@ -42,7 +43,7 @@ export function recomputeAthleteFromLogs(userId: string) {
     STARTING_XP +
     logs.reduce((sum, log) => sum + log.xpEarned, 0) +
     questDays * QUEST_BONUS_XP;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getIstDateKey();
   const streak = streakFromWorkoutDays(
     logs.map((log) => dayStamp(log.loggedAt)),
     today,

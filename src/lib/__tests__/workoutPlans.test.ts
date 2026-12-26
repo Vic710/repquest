@@ -115,6 +115,13 @@ describe("generateResolutionPlan", () => {
     expect(recovery!.estimatedMinutes).toBeLessThan(training!.estimatedMinutes);
   });
 
+  it("matches day-1 dead-hang warmup copy to 15s working holds for beginner pull-up plan", () => {
+    const day = getDayWorkout(generateResolutionPlan("first_pullup", "beginner"), 1)!;
+    expect(day.warmupCue.toLowerCase()).toContain("10s");
+    const hang = day.exercises.find((exercise) => exercise.exerciseId === "pull-dead-hang");
+    expect(hang?.targetHoldSeconds).toBe(15);
+  });
+
   it("uses goal-specific skill work on training days", () => {
     const pull = generateResolutionPlan("first_pullup", "beginner");
     const muscle = generateResolutionPlan("muscle_up", "advanced");
