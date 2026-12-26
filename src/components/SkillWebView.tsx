@@ -563,7 +563,7 @@ function SkillWebInspector({
         <div className="flex items-center gap-2 text-xs font-semibold">
           {node.verified ? <ShieldIcon size={16} className="text-[#C8F135]" /> : null}
           {node.status === "unlocked" ? (
-            <CheckCircleIcon size={16} className="text-emerald-400" />
+            <CheckCircleIcon size={16} className="text-[#C8F135]" />
           ) : (
             <TargetIcon size={16} className="text-[#C8F135]" />
           )}

@@ -7,6 +7,7 @@ import {
   computeWeeklyBossQuests,
   type WeeklyQuestCard,
 } from "@/lib/weeklyQuests";
+import { PlayIcon } from "@/components/Icons";
 
 interface WeeklyStatsSummary {
   setsThisWeek: number;
@@ -165,6 +166,8 @@ export function WeeklyCoachAndFlex({
   const [reviewText, setReviewText] = useState("");
   const [reviewModel, setReviewModel] = useState("");
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [audioPlaying, setAudioPlaying] = useState(false);
+  const [audioProgress, setAudioProgress] = useState(0);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Loading this week's quests…");
   const [error, setError] = useState<string | null>(null);
@@ -227,6 +230,43 @@ export function WeeklyCoachAndFlex({
       }
     };
   }, [audioUrl]);
+
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el) return;
+    const syncProgress = () => {
+      setAudioProgress(el.duration > 0 ? el.currentTime / el.duration : 0);
+    };
+    const onPlay = () => setAudioPlaying(true);
+    const onStop = () => setAudioPlaying(false);
+    el.addEventListener("timeupdate", syncProgress);
+    el.addEventListener("play", onPlay);
+    el.addEventListener("pause", onStop);
+    el.addEventListener("ended", onStop);
+    return () => {
+      el.removeEventListener("timeupdate", syncProgress);
+      el.removeEventListener("play", onPlay);
+      el.removeEventListener("pause", onStop);
+      el.removeEventListener("ended", onStop);
+    };
+  }, [audioUrl]);
+
+  function toggleReviewAudio() {
+    const el = audioRef.current;
+    if (!el || !audioUrl) return;
+    if (el.paused) {
+      void el.play().catch(() => undefined);
+    } else {
+      el.pause();
+    }
+  }
+
+  function seekReviewAudio(ratio: number) {
+    const el = audioRef.current;
+    if (!el || !Number.isFinite(el.duration)) return;
+    el.currentTime = Math.max(0, Math.min(el.duration, el.duration * ratio));
+    setAudioProgress(el.duration > 0 ? el.currentTime / el.duration : 0);
+  }
 
   async function playReviewAudio(text: string, languageCode: LanguageCode) {
     const ttsResponse = await fetch("/api/tts", {
@@ -395,7 +435,7 @@ export function WeeklyCoachAndFlex({
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
               <div
-                className={`h-full rounded-full bg-gradient-to-r from-[#C8F135] to-emerald-400 ${
+                className={`h-full rounded-full bg-gradient-to-r from-[#C8F135] to-[#a8c92e] ${
                   reducedMotion ? "" : "transition-all duration-700"
                 }`}
                 style={{ width: `${quest.percent}%` }}
@@ -453,19 +493,42 @@ export function WeeklyCoachAndFlex({
             {reviewModel}
           </p>
         ) : null}
-        <audio
-          ref={audioRef}
-          className="mt-3 w-full"
-          controls
-          src={audioUrl ?? undefined}
-          preload="none"
-        >
-          Weekly check-in audio
-        </audio>
+        {audioUrl ? (
+          <div className="mt-3 rounded-2xl border border-white/10 bg-[var(--surface-2)] p-3">
+            <section className="flex items-center gap-3" aria-label="Weekly check-in audio">
+              <button
+                type="button"
+                onClick={toggleReviewAudio}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#C8F135] text-[#0A0C10]"
+                aria-label={audioPlaying ? "Pause weekly check-in" : "Play weekly check-in"}
+              >
+                <PlayIcon size={18} />
+              </button>
+              <div className="min-w-0 flex-1">
+                <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-[#C8F135] transition-[width] duration-150"
+                    style={{ width: `${Math.round(audioProgress * 100)}%` }}
+                  />
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={Math.round(audioProgress * 100)}
+                  onChange={(event) => seekReviewAudio(Number(event.target.value) / 100)}
+                  className="mt-2 w-full"
+                  aria-label="Audio progress"
+                />
+              </div>
+            </section>
+          </div>
+        ) : null}
+        <audio ref={audioRef} className="sr-only" src={audioUrl ?? undefined} preload="none" />
       </article>
 
       <article className="rq-card rounded-[28px] p-4">
-        <p className="text-xs uppercase tracking-[0.24em] text-[#f5c542]">
+        <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">
           Shareable PR & Streak Flex
         </p>
         <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-none">
@@ -481,7 +544,7 @@ export function WeeklyCoachAndFlex({
         <button
           type="button"
           onClick={downloadFlexCard}
-          className="mt-3 min-h-[48px] w-full rounded-full bg-[#f5c542] px-4 text-sm font-bold text-[#0A0C10]"
+          className="mt-3 min-h-[48px] w-full rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10]"
         >
           Download Flex Card (PNG)
         </button>

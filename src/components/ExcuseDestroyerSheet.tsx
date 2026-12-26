@@ -15,6 +15,7 @@ import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
 import { playTtsResponse, requestTts } from "@/lib/ttsClient";
 import type { LanguageCode, SttResponse } from "@/lib/types";
 import type { CoachPersona } from "@/lib/userProfile";
+import { triggerHaptic } from "@/lib/haptics";
 
 export function ExcuseDestroyerSheet({
   open,
@@ -97,6 +98,7 @@ export function ExcuseDestroyerSheet({
       if (!response.ok) throw new Error(data.error ?? "Could not destroy that excuse.");
       setResult(data);
       setExcuse(trimmed);
+      triggerHaptic("log");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not destroy that excuse.");
     } finally {
@@ -315,6 +317,7 @@ export function ExcuseDestroyerSheet({
               <button
                 type="button"
                 onClick={() => {
+                  triggerHaptic("tick");
                   onStartMicroQuest(
                     activeSessionFromMicroQuest(result.microQuest, languageCode),
                   );
