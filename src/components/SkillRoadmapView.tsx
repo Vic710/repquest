@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { SkillWebView } from "@/components/SkillWebView";
+import type { ProgressLogSlice } from "@/lib/progress";
+import { SKILL_WEB_NODES } from "@/lib/skillWeb";
 import {
   CheckCircleIcon,
   CubeIcon,
@@ -46,6 +49,86 @@ function progressCaption(entry: SkillRoadmapEntry): string {
     return `${entry.bestReps} / ${entry.targetReps} reps`;
   }
   return `${Math.round(entry.progress * 100)}%`;
+}
+
+export function SkillRoadmapPanel({
+  entries,
+  logs,
+  masteredNodeIds,
+  selectedNodeId,
+  onSelectNode,
+  onPractice3D,
+  onVerifyVideo,
+  onAskCoach,
+}: {
+  entries: SkillRoadmapEntry[];
+  logs: ProgressLogSlice[];
+  masteredNodeIds: string[];
+  selectedNodeId: string;
+  onSelectNode: (nodeId: string) => void;
+  onPractice3D: (node: SkillNode, entry: SkillRoadmapEntry) => void;
+  onVerifyVideo: (node: SkillNode, entry: SkillRoadmapEntry) => void;
+  onAskCoach: (node: SkillNode) => void;
+}) {
+  const [view, setView] = useState<"web" | "list">("web");
+  const [webNodeId, setWebNodeId] = useState("pullup");
+
+  useEffect(() => {
+    const match = SKILL_WEB_NODES.find((node) => node.skillId === selectedNodeId);
+    if (match) setWebNodeId(match.id);
+  }, [selectedNodeId]);
+
+  function handleWebSelect(id: string) {
+    setWebNodeId(id);
+    const def = SKILL_WEB_NODES.find((node) => node.id === id);
+    if (def?.skillId) onSelectNode(def.skillId);
+  }
+
+  return (
+    <div className="overflow-x-hidden">
+      <div className="mb-4 flex rounded-xl border border-white/[0.08] bg-[#0A0C10]/50 p-1">
+        <button
+          type="button"
+          onClick={() => setView("web")}
+          className={`min-h-[44px] flex-1 rounded-lg px-3 text-sm font-semibold ${
+            view === "web" ? "bg-[#C8F135] text-[#0A0C10]" : "text-[#c5d0e0]"
+          }`}
+        >
+          Skill Web
+        </button>
+        <button
+          type="button"
+          onClick={() => setView("list")}
+          className={`min-h-[44px] flex-1 rounded-lg px-3 text-sm font-semibold ${
+            view === "list" ? "bg-[#C8F135] text-[#0A0C10]" : "text-[#c5d0e0]"
+          }`}
+        >
+          List
+        </button>
+      </div>
+
+      {view === "web" ? (
+        <SkillWebView
+          logs={logs}
+          masteredNodeIds={masteredNodeIds}
+          selectedNodeId={webNodeId}
+          onSelectNode={handleWebSelect}
+          onPractice3D={onPractice3D}
+          onVerifyVideo={onVerifyVideo}
+          onAskCoach={onAskCoach}
+        />
+      ) : (
+        <SkillRoadmapView
+          entries={entries}
+          selectedNodeId={selectedNodeId}
+          onSelectNode={onSelectNode}
+          onPractice3D={onPractice3D}
+          onVerifyVideo={onVerifyVideo}
+          onAskCoach={onAskCoach}
+        />
+      )}
+    </div>
+  );
 }
 
 export function SkillRoadmapView({

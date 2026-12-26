@@ -1,0 +1,466 @@
+"use client";
+
+import { useCallback, useMemo, useRef, useState } from "react";
+import {
+  CheckCircleIcon,
+  CubeIcon,
+  MicIcon,
+  ShieldIcon,
+  TargetIcon,
+  VideoIcon,
+} from "@/components/Icons";
+import { getSkill } from "@/data/skill-tree";
+import type { ProgressLogSlice } from "@/lib/progress";
+import type { SkillRoadmapEntry } from "@/lib/skillRoadmap";
+import {
+  SKILL_WEB_HEIGHT,
+  SKILL_WEB_WIDTH,
+  buildSkillWebGraph,
+  getRelatedNodeIds,
+  roadmapEntryFromWebNode,
+  resolveSkillNodeForWeb,
+  SKILL_WEB_NODES,
+  type SkillWebBranch,
+  type SkillWebGraph,
+  type SkillWebNodeState,
+} from "@/lib/skillWeb";
+import type { SkillNode } from "@/lib/types";
+
+const PILLAR_FILTERS: Array<{ id: SkillWebBranch | "all"; label: string }> = [
+  { id: "all", label: "All" },
+  { id: "pull", label: "Pull" },
+  { id: "push", label: "Push" },
+  { id: "core", label: "Core" },
+  { id: "legs", label: "Legs" },
+  { id: "skills", label: "Skills" },
+];
+
+function skillNodeFromWeb(node: SkillWebNodeState): SkillNode | null {
+  if (node.skillId) return getSkill(node.skillId) ?? null;
+  const def = SKILL_WEB_NODES.find((entry) => entry.id === node.id);
+  return def ? resolveSkillNodeForWeb(def) : null;
+}
+
+function progressLabel(node: SkillWebNodeState): string {
+  if (node.unit === "seconds") return `${node.currentBest}s / ${node.target}s`;
+  return `${node.currentBest} / ${node.target} reps`;
+}
+
+export function SkillWebView({
+  logs,
+  masteredNodeIds,
+  selectedNodeId,
+  onSelectNode,
+  onPractice3D,
+  onVerifyVideo,
+  onAskCoach,
+}: {
+  logs: ProgressLogSlice[];
+  masteredNodeIds: string[];
+  selectedNodeId: string;
+  onSelectNode: (nodeId: string) => void;
+  onPractice3D: (node: SkillNode, entry: SkillRoadmapEntry) => void;
+  onVerifyVideo: (node: SkillNode, entry: SkillRoadmapEntry) => void;
+  onAskCoach: (node: SkillNode) => void;
+}) {
+  const graph = useMemo(
+    () => buildSkillWebGraph(logs, masteredNodeIds),
+    [logs, masteredNodeIds],
+  );
+  const [pillar, setPillar] = useState<SkillWebBranch | "all">("all");
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const dragRef = useRef<{ x: number; y: number; active: boolean } | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const selected = graph.nodeById.get(selectedNodeId) ?? graph.nodes[1];
+  const related = useMemo(
+    () => (selected ? new Set(getRelatedNodeIds(graph, selected.id)) : new Set<string>()),
+    [graph, selected],
+  );
+
+  const visibleNodes = useMemo(() => {
+    if (pillar === "all") return graph.nodes;
+    return graph.nodes.filter((node) => node.branch === pillar || node.id === "foundation");
+  }, [graph.nodes, pillar]);
+
+  const onPointerDown = (event: React.PointerEvent) => {
+    if (event.button !== 0) return;
+    dragRef.current = { x: event.clientX - pan.x, y: event.clientY - pan.y, active: true };
+    (event.target as HTMLElement).setPointerCapture?.(event.pointerId);
+  };
+
+  const onPointerMove = (event: React.PointerEvent) => {
+    if (!dragRef.current?.active) return;
+    setPan({
+      x: event.clientX - dragRef.current.x,
+      y: event.clientY - dragRef.current.y,
+    });
+  };
+
+  const onPointerUp = () => {
+    if (dragRef.current) dragRef.current.active = false;
+  };
+
+  const fitView = useCallback(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, []);
+
+  const zoomIn = () => setZoom((value) => Math.min(2.2, value + 0.15));
+  const zoomOut = () => setZoom((value) => Math.max(0.55, value - 0.15));
+
+  const entry = selected ? roadmapEntryFromWebNode(selected, logs, masteredNodeIds) : null;
+  const skillNode = selected ? skillNodeFromWeb(selected) : null;
+
+  return (
+    <div className="space-y-3 overflow-x-hidden">
+      <div className="flex flex-wrap items-center gap-2">
+        {PILLAR_FILTERS.map((filter) => (
+          <button
+            key={filter.id}
+            type="button"
+            onClick={() => setPillar(filter.id)}
+            className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
+              pillar === filter.id
+                ? "bg-[#C8F135] text-[#0A0C10]"
+                : "border border-white/[0.08] text-[#c5d0e0]"
+            }`}
+          >
+            {filter.label}
+          </button>
+        ))}
+        <span className="ml-auto flex items-center gap-1">
+          <button
+            type="button"
+            onClick={zoomOut}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] text-sm font-bold"
+            aria-label="Zoom out"
+          >
+            −
+          </button>
+          <button
+            type="button"
+            onClick={zoomIn}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] text-sm font-bold"
+            aria-label="Zoom in"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            onClick={fitView}
+            className="rounded-full border border-white/[0.08] px-3 py-2 text-xs font-semibold"
+          >
+            Fit
+          </button>
+        </span>
+      </div>
+
+      <div
+        ref={containerRef}
+        className="relative h-[min(52vh,420px)] w-full max-w-full touch-pan-y overflow-hidden rounded-2xl border border-white/[0.08] bg-[#080A0E]"
+        style={{
+          backgroundImage:
+            "radial-gradient(ellipse at center, rgba(200,241,53,0.06) 0%, transparent 55%)",
+        }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerLeave={onPointerUp}
+      >
+        <svg
+          viewBox={`0 0 ${SKILL_WEB_WIDTH} ${SKILL_WEB_HEIGHT}`}
+          className="h-full w-full max-w-full"
+          role="img"
+          aria-label="Calisthenics skill constellation"
+          style={{
+            transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+            transformOrigin: "center center",
+          }}
+        >
+          <SkillWebEdges graph={graph} visible={visibleNodes} selectedId={selected?.id} related={related} />
+          {visibleNodes.map((node) => (
+            <SkillWebNodeGlyph
+              key={node.id}
+              node={node}
+              selected={node.id === selected?.id}
+              highlighted={related.has(node.id)}
+              onSelect={() => onSelectNode(node.id)}
+            />
+          ))}
+        </svg>
+      </div>
+
+      {selected && entry && skillNode ? (
+        <SkillWebInspector
+          node={selected}
+          entry={entry}
+          graph={graph}
+          onSelectNode={onSelectNode}
+          onPractice3D={() => onPractice3D(skillNode, entry)}
+          onVerifyVideo={() => onVerifyVideo(skillNode, entry)}
+          onAskCoach={() => onAskCoach(skillNode)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function SkillWebEdges({
+  graph,
+  visible,
+  selectedId,
+  related,
+}: {
+  graph: SkillWebGraph;
+  visible: SkillWebNodeState[];
+  selectedId?: string;
+  related: Set<string>;
+}) {
+  const visibleIds = new Set(visible.map((node) => node.id));
+  return (
+    <g>
+      {graph.edges.map((edge) => {
+        if (!visibleIds.has(edge.from) || !visibleIds.has(edge.to)) return null;
+        const from = graph.nodeById.get(edge.from);
+        const to = graph.nodeById.get(edge.to);
+        if (!from || !to) return null;
+        const activePath =
+          selectedId &&
+          (edge.from === selectedId ||
+            edge.to === selectedId ||
+            related.has(edge.from) ||
+            related.has(edge.to));
+        const unlocked =
+          from.status === "unlocked" && (to.status === "unlocked" || to.status === "in_progress");
+        const dashed = to.status === "locked";
+        const stroke = activePath ? "#C8F135" : unlocked ? "rgba(200,241,53,0.55)" : "rgba(255,255,255,0.16)";
+        const path = bezierPath(from.x, from.y, to.x, to.y);
+        return (
+          <path
+            key={`${edge.from}-${edge.to}`}
+            d={path}
+            fill="none"
+            stroke={stroke}
+            strokeWidth={activePath ? 2.5 : 1.75}
+            strokeDasharray={dashed ? "6 6" : undefined}
+            opacity={activePath ? 1 : 0.85}
+          />
+        );
+      })}
+    </g>
+  );
+}
+
+function bezierPath(x1: number, y1: number, x2: number, y2: number): string {
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+  const cx1 = mx;
+  const cy1 = y1;
+  const cx2 = mx;
+  const cy2 = y2;
+  return `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`;
+}
+
+function SkillWebNodeGlyph({
+  node,
+  selected,
+  highlighted,
+  onSelect,
+}: {
+  node: SkillWebNodeState;
+  selected: boolean;
+  highlighted: boolean;
+  onSelect: () => void;
+}) {
+  const radius = node.id === "foundation" ? 26 : 18;
+  const fill =
+    node.status === "unlocked"
+      ? "#C8F135"
+      : node.status === "in_progress"
+        ? "#12151C"
+        : "#1A1F2B";
+  const stroke =
+    selected || highlighted
+      ? "#C8F135"
+      : node.status === "locked"
+        ? "rgba(255,255,255,0.16)"
+        : "rgba(200,241,53,0.45)";
+  const progressArc = node.status === "in_progress" ? node.progress : node.status === "unlocked" ? 1 : 0;
+  const circumference = 2 * Math.PI * (radius + 4);
+  const dash = circumference * progressArc;
+
+  return (
+    <g
+      role="button"
+      tabIndex={0}
+      onClick={(event) => {
+        event.stopPropagation();
+        onSelect();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onSelect();
+        }
+      }}
+      className="cursor-pointer"
+    >
+      {node.status === "in_progress" ? (
+        <circle
+          cx={node.x}
+          cy={node.y}
+          r={radius + 4}
+          fill="none"
+          stroke="rgba(255,255,255,0.08)"
+          strokeWidth={3}
+        />
+      ) : null}
+      {progressArc > 0 && node.status !== "locked" ? (
+        <circle
+          cx={node.x}
+          cy={node.y}
+          r={radius + 4}
+          fill="none"
+          stroke="#C8F135"
+          strokeWidth={3}
+          strokeDasharray={`${dash} ${circumference}`}
+          transform={`rotate(-90 ${node.x} ${node.y})`}
+        />
+      ) : null}
+      <circle
+        cx={node.x}
+        cy={node.y}
+        r={radius}
+        fill={fill}
+        stroke={stroke}
+        strokeWidth={selected ? 2.5 : 1.75}
+        style={node.status === "unlocked" ? { filter: "drop-shadow(0 0 6px rgba(200,241,53,0.45))" } : undefined}
+      />
+      {node.verified ? (
+        <circle cx={node.x + radius - 4} cy={node.y - radius + 4} r={4} fill="#C8F135" stroke="#0A0C10" strokeWidth={1} />
+      ) : null}
+      <text
+        x={node.x}
+        y={node.y + radius + 14}
+        textAnchor="middle"
+        fill={node.status === "locked" ? "#94A0B4" : "#e8edf5"}
+        fontSize={node.id === "foundation" ? 11 : 9}
+        fontWeight={600}
+      >
+        {node.label.length > 16 ? `${node.label.slice(0, 15)}…` : node.label}
+      </text>
+    </g>
+  );
+}
+
+function SkillWebInspector({
+  node,
+  entry,
+  graph,
+  onSelectNode,
+  onPractice3D,
+  onVerifyVideo,
+  onAskCoach,
+}: {
+  node: SkillWebNodeState;
+  entry: SkillRoadmapEntry;
+  graph: SkillWebGraph;
+  onSelectNode: (id: string) => void;
+  onPractice3D: () => void;
+  onVerifyVideo: () => void;
+  onAskCoach: () => void;
+}) {
+  const status =
+    node.status === "unlocked" ? "Unlocked" : node.status === "in_progress" ? "In Progress" : "Locked";
+  const pillar = node.branch === "foundation" ? "Hub" : node.branch;
+
+  return (
+    <article className="rounded-2xl border border-white/[0.08] bg-[#12151C] p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">{pillar}</p>
+          <h3 className="text-lg font-semibold text-[#F4F6F8]">{node.label}</h3>
+        </div>
+        <div className="flex items-center gap-2 text-xs font-semibold">
+          {node.verified ? <ShieldIcon size={16} className="text-[#C8F135]" /> : null}
+          {node.status === "unlocked" ? (
+            <CheckCircleIcon size={16} className="text-emerald-400" />
+          ) : (
+            <TargetIcon size={16} className="text-[#C8F135]" />
+          )}
+          <span>{status}</span>
+          {node.verified ? <span className="text-[#C8F135]">Verified</span> : null}
+        </div>
+      </div>
+
+      <p className="mt-2 text-xs text-[#94A0B4]">Target · {entry.benchmarkLabel}</p>
+      <div className="mt-2">
+        <div className="flex justify-between text-[10px] uppercase tracking-wide text-[#94A0B4]">
+          <span>Progress</span>
+          <span className="tabular-nums">{progressLabel(node)}</span>
+        </div>
+        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
+          <div
+            className="h-full rounded-full bg-[#C8F135] transition-all"
+            style={{ width: `${Math.round(node.progress * 100)}%` }}
+          />
+        </div>
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        <span className="text-[10px] font-semibold uppercase text-[#94A0B4]">Prerequisites</span>
+        {node.prerequisiteIds.filter((id) => id !== "foundation").map((id) => (
+          <Chip key={id} label={graph.nodeById.get(id)?.label ?? id} onClick={() => onSelectNode(id)} />
+        ))}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        <span className="text-[10px] font-semibold uppercase text-[#94A0B4]">Unlocks next</span>
+        {node.unlocksNextIds.map((id) => (
+          <Chip key={id} label={graph.nodeById.get(id)?.label ?? id} onClick={() => onSelectNode(id)} />
+        ))}
+      </div>
+
+      <div className="mt-4 flex w-full flex-col gap-2">
+        <button
+          type="button"
+          onClick={onPractice3D}
+          className="rq-btn-primary inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold"
+        >
+          <CubeIcon size={16} />
+          Practice in 3D
+        </button>
+        <button
+          type="button"
+          onClick={onVerifyVideo}
+          disabled={!entry.formMovementId}
+          className="rq-btn-secondary inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold disabled:opacity-40"
+        >
+          <VideoIcon size={16} />
+          Verify with video
+        </button>
+        <button
+          type="button"
+          onClick={onAskCoach}
+          className="rq-btn-secondary inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold"
+        >
+          <MicIcon size={16} />
+          Ask coach
+        </button>
+      </div>
+    </article>
+  );
+}
+
+function Chip({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-[#e2e8f0] hover:border-[#C8F135]/35"
+    >
+      {label}
+    </button>
+  );
+}
