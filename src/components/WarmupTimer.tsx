@@ -39,6 +39,7 @@ export function WarmupTimer({
   embedded?: boolean;
 } = {}) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [cueAudioUrl, setCueAudioUrl] = useState<string | null>(null);
   const [routineId, setRoutineId] = useState<WarmupRoutineId>("push-wrist");
   const [moveIndex, setMoveIndex] = useState(0);
   const [remainingSec, setRemainingSec] = useState(
@@ -104,6 +105,10 @@ export function WarmupTimer({
         }
         const blob = new Blob([bytes], { type: data.mimeType || "audio/wav" });
         const url = URL.createObjectURL(blob);
+        setCueAudioUrl((previous) => {
+          if (previous) URL.revokeObjectURL(previous);
+          return url;
+        });
         const audio = audioRef.current;
         if (audio) {
           audio.src = url;
@@ -321,9 +326,11 @@ export function WarmupTimer({
         ))}
       </select>
 
-      <audio ref={audioRef} className="mt-3 w-full" controls preload="none">
-        Warm-up cue audio
-      </audio>
+      {cueAudioUrl ? (
+        <audio ref={audioRef} src={cueAudioUrl} className="mt-3 w-full" controls preload="none">
+          Warm-up cue audio
+        </audio>
+      ) : null}
       <p className="mt-2 text-sm text-[#93a0b5]" aria-live="polite">
         {status}
       </p>

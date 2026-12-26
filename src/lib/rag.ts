@@ -248,6 +248,44 @@ const DOUBT_HINTS = [
   "batao",
 ];
 
+function titleCaseSourceId(id: string): string {
+  return id
+    .replace(/^skills-/, "")
+    .replace(/_/g, " ")
+    .replace(/-/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(" ")
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
+}
+
+export function resolveRagSourceLabel(id: string): string {
+  const skill = getSkill(id) ?? getSkill(id.replace(/^skills-/, ""));
+  if (skill) return skill.name;
+  const kbNode = getNode(id);
+  if (kbNode) return kbNode.name;
+  const exercise = BODYWEIGHT_CORPUS.find((entry) => entry.id === id);
+  if (exercise) return exercise.name;
+  return titleCaseSourceId(id);
+}
+
+export function formatRagSourceLabels(ids: string[], limit = 3): string[] {
+  const seen = new Set<string>();
+  const labels: string[] = [];
+  for (const id of ids) {
+    const label = resolveRagSourceLabel(id).trim();
+    if (!label) continue;
+    const key = label.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    labels.push(label);
+    if (labels.length >= limit) break;
+  }
+  return labels;
+}
+
 export function detectCoachMode(
   text: string,
   explicit?: "set" | "doubt" | "auto",
