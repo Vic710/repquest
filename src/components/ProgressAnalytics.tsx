@@ -8,6 +8,7 @@ import type { SetLogRecord } from "@/lib/db";
 import { ShareCardButton } from "@/components/ShareCardButton";
 import { StrengthStandardsPanel } from "@/components/StrengthStandardsPanel";
 import { VerifiedSetPill } from "@/components/VerifiedBadge";
+import { WeeklyCoachBrief } from "@/components/WeeklyCoachBrief";
 import {
   buildExercisePrBoard,
   formatExercisePrDetail,
@@ -189,6 +190,11 @@ export function ProgressAnalytics({
         </h2>
         <SevenDayChart bars={weekBars} />
       </article>
+
+      <WeeklyCoachBrief
+        logs={logs}
+        languageCode={snapshot.profile.preferredLanguage}
+      />
 
       <article className="rq-card rounded-[28px] p-5">
         <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Personal records</p>
