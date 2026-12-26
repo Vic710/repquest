@@ -208,6 +208,32 @@ function nodeUnlocked(progress: number, mastered: boolean): boolean {
   return mastered || progress >= 1;
 }
 
+/** RPG-style node status: partial reps never show as Locked when prerequisites are irrelevant. */
+export function computeSkillWebNodeStatus(input: {
+  progress: number;
+  mastered: boolean;
+  currentBest: number;
+  target: number;
+  prereqsMet: boolean;
+}): SkillRoadmapStatus {
+  const { progress, mastered, currentBest, target, prereqsMet } = input;
+  const safeTarget = Math.max(1, target);
+  if (nodeUnlocked(progress, mastered) || currentBest >= safeTarget) return "unlocked";
+  if (currentBest > 0 && currentBest < safeTarget) return "in_progress";
+  if (currentBest === 0 && !prereqsMet) return "locked";
+  return "available";
+}
+
+export function getNextRecommendedNode(graph: SkillWebGraph): SkillWebNodeState | null {
+  const candidates = graph.nodes.filter((node) => node.id !== "foundation");
+  const inProgress = candidates
+    .filter((node) => node.status === "in_progress")
+    .sort((a, b) => b.progress - a.progress || a.label.localeCompare(b.label));
+  if (inProgress.length > 0) return inProgress[0] ?? null;
+  const available = candidates.filter((node) => node.status === "available");
+  return available[0] ?? null;
+}
+
 type Interim = {
   progress: number;
   status: SkillRoadmapStatus;
@@ -304,10 +330,13 @@ export function buildSkillWebGraph(
         return nodeUnlocked(parent.progress, parent.mastered || parent.status === "unlocked");
       });
 
-    let status: SkillRoadmapStatus = "locked";
-    if (nodeUnlocked(row.progress, row.mastered)) status = "unlocked";
-    else if (prereqsMet) status = "in_progress";
-    row.status = status;
+    row.status = computeSkillWebNodeStatus({
+      progress: row.progress,
+      mastered: row.mastered,
+      currentBest: row.currentBest,
+      target: row.target,
+      prereqsMet,
+    });
   }
 
   const nodes: SkillWebNodeState[] = SKILL_WEB_NODES.map((def) => {

@@ -19,6 +19,7 @@ import type { SkillNode } from "@/lib/types";
 function statusLabel(status: SkillRoadmapStatus): string {
   if (status === "unlocked") return "Unlocked";
   if (status === "in_progress") return "In Progress";
+  if (status === "available") return "Available";
   return "Locked";
 }
 
@@ -35,7 +36,7 @@ function StatusIcon({
   if (status === "unlocked") {
     return <CheckCircleIcon size={16} className="shrink-0 text-emerald-400" aria-hidden />;
   }
-  if (status === "in_progress") {
+  if (status === "in_progress" || status === "available") {
     return <TargetIcon size={16} className="shrink-0 text-[#C8F135]" aria-hidden />;
   }
   return <TargetIcon size={16} className="shrink-0 text-[#94A0B4]" aria-hidden />;
@@ -60,6 +61,7 @@ export function SkillRoadmapPanel({
   onPractice3D,
   onVerifyVideo,
   onAskCoach,
+  onQuickLogSet,
 }: {
   entries: SkillRoadmapEntry[];
   logs: ProgressLogSlice[];
@@ -69,6 +71,12 @@ export function SkillRoadmapPanel({
   onPractice3D: (node: SkillNode, entry: SkillRoadmapEntry) => void;
   onVerifyVideo: (node: SkillNode, entry: SkillRoadmapEntry) => void;
   onAskCoach: (node: SkillNode) => void;
+  onQuickLogSet?: (input: {
+    exerciseId: string;
+    exerciseName: string;
+    reps: number;
+    holdSeconds?: number | null;
+  }) => Promise<void>;
 }) {
   const [view, setView] = useState<"web" | "list">("web");
   const [webNodeId, setWebNodeId] = useState("pullup");
@@ -116,6 +124,7 @@ export function SkillRoadmapPanel({
           onPractice3D={onPractice3D}
           onVerifyVideo={onVerifyVideo}
           onAskCoach={onAskCoach}
+          onQuickLogSet={onQuickLogSet}
         />
       ) : (
         <SkillRoadmapView
@@ -177,7 +186,7 @@ export function SkillRoadmapView({
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ${
                       entry.status === "unlocked"
                         ? "bg-emerald-400/20 text-emerald-300"
-                        : entry.status === "in_progress"
+                        : entry.status === "in_progress" || entry.status === "available"
                           ? "bg-[#C8F135]/15 text-[#C8F135]"
                           : "bg-white/[0.06] text-[#94A0B4]"
                     }`}

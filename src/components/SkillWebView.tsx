@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircleIcon,
   CubeIcon,
@@ -16,6 +16,7 @@ import {
   SKILL_WEB_HEIGHT,
   SKILL_WEB_WIDTH,
   buildSkillWebGraph,
+  getNextRecommendedNode,
   getRelatedNodeIds,
   roadmapEntryFromWebNode,
   resolveSkillNodeForWeb,
@@ -54,6 +55,7 @@ export function SkillWebView({
   onPractice3D,
   onVerifyVideo,
   onAskCoach,
+  onQuickLogSet,
 }: {
   logs: ProgressLogSlice[];
   masteredNodeIds: string[];
@@ -62,6 +64,12 @@ export function SkillWebView({
   onPractice3D: (node: SkillNode, entry: SkillRoadmapEntry) => void;
   onVerifyVideo: (node: SkillNode, entry: SkillRoadmapEntry) => void;
   onAskCoach: (node: SkillNode) => void;
+  onQuickLogSet?: (input: {
+    exerciseId: string;
+    exerciseName: string;
+    reps: number;
+    holdSeconds?: number | null;
+  }) => Promise<void>;
 }) {
   const graph = useMemo(
     () => buildSkillWebGraph(logs, masteredNodeIds),
@@ -70,8 +78,34 @@ export function SkillWebView({
   const [pillar, setPillar] = useState<SkillWebBranch | "all">("all");
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [panSmooth, setPanSmooth] = useState(false);
   const dragRef = useRef<{ x: number; y: number; active: boolean } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const nextRecommended = useMemo(() => getNextRecommendedNode(graph), [graph]);
+
+  const focusNodeOnCanvas = useCallback(
+    (node: SkillWebNodeState) => {
+      const el = containerRef.current;
+      if (!el) {
+        onSelectNode(node.id);
+        return;
+      }
+      const rect = el.getBoundingClientRect();
+      const scaleX = rect.width / SKILL_WEB_WIDTH;
+      const scaleY = rect.height / SKILL_WEB_HEIGHT;
+      const cx = SKILL_WEB_WIDTH / 2;
+      const cy = SKILL_WEB_HEIGHT / 2;
+      setPanSmooth(true);
+      setPan({
+        x: (cx - node.x) * scaleX * zoom,
+        y: (cy - node.y) * scaleY * zoom,
+      });
+      onSelectNode(node.id);
+      window.setTimeout(() => setPanSmooth(false), 420);
+    },
+    [onSelectNode, zoom],
+  );
 
   const selected = graph.nodeById.get(selectedNodeId) ?? graph.nodes[1];
   const related = useMemo(
@@ -130,6 +164,19 @@ export function SkillWebView({
             {filter.label}
           </button>
         ))}
+        {nextRecommended ? (
+          <button
+            type="button"
+            onClick={() => focusNodeOnCanvas(nextRecommended)}
+            className="min-h-[44px] rounded-full border border-[#C8F135]/35 bg-[#C8F135]/10 px-3 py-2 text-xs font-semibold text-[#C8F135]"
+          >
+            Next up: {nextRecommended.label}
+          </button>
+        ) : (
+          <span className="min-h-[44px] rounded-full border border-white/[0.06] px-3 py-2 text-xs font-medium text-[#94A0B4]">
+            Next unlock
+          </span>
+        )}
         <span className="ml-auto flex items-center gap-1">
           <button
             type="button"
@@ -177,6 +224,7 @@ export function SkillWebView({
           style={{
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
             transformOrigin: "center center",
+            transition: panSmooth ? "transform 0.38s ease-out" : undefined,
           }}
         >
           <SkillWebEdges graph={graph} visible={visibleNodes} selectedId={selected?.id} related={related} />
@@ -201,6 +249,7 @@ export function SkillWebView({
           onPractice3D={() => onPractice3D(skillNode, entry)}
           onVerifyVideo={() => onVerifyVideo(skillNode, entry)}
           onAskCoach={() => onAskCoach(skillNode)}
+          onQuickLogSet={onQuickLogSet}
         />
       ) : null}
     </div>
@@ -233,7 +282,10 @@ function SkillWebEdges({
             related.has(edge.from) ||
             related.has(edge.to));
         const unlocked =
-          from.status === "unlocked" && (to.status === "unlocked" || to.status === "in_progress");
+          from.status === "unlocked" &&
+          (to.status === "unlocked" ||
+            to.status === "in_progress" ||
+            to.status === "available");
         const dashed = to.status === "locked";
         const stroke = activePath ? "#C8F135" : unlocked ? "rgba(200,241,53,0.55)" : "rgba(255,255,255,0.16)";
         const path = bezierPath(from.x, from.y, to.x, to.y);
@@ -278,7 +330,7 @@ function SkillWebNodeGlyph({
   const fill =
     node.status === "unlocked"
       ? "#C8F135"
-      : node.status === "in_progress"
+      : node.status === "in_progress" || node.status === "available"
         ? "#12151C"
         : "#1A1F2B";
   const stroke =
@@ -287,7 +339,12 @@ function SkillWebNodeGlyph({
       : node.status === "locked"
         ? "rgba(255,255,255,0.16)"
         : "rgba(200,241,53,0.45)";
-  const progressArc = node.status === "in_progress" ? node.progress : node.status === "unlocked" ? 1 : 0;
+  const progressArc =
+    node.status === "in_progress"
+      ? node.progress
+      : node.status === "unlocked"
+        ? 1
+        : 0;
   const circumference = 2 * Math.PI * (radius + 4);
   const dash = circumference * progressArc;
 
@@ -307,7 +364,7 @@ function SkillWebNodeGlyph({
       }}
       className="cursor-pointer"
     >
-      {node.status === "in_progress" ? (
+      {node.status === "in_progress" || node.status === "available" ? (
         <circle
           cx={node.x}
           cy={node.y}
@@ -363,6 +420,7 @@ function SkillWebInspector({
   onPractice3D,
   onVerifyVideo,
   onAskCoach,
+  onQuickLogSet,
 }: {
   node: SkillWebNodeState;
   entry: SkillRoadmapEntry;
@@ -371,9 +429,21 @@ function SkillWebInspector({
   onPractice3D: () => void;
   onVerifyVideo: () => void;
   onAskCoach: () => void;
+  onQuickLogSet?: (input: {
+    exerciseId: string;
+    exerciseName: string;
+    reps: number;
+    holdSeconds?: number | null;
+  }) => Promise<void>;
 }) {
   const status =
-    node.status === "unlocked" ? "Unlocked" : node.status === "in_progress" ? "In Progress" : "Locked";
+    node.status === "unlocked"
+      ? "Unlocked"
+      : node.status === "in_progress"
+        ? "In Progress"
+        : node.status === "available"
+          ? "Available"
+          : "Locked";
   const pillar = node.branch === "foundation" ? "Hub" : node.branch;
 
   return (
@@ -422,6 +492,14 @@ function SkillWebInspector({
         ))}
       </div>
 
+      {onQuickLogSet && node.id !== "foundation" ? (
+        <SkillWebQuickLog
+          node={node}
+          exerciseId={node.skillId ?? node.id}
+          onQuickLogSet={onQuickLogSet}
+        />
+      ) : null}
+
       <div className="mt-4 flex w-full flex-col gap-2">
         <button
           type="button"
@@ -450,6 +528,96 @@ function SkillWebInspector({
         </button>
       </div>
     </article>
+  );
+}
+
+function SkillWebQuickLog({
+  node,
+  exerciseId,
+  onQuickLogSet,
+}: {
+  node: SkillWebNodeState;
+  exerciseId: string;
+  onQuickLogSet: (input: {
+    exerciseId: string;
+    exerciseName: string;
+    reps: number;
+    holdSeconds?: number | null;
+  }) => Promise<void>;
+}) {
+  const isHold = node.unit === "seconds";
+  const [value, setValue] = useState(() => Math.max(1, node.currentBest || 1));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setValue(Math.max(1, node.currentBest || 1));
+    setError(null);
+  }, [node.id, node.currentBest]);
+
+  const stepDown = () => setValue((v) => Math.max(1, v - 1));
+  const stepUp = () => setValue((v) => Math.min(isHold ? 300 : 99, v + 1));
+
+  async function submit() {
+    setBusy(true);
+    setError(null);
+    try {
+      await onQuickLogSet({
+        exerciseId,
+        exerciseName: node.label,
+        reps: isHold ? 0 : value,
+        holdSeconds: isHold ? value : null,
+      });
+    } catch {
+      setError("Could not log this set.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-4 rounded-xl border border-white/[0.06] bg-[#0A0B0E] p-3">
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">Log a set</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <div className="flex min-h-[44px] items-center rounded-xl border border-white/[0.08] bg-[#12151C]">
+          <button
+            type="button"
+            onClick={stepDown}
+            className="flex h-11 w-11 items-center justify-center text-lg font-bold text-[#C8F135]"
+            aria-label="Decrease"
+          >
+            −
+          </button>
+          <input
+            type="number"
+            min={1}
+            max={isHold ? 300 : 99}
+            value={value}
+            onChange={(event) => setValue(Math.max(1, Number(event.target.value) || 1))}
+            className="w-16 bg-transparent text-center text-base font-semibold tabular-nums text-[#F4F6F8] outline-none"
+            aria-label={isHold ? "Hold seconds" : "Reps"}
+          />
+          <button
+            type="button"
+            onClick={stepUp}
+            className="flex h-11 w-11 items-center justify-center text-lg font-bold text-[#C8F135]"
+            aria-label="Increase"
+          >
+            +
+          </button>
+        </div>
+        <span className="text-xs text-[#94A0B4]">{isHold ? "seconds" : "reps"}</span>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void submit()}
+          className="ml-auto min-h-[44px] flex-1 rounded-xl bg-[#C8F135] px-4 text-sm font-semibold text-[#0A0B0E] disabled:opacity-50 sm:flex-none"
+        >
+          {busy ? "Saving…" : "Log set"}
+        </button>
+      </div>
+      {error ? <p className="mt-2 text-xs text-rose-400">{error}</p> : null}
+    </div>
   );
 }
 
