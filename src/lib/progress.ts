@@ -221,10 +221,41 @@ export type ExercisePrSummary = {
   bestSetReps: number;
   bestHoldSeconds: number;
   lifetimeReps: number;
+  lifetimeHoldSeconds: number;
   sessionCount: number;
   verifiedCount: number;
   bestFormScore: number;
 };
+
+/** Subtitle line under a PR card headline in Progress analytics. */
+export function formatExercisePrDetail(record: ExercisePrSummary): string {
+  const sets = `${record.sessionCount} ${record.sessionCount === 1 ? "set" : "sets"} logged`;
+  const verified =
+    record.verifiedCount > 0
+      ? ` · ${record.verifiedCount} verified · best form ${record.bestFormScore}%`
+      : "";
+
+  if (record.lifetimeReps === 0 && record.lifetimeHoldSeconds > 0) {
+    return `${record.lifetimeHoldSeconds}s total hold · ${sets}${verified}`;
+  }
+
+  const repLine = `${record.lifetimeReps.toLocaleString()} lifetime reps · ${sets}`;
+  if (record.lifetimeHoldSeconds > 0) {
+    return `${repLine} · ${record.lifetimeHoldSeconds}s total hold${verified}`;
+  }
+  return `${repLine}${verified}`;
+}
+
+/** Local browser date/time for a recent workout row. */
+export function formatRecentWorkoutLogTime(iso: string): string {
+  const when = new Date(iso);
+  if (Number.isNaN(when.getTime())) {
+    return iso.slice(0, 16).replace("T", " ");
+  }
+  const day = when.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const time = when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return `${day} · ${time}`;
+}
 
 /** Per-exercise PR board from persisted set logs. */
 export function buildExercisePrBoard(logs: ProgressLogSlice[]): ExercisePrSummary[] {
@@ -233,19 +264,22 @@ export function buildExercisePrBoard(logs: ProgressLogSlice[]): ExercisePrSummar
   for (const log of logs) {
     const exerciseName = log.exerciseName.trim() || "Workout";
     const sets = Math.max(1, log.sets);
+    const holdSec = log.holdSeconds ?? 0;
     const current = byExercise.get(exerciseName) ?? {
       exerciseName,
       bestSetReps: 0,
       bestHoldSeconds: 0,
       lifetimeReps: 0,
+      lifetimeHoldSeconds: 0,
       sessionCount: 0,
       verifiedCount: 0,
       bestFormScore: 0,
     };
     current.sessionCount += 1;
     current.lifetimeReps += log.reps * sets;
+    current.lifetimeHoldSeconds += holdSec * sets;
     current.bestSetReps = Math.max(current.bestSetReps, log.reps);
-    current.bestHoldSeconds = Math.max(current.bestHoldSeconds, log.holdSeconds ?? 0);
+    current.bestHoldSeconds = Math.max(current.bestHoldSeconds, holdSec);
     if (log.verified) {
       current.verifiedCount += 1;
       if (log.formScore != null) {

@@ -3,6 +3,8 @@ import {
   DEFAULT_PLAYER,
   applySetLog,
   buildExercisePrBoard,
+  formatExercisePrDetail,
+  formatRecentWorkoutLogTime,
   levelFromXp,
   rankTitle,
   sevenDayConsistencyVolume,
@@ -107,5 +109,29 @@ describe("progress", () => {
     ]);
     expect(board[0]?.verifiedCount).toBe(2);
     expect(board[0]?.bestFormScore).toBe(92);
+  });
+
+  it("formats hold-only PR detail without zero lifetime reps noise", () => {
+    const board = buildExercisePrBoard([
+      {
+        loggedAt: "2026-12-26T10:00:00.000Z",
+        exerciseName: "Active Dead Hang",
+        reps: 0,
+        sets: 1,
+        holdSeconds: 15,
+      },
+    ]);
+    expect(board[0]?.lifetimeReps).toBe(0);
+    expect(board[0]?.lifetimeHoldSeconds).toBe(15);
+    expect(formatExercisePrDetail(board[0]!)).toBe("15s total hold · 1 set logged");
+  });
+
+  it("formats recent workout log times in local timezone", () => {
+    const label = formatRecentWorkoutLogTime("2026-12-26T15:48:00.000Z");
+    const expected = new Date("2026-12-26T15:48:00.000Z").toLocaleTimeString([], {
+      hour: "numeric",
+      minute: "2-digit",
+    });
+    expect(label).toContain(expected);
   });
 });

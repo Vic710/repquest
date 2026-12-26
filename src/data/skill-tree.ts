@@ -56,7 +56,9 @@ function trackFor(category: SeedSkill["category"]): SkillTrack {
 
 function fromSeed(seed: SeedSkill, order: number): SkillNode {
   const curated = seed.curatedId ? getCuratedNode(seed.curatedId) : undefined;
-  const hold = /hold|s with/i.test(seed.requirement);
+  const hold =
+    /\bhold\b/i.test(seed.requirement) ||
+    (/\d+\s*s\b/i.test(seed.requirement) && !/\d+\s*reps?/i.test(seed.requirement));
   return {
     id: seed.id,
     track: trackFor(seed.category),

@@ -94,4 +94,15 @@ describe("skillRoadmap", () => {
     expect(negative?.targetReps).toBeGreaterThan(0);
     expect(negative?.targetHoldSeconds).toBeNull();
   });
+
+  it("treats pseudo planche push-ups as rep-based", () => {
+    const node = getSkill("pseudo-planche-pushup")!;
+    expect(skillNodeUsesHoldMetric(node)).toBe(false);
+    expect(benchmarkLabelForNode(node)).toMatch(/8 clean reps/);
+    const pushEntries = buildRoadmapForTrack("push", [], []);
+    const entry = pushEntries.find((e) => e.nodeId === "pseudo-planche-pushup");
+    expect(entry?.targetReps).toBe(8);
+    expect(entry?.targetHoldSeconds).toBeNull();
+    expect(entry?.benchmarkLabel).not.toMatch(/s hold/i);
+  });
 });

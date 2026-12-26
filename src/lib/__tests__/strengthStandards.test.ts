@@ -47,6 +47,7 @@ describe("strengthStandards", () => {
         bestSetReps: 18,
         bestHoldSeconds: 0,
         lifetimeReps: 200,
+        lifetimeHoldSeconds: 0,
         sessionCount: 12,
         verifiedCount: 1,
         bestFormScore: 91,

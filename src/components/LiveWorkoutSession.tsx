@@ -5,7 +5,6 @@ import {
   MicIcon,
   ShareIcon,
   SkipForwardIcon,
-  StopIcon,
   VolumeIcon,
   VolumeOffIcon,
 } from "@/components/Icons";
@@ -386,13 +385,9 @@ export function LiveWorkoutSession({
     }
   }
 
-  function handlePause() {
-    onPause({ session, workout });
-  }
-
   if (workout.phase === "complete") {
     return (
-      <SessionShell title={formatActiveWorkoutTitle(session.title)} onClose={handlePause}>
+      <SessionShell title={formatActiveWorkoutTitle(session.title)}>
         <section className="rq-card rounded-[28px] border border-white/[0.08] bg-[#12151C] p-5">
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C8F135]">
             Workout complete
@@ -436,7 +431,7 @@ export function LiveWorkoutSession({
   }
 
   return (
-    <SessionShell title={formatActiveWorkoutTitle(session.title)} onClose={handlePause}>
+    <SessionShell title={formatActiveWorkoutTitle(session.title)}>
       <header className="shrink-0 border-b border-white/[0.08] px-4 py-3">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
@@ -623,11 +618,9 @@ export function LiveWorkoutSession({
 
 function SessionShell({
   title,
-  onClose,
   children,
 }: {
   title: string;
-  onClose: () => void;
   children: ReactNode;
 }) {
   return (
@@ -637,16 +630,8 @@ function SessionShell({
       aria-modal="true"
       aria-label={title}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] px-4 py-2">
+      <div className="border-b border-white/[0.08] px-4 py-2">
         <p className="truncate text-sm font-semibold text-[#F4F6F8]">{title}</p>
-        <button
-          type="button"
-          onClick={onClose}
-          className="flex min-h-[44px] items-center gap-2 rounded-full border border-white/[0.08] px-3 text-xs font-bold"
-        >
-          <StopIcon size={14} />
-          Exit
-        </button>
       </div>
       {children}
     </div>
