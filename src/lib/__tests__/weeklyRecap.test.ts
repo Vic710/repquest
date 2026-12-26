@@ -4,6 +4,7 @@ import {
   buildWeeklyBriefCoachPrompt,
   computeWeeklyRecap,
   formatVolumeLabel,
+  parseCoachBriefAnswer,
   pillarForLog,
 } from "@/lib/weeklyRecap";
 
@@ -134,9 +135,23 @@ describe("weeklyRecap", () => {
     for (const lang of ["en-IN", "hi-IN", "ta-IN"] as const) {
       const prompt = buildWeeklyBriefCoachPrompt(recap, lang);
       expect(prompt.length).toBeLessThanOrEqual(450);
-      expect(prompt).toMatch(/Win:/i);
+      expect(prompt).not.toMatch(/\bPu\d|\bPl\d|\bSk\d|\bLe\d|\bCo\d/);
+      expect(prompt).toMatch(/Push \d+, Pull \d+, Legs \d+, Core \d+, Skills \d+/);
       expect(prompt).toMatch(/sets 9999/i);
     }
+  });
+
+  it("splits single-line labeled coach replies without field bleed", () => {
+    const parsed = parseCoachBriefAnswer(
+      "Win: Hit 12 reps on push-ups. Balance: Push and pull each had one set. Next focus: Open with legs work.",
+    );
+    expect(parsed).toEqual({
+      win: "Hit 12 reps on push-ups.",
+      balance: "Push and pull each had one set.",
+      nextFocus: "Open with legs work.",
+    });
+    expect(parsed?.win).not.toMatch(/Balance:/i);
+    expect(parsed?.balance).not.toMatch(/Next focus:/i);
   });
 
   it("describes tied pillar volume in deterministic balance copy", () => {

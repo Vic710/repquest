@@ -7,8 +7,10 @@ import {
 import { isLanguageCode, languageInstruction } from "@/lib/languages";
 import {
   extractJsonObject,
+  formatWeeklyBriefAnswer,
   normalizeDoubtResult,
   normalizeSetResult,
+  normalizeWeeklyBrief,
 } from "@/lib/parse";
 import { detectCoachMode, retrieveGrounding } from "@/lib/rag";
 import { enforceRateLimit, readLimitedBytes } from "@/lib/rate-limit";
@@ -44,6 +46,17 @@ function setSystemPrompt(
     context,
   ].join("\n");
   return appendPersonaToSystemPrompt(base, persona, resolutionGoal);
+}
+
+function weeklyBriefSystemPrompt(language: LanguageCode): string {
+  return [
+    "You are RepQuest, a calisthenics coach writing a 7-day training debrief.",
+    "Use ONLY the exact numbers in the athlete message. Never invent sessions, days, reps, sets, or zeros.",
+    "Return ONLY a JSON object with keys: win, balance, nextFocus.",
+    "Each value is 1-2 crisp sentences, grounded in the provided stats.",
+    "No emojis, no hype filler, no exclamation marks.",
+    languageInstruction(language),
+  ].join("\n");
 }
 
 function doubtSystemPrompt(
@@ -101,6 +114,35 @@ export async function POST(request: Request) {
     const language: LanguageCode = isLanguageCode(body.language_code ?? "")
       ? (body.language_code as LanguageCode)
       : (storedProfile?.language ?? "en-IN");
+
+    if (body.mode === "weekly_brief") {
+      const modelUsed = "sarvam-105b";
+      const content = await chatComplete({
+        model: modelUsed,
+        temperature: 0.15,
+        maxTokens: 600,
+        messages: [
+          { role: "system", content: weeklyBriefSystemPrompt(language) },
+          { role: "user", content: text },
+        ],
+      });
+      const parsed = extractJsonObject(content);
+      const weeklyBrief = normalizeWeeklyBrief(parsed, content);
+      if (!weeklyBrief) {
+        return Response.json(
+          { error: "Coach could not structure the weekly debrief. Try again." },
+          { status: 502 },
+        );
+      }
+      return Response.json({
+        kind: "weekly_brief" as const,
+        weeklyBrief,
+        answer: formatWeeklyBriefAnswer(weeklyBrief),
+        latencyMs: Date.now() - started,
+        modelUsed,
+      });
+    }
+
     const mode = detectCoachMode(text, body.mode ?? "auto");
     const { nodes, context, sourceIds } = retrieveGrounding(text, body.nodeId);
     const primary = (body.nodeId && getSkill(body.nodeId)) || nodes[0];

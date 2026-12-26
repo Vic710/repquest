@@ -55,10 +55,16 @@ export interface SttResponse {
   latencyMs: number;
 }
 
+export interface CoachWeeklyBriefBody {
+  win: string;
+  balance: string;
+  nextFocus: string;
+}
+
 export interface CoachRequest {
   text: string;
   language_code: LanguageCode;
-  mode?: "set" | "doubt" | "auto";
+  mode?: "set" | "doubt" | "auto" | "weekly_brief";
   nodeId?: string;
 }
 
@@ -87,6 +93,14 @@ export interface CoachDoubtResult {
   latencyMs: number;
   modelUsed: string;
   ragNodeIds: string[];
+}
+
+export interface CoachWeeklyBriefResult {
+  kind: "weekly_brief";
+  weeklyBrief: CoachWeeklyBriefBody;
+  answer: string;
+  latencyMs: number;
+  modelUsed: string;
 }
 
 export type CoachResponse = CoachSetResult | CoachDoubtResult;
