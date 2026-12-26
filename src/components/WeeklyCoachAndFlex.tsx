@@ -148,14 +148,20 @@ function drawFlexCard(
   ctx.fillText("Duolingo for calisthenics · Sarvam AI", 80, 1240);
 }
 
-export function WeeklyCoachAndFlex() {
+export function WeeklyCoachAndFlex({
+  languageCode,
+  embedded = false,
+}: {
+  languageCode?: LanguageCode;
+  embedded?: boolean;
+} = {}) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [stats, setStats] = useState<WeeklyStatsSummary>(EMPTY_STATS);
   const [quests, setQuests] = useState<WeeklyQuestCard[]>(() =>
     computeWeeklyBossQuests(EMPTY_STATS),
   );
-  const [language, setLanguage] = useState<LanguageCode>("en-IN");
+  const [language, setLanguage] = useState<LanguageCode>(languageCode ?? "en-IN");
   const [reviewText, setReviewText] = useState("");
   const [reviewModel, setReviewModel] = useState("");
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -193,7 +199,7 @@ export function WeeklyCoachAndFlex() {
         if (cancelled) return;
         setStats(data.statsSummary);
         setQuests(data.quests);
-        if (isLanguageCode(data.languageCode)) {
+        if (!languageCode && isLanguageCode(data.languageCode)) {
           setLanguage(data.languageCode);
         }
         setStatus("Weekly Boss Quests ready.");
@@ -208,7 +214,7 @@ export function WeeklyCoachAndFlex() {
     return () => {
       cancelled = true;
     };
-  }, [paintCard]);
+  }, [languageCode, paintCard]);
 
   useEffect(() => {
     paintCard(stats, quests);
@@ -342,12 +348,22 @@ export function WeeklyCoachAndFlex() {
   }
 
   return (
-    <section className="mx-auto flex w-full max-w-[390px] flex-col gap-3 overflow-x-hidden px-3 py-4 text-[#f4f7fb] md:max-w-3xl">
+    <section
+      className={`flex w-full flex-col gap-3 overflow-x-hidden text-[#f4f7fb] ${
+        embedded ? "" : "mx-auto max-w-[390px] px-3 py-4 md:max-w-3xl"
+      }`}
+    >
       <header className="rq-card rounded-[28px] p-4">
         <p className="text-xs uppercase tracking-[0.24em] text-[#b8ff2c]">Weekly loop</p>
-        <h1 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none">
-          Boss Quests & Flex
-        </h1>
+        {embedded ? (
+          <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none">
+            Boss Quests & Flex
+          </h2>
+        ) : (
+          <h1 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none">
+            Boss Quests & Flex
+          </h1>
+        )}
         <p className="mt-2 text-sm text-[#93a0b5]">
           Clear this week&apos;s bosses, hear a Sarvam check-in, then download a PR card.
         </p>
@@ -399,11 +415,14 @@ export function WeeklyCoachAndFlex() {
         <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-none">
           Hear my weekly AI check-in
         </h2>
-        <label className="mt-3 block text-sm text-[#93a0b5]" htmlFor="weekly-language">
+        <label
+          className="mt-3 block text-sm text-[#93a0b5]"
+          htmlFor={embedded ? "weekly-language-embedded" : "weekly-language"}
+        >
           Coach language
         </label>
         <select
-          id="weekly-language"
+          id={embedded ? "weekly-language-embedded" : "weekly-language"}
           value={language}
           onChange={(event) => {
             const next = event.target.value;

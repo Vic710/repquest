@@ -839,6 +839,7 @@ export function Dashboard({
         {view === "progress" ? (
           <ProgressJourney
             snapshot={journey}
+            language={player.language}
             onDeleteLog={(logId) => {
               void fetch(`/api/logs?id=${encodeURIComponent(logId)}`, { method: "DELETE" })
                 .then((response) => (response.ok ? response.json() : null))
