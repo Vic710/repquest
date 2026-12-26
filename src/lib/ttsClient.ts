@@ -1,0 +1,69 @@
+import { activeClonedVoiceId } from "@/lib/clonedVoice";
+import type { LanguageCode, TtsResponse } from "@/lib/types";
+
+export function buildTtsRequestBody(text: string, languageCode: LanguageCode): Record<string, string> {
+  const body: Record<string, string> = {
+    text,
+    language_code: languageCode,
+  };
+  const clonedVoiceId = activeClonedVoiceId();
+  if (clonedVoiceId) {
+    body.clonedVoiceId = clonedVoiceId;
+  }
+  return body;
+}
+
+export async function requestTts(
+  text: string,
+  languageCode: LanguageCode,
+  fetchFn: typeof fetch = fetch,
+): Promise<TtsResponse | null> {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  const response = await fetchFn("/api/tts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(buildTtsRequestBody(trimmed, languageCode)),
+  });
+  if (!response.ok) return null;
+  return (await response.json()) as TtsResponse;
+}
+
+export async function playTtsResponse(
+  data: TtsResponse,
+  audioRef?: { current: HTMLAudioElement | null },
+): Promise<boolean> {
+  if (!data.audioBase64) return false;
+  const mime = data.mimeType ?? "audio/wav";
+  const binary = atob(data.audioBase64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+  try {
+    audioRef?.current?.pause();
+    const audio = new Audio(url);
+    if (audioRef) audioRef.current = audio;
+    await audio.play();
+    await new Promise<void>((resolve) => {
+      audio.onended = () => resolve();
+      audio.onerror = () => resolve();
+    });
+    return true;
+  } catch {
+    return false;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export async function speakWithPreferredVoice(
+  text: string,
+  languageCode: LanguageCode,
+  audioRef?: { current: HTMLAudioElement | null },
+  fetchFn: typeof fetch = fetch,
+): Promise<{ ok: boolean; voiceMode?: TtsResponse["voiceMode"] }> {
+  const data = await requestTts(text, languageCode, fetchFn);
+  if (!data) return { ok: false };
+  const ok = await playTtsResponse(data, audioRef);
+  return { ok, voiceMode: data.voiceMode };
+}

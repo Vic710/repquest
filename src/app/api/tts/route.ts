@@ -1,7 +1,8 @@
 import { requireSignedInCaller, verifiedRateLimitCallerId } from "@/lib/caller";
 import { isLanguageCode } from "@/lib/languages";
 import { enforceRateLimit, readLimitedBytes } from "@/lib/rate-limit";
-import { jsonError, synthesizeSpeech } from "@/lib/sarvam";
+import { speakClonedVoice } from "@/lib/sarvamLab";
+import { isSarvamConfigured, jsonError, synthesizeSpeech } from "@/lib/sarvam";
 
 export async function POST(request: Request) {
   const started = Date.now();
@@ -20,6 +21,7 @@ export async function POST(request: Request) {
     const body = JSON.parse(new TextDecoder().decode(raw)) as {
       text?: string;
       language_code?: string;
+      clonedVoiceId?: string;
     };
     const text = body.text?.trim() ?? "";
     if (!text) {
@@ -36,6 +38,28 @@ export async function POST(request: Request) {
       ? body.language_code
       : "en-IN";
 
+    const clonedVoiceId = body.clonedVoiceId?.trim() ?? "";
+    if (clonedVoiceId && isSarvamConfigured()) {
+      try {
+        const cloned = await speakClonedVoice({
+          voiceId: clonedVoiceId,
+          text,
+          languageCode: languageCode ?? "en-IN",
+        });
+        if (cloned.audio_b64) {
+          return Response.json({
+            audioBase64: cloned.audio_b64,
+            mimeType: "audio/mpeg",
+            modelUsed: "sarvam-voice-clone",
+            voiceMode: "cloned",
+            latencyMs: Date.now() - started,
+          });
+        }
+      } catch {
+        // fall through to Bulbul
+      }
+    }
+
     const result = await synthesizeSpeech({
       text,
       languageCode: languageCode ?? "en-IN",
@@ -45,6 +69,7 @@ export async function POST(request: Request) {
       audioBase64: result.audioBase64,
       mimeType: "audio/wav",
       modelUsed: result.modelUsed,
+      voiceMode: "bulbul",
       latencyMs: Date.now() - started,
     });
   } catch (error) {

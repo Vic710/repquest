@@ -10,7 +10,8 @@ import {
   type ExcusePattern,
 } from "@/lib/excuseDestroyer";
 import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
-import type { LanguageCode, SttResponse, TtsResponse } from "@/lib/types";
+import { playTtsResponse, requestTts } from "@/lib/ttsClient";
+import type { LanguageCode, SttResponse } from "@/lib/types";
 import type { CoachPersona } from "@/lib/userProfile";
 
 export function ExcuseDestroyerSheet({
@@ -52,22 +53,15 @@ export function ExcuseDestroyerSheet({
   }, [open]);
 
   async function playSpoken(text: string) {
-    const response = await fetch("/api/tts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, language_code: languageCode }),
-    });
-    const data = (await response.json()) as TtsResponse & { error?: string };
-    if (!response.ok) throw new Error(data.error ?? "TTS failed");
-    const binary = atob(data.audioBase64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-    const url = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
-    const audio = new Audio(url);
-    audioRef.current = audio;
-    audio.onended = () => setSpeaking(false);
+    const data = await requestTts(text, languageCode);
+    if (!data) throw new Error("TTS failed");
     setSpeaking(true);
-    await audio.play();
+    try {
+      const ok = await playTtsResponse(data, audioRef);
+      if (!ok) throw new Error("TTS playback failed");
+    } finally {
+      setSpeaking(false);
+    }
   }
 
   useEffect(() => {
