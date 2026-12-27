@@ -65,7 +65,7 @@ import {
   SKILL_TREE_CURRENT,
   getSkill,
 } from "@/data/skill-tree";
-import { searchLibrary } from "@/lib/rag";
+import { LIBRARY_MUSCLES, searchLibrary } from "@/lib/rag";
 import type { BodyweightExercise } from "@/lib/types";
 import { getTutorialForSkill, type SkillTutorial } from "@/data/skill-tutorials";
 import { TutorialVideoModal } from "@/components/TutorialVideoModal";
@@ -1975,7 +1975,7 @@ export function Dashboard({
 
             <div className="mt-5 rounded-2xl border border-white/8 bg-black/20 p-4">
               <p className="text-xs uppercase tracking-[0.2em] text-[#ea580c]">Exercise Library</p>
-              <div className="mt-3 grid gap-2 md:grid-cols-3">
+              <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3">
                 <input
                   value={libraryQuery}
                   onChange={(event) => {
@@ -1983,23 +1983,33 @@ export function Dashboard({
                     setLibraryShowAll(false);
                   }}
                   aria-label="Search exercise name or muscle"
-                  placeholder="Search name or muscle"
-                  className="min-h-[44px] rounded-2xl border border-white/10 bg-[#191918] px-3 py-2 text-sm"
+                  placeholder="Search exercise or muscle"
+                  className="col-span-2 min-h-[44px] rounded-2xl border border-white/10 bg-[#191918] px-3 py-2 text-sm md:col-span-1"
                 />
-                <input
+                <select
                   value={libraryMuscle}
                   onChange={(event) => {
                     setLibraryMuscle(event.target.value);
                     setLibraryShowAll(false);
                   }}
                   aria-label="Filter by muscle group"
-                  placeholder="Muscle, e.g. abdominals"
                   className="min-h-[44px] rounded-2xl border border-white/10 bg-[#191918] px-3 py-2 text-sm"
-                />
+                >
+                  <option value="">Any muscle</option>
+                  {LIBRARY_MUSCLES.map((muscle) => (
+                    <option key={muscle} value={muscle}>
+                      {muscle.replace(/w/g, (char) => char.toUpperCase())}
+                    </option>
+                  ))}
+                </select>
                 <select
                   value={libraryLevel}
-                  onChange={(event) => setLibraryLevel(event.target.value)}
-                  className="rounded-2xl border border-white/10 bg-[#191918] px-3 py-2 text-sm"
+                  onChange={(event) => {
+                    setLibraryLevel(event.target.value);
+                    setLibraryShowAll(false);
+                  }}
+                  aria-label="Filter by difficulty level"
+                  className="min-h-[44px] rounded-2xl border border-white/10 bg-[#191918] px-3 py-2 text-sm"
                 >
                   <option value="">Any level</option>
                   <option value="beginner">Beginner</option>

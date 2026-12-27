@@ -94,6 +94,10 @@ function muscleMatches(exercise: BodyweightExercise, muscle: string): boolean {
   return scoreQueryAgainstText(trimmed, hay, 1) >= 28;
 }
 
+export const LIBRARY_MUSCLES: string[] = Array.from(
+  new Set(BODYWEIGHT_CORPUS.flatMap((ex) => [...ex.primaryMuscles, ...ex.secondaryMuscles])),
+).sort((a, b) => a.localeCompare(b));
+
 export function searchLibrary(query: string, muscle = "", level = ""): BodyweightExercise[] {
   const filtered = BODYWEIGHT_CORPUS.filter((exercise) => {
     const matchesLevel = !level || exercise.level === level;
