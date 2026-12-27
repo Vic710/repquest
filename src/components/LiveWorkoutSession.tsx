@@ -20,6 +20,8 @@ import {
 } from "@/lib/activeWorkout";
 import type { FormMovementId } from "@/lib/pose";
 import { FORM_MOVEMENTS } from "@/lib/pose";
+import { skillNodeForExercise } from "@/lib/exerciseKb";
+import { formMovementIdFromTutorial, moveForNode } from "@/lib/tutorialMoves";
 import type { SetSource } from "@/lib/retention";
 import { useOverlayBackNav } from "@/lib/useOverlayBackNav";
 import { OverlayBackButton } from "@/components/OverlayChrome";
@@ -99,16 +101,21 @@ export function exercisesFromActiveSession(session: ActiveWorkoutSession): Worko
   }));
 }
 
-function movementForExercise(name: string): FormMovementId | null {
-  const lower = name.toLowerCase();
+function movementForExercise(exerciseId: string, exerciseName: string): FormMovementId | null {
+  const node = skillNodeForExercise(exerciseId, exerciseName);
+  if (node) {
+    const mapped = formMovementIdFromTutorial(moveForNode(node.id, node.track));
+    if (mapped) return mapped;
+  }
+  const lower = exerciseName.toLowerCase();
   for (const item of FORM_MOVEMENTS) {
     if (lower.includes(item.exercise.toLowerCase().replace("-", " "))) return item.id;
     if (lower.includes(item.id.replace("-", " "))) return item.id;
   }
-  if (lower.includes("pull")) return "pull-up";
+  if (lower.includes("pull") || lower.includes("row")) return "pull-up";
   if (lower.includes("push")) return "push-up";
   if (lower.includes("squat") || lower.includes("pistol")) return "squat";
-  if (lower.includes("plank")) return "plank";
+  if (lower.includes("plank") || lower.includes("hollow")) return "plank";
   if (lower.includes("dip")) return "dip";
   return null;
 }
@@ -302,7 +309,7 @@ export function LiveWorkoutSession({
   const progress = getSessionProgress(syncedWorkout);
   const restRemaining = restSecondsRemaining(syncedWorkout);
   const elapsed = formatElapsed(Date.now() - workout.startedAtMs);
-  const movement = flat ? movementForExercise(flat.exerciseName) : null;
+  const movement = flat ? movementForExercise(flat.exerciseId, flat.exerciseName) : null;
 
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -613,7 +620,7 @@ export function LiveWorkoutSession({
   }
 
   return (
-    <SessionShell title={formatActiveWorkoutTitle(session.title)} onBack={onEnd}>
+    <SessionShell title={formatActiveWorkoutTitle(session.title)} onBack={pauseAndSave}>
       <header className="shrink-0 border-b border-white/[0.08] px-4 py-3">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
@@ -689,7 +696,7 @@ export function LiveWorkoutSession({
                   <button
                     type="button"
                     onClick={() => {
-                      onPause({ session, workout });
+                      pauseAndSave();
                       onOpenForm(movement);
                     }}
                     className="min-h-[44px] rounded-full border border-white/[0.08] px-3 font-semibold text-[#C8F135]"
@@ -701,7 +708,7 @@ export function LiveWorkoutSession({
                   <button
                     type="button"
                     onClick={() => {
-                      onPause({ session, workout });
+                      pauseAndSave();
                       onOpenVerify(movement);
                     }}
                     className="min-h-[44px] rounded-full border border-white/[0.08] px-3 font-semibold text-[#C8F135]"

@@ -248,6 +248,10 @@ export function moveForNode(nodeId: string, track: string): TutorialMove {
   if (nodeId.includes("vsit") || nodeId === "vsit") return "l-sit";
   if (nodeId.includes("front-lever") || nodeId.includes("front_lever")) return "plank";
   if (nodeId.includes("pike") || nodeId.includes("hspu")) return "pike-push-up";
+  if (nodeId.includes("hollow")) return "plank";
+  if (nodeId.includes("floor-row") || nodeId.includes("australian") || nodeId.includes("prone-ytw")) {
+    return "pull-up";
+  }
   if (nodeId.includes("plank")) return "plank";
   if (nodeId.includes("l-sit") || nodeId.includes("lsit")) return "l-sit";
   if (nodeId.includes("handstand") || nodeId.includes("hs")) return "handstand";

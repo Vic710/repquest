@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bebas_Neue, Outfit } from "next/font/google";
+import { Bebas_Neue, Noto_Sans_Tamil, Outfit } from "next/font/google";
 import { OfflineIndicator } from "@/components/OfflineIndicator";
 import { PwaRegister } from "@/components/PwaRegister";
 import { TactileFeedback } from "@/components/TactileFeedback";
@@ -14,6 +14,12 @@ const bebas = Bebas_Neue({
   variable: "--font-bebas",
   weight: "400",
   subsets: ["latin"],
+});
+
+const notoTamil = Noto_Sans_Tamil({
+  variable: "--font-noto-tamil",
+  subsets: ["tamil"],
+  weight: ["400", "600", "700"],
 });
 
 export const viewport: Viewport = {
@@ -50,7 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${outfit.variable} ${bebas.variable} h-full antialiased`}
+      className={`${outfit.variable} ${bebas.variable} ${notoTamil.variable} h-full antialiased`}
     >
       <head>
         <meta property="og:title" content="RepQuest" />

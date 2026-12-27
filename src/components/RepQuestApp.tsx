@@ -15,11 +15,11 @@ import {
   HomeIcon,
   TargetIcon,
 } from "@/components/Icons";
+import { LiveWorkoutSession, type PausedWorkoutBundle } from "@/components/LiveWorkoutSession";
 import {
-  LiveWorkoutSession,
-  PAUSED_WORKOUT_STORAGE_KEY,
-  type PausedWorkoutBundle,
-} from "@/components/LiveWorkoutSession";
+  clearPausedWorkout,
+  hydratePausedWorkoutBundle,
+} from "@/lib/workoutPersistence";
 import { SarvamLabDrawer } from "@/components/SarvamLabDrawer";
 import {
   sessionFromBuilderPlan,
@@ -104,16 +104,8 @@ export function RepQuestApp() {
   }, [journey?.userProfile, onboardingSessionDismissed]);
 
   useEffect(() => {
-    try {
-      const raw = window.sessionStorage.getItem(PAUSED_WORKOUT_STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as PausedWorkoutBundle;
-      if (parsed?.session?.exercises?.length && parsed.workout) {
-        setPausedWorkout(parsed);
-      }
-    } catch {
-      window.sessionStorage.removeItem(PAUSED_WORKOUT_STORAGE_KEY);
-    }
+    const bundle = hydratePausedWorkoutBundle();
+    if (bundle) setPausedWorkout(bundle);
   }, []);
 
   useEffect(() => {
@@ -332,14 +324,14 @@ export function RepQuestApp() {
     }
   }
 
-  function clearPausedWorkout() {
+  function dismissPausedWorkout() {
+    clearPausedWorkout();
     setPausedWorkout(null);
     setResumedWorkout(undefined);
-    window.sessionStorage.removeItem(PAUSED_WORKOUT_STORAGE_KEY);
   }
 
   function launchActiveWorkout(session: ActiveWorkoutSession) {
-    clearPausedWorkout();
+    dismissPausedWorkout();
     setActiveSession(session);
     setSarvamLabOpen(false);
     setAnnounce(`Starting ${session.title}`);
@@ -350,7 +342,6 @@ export function RepQuestApp() {
     setResumedWorkout(pausedWorkout.workout);
     setActiveSession(pausedWorkout.session);
     setPausedWorkout(null);
-    window.sessionStorage.removeItem(PAUSED_WORKOUT_STORAGE_KEY);
     setAnnounce(`Resuming ${pausedWorkout.session.title}`);
   }
 
@@ -358,17 +349,31 @@ export function RepQuestApp() {
     setPausedWorkout(bundle);
     setActiveSession(null);
     setResumedWorkout(undefined);
-    window.sessionStorage.setItem(PAUSED_WORKOUT_STORAGE_KEY, JSON.stringify(bundle));
-    setAnnounce("Workout paused — tap Resume on Plan when you are ready.");
+    setAnnounce("Workout paused — tap Resume workout when you are ready.");
   }
 
   function endLiveWorkout() {
-    clearPausedWorkout();
+    dismissPausedWorkout();
     setActiveSession(null);
   }
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#0A0C10] max-md:pb-[calc(108px+env(safe-area-inset-bottom,0px))] md:pb-8">
+      {pausedWorkout ? (
+        <div className="mx-auto max-w-7xl px-4 pt-2">
+          <div className="rounded-[24px] border border-[#C8F135]/30 bg-[#12151C] p-4">
+            <p className="text-sm font-semibold text-[#F4F6F8]">Workout in progress</p>
+            <p className="mt-1 text-xs text-[#94A0B4]">{pausedWorkout.session.title}</p>
+            <button
+              type="button"
+              onClick={resumePausedWorkout}
+              className="mt-3 min-h-[48px] w-full rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10] md:w-auto md:min-w-[12rem]"
+            >
+              Resume workout
+            </button>
+          </div>
+        </div>
+      ) : null}
       <nav className="mx-auto hidden max-w-7xl flex-wrap gap-2 px-4 pt-2 md:flex">
         {DESKTOP_NAV.map((item) => (
           <button
@@ -392,25 +397,13 @@ export function RepQuestApp() {
             onOpenSarvamLab={() => setSarvamLabOpen(true)}
           />
           <main className="mx-auto max-w-7xl overflow-x-hidden px-4 py-4">
-          {pausedWorkout ? (
-            <div className="mb-3 rounded-[24px] border border-[#C8F135]/30 bg-[#12151C] p-4">
-              <p className="text-sm font-semibold text-[#F4F6F8]">Workout in progress</p>
-              <p className="mt-1 text-xs text-[#94A0B4]">{pausedWorkout.session.title}</p>
-              <button
-                type="button"
-                onClick={resumePausedWorkout}
-                className="mt-3 min-h-[48px] w-full rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10]"
-              >
-                Resume workout
-              </button>
-            </div>
-          ) : null}
           <GuidedWorkoutMode
             key={`${goal ?? "first_pullup"}-${level ?? "beginner"}-${journey?.profile.preferredLanguage ?? "en-IN"}`}
             goal={goal && isResolutionGoal(goal) ? goal : "first_pullup"}
             level={level && isAthleteLevel(level) ? level : "beginner"}
             languageCode={journey?.profile.preferredLanguage ?? "en-IN"}
             coachPersona={journey?.userProfile?.coachPersona ?? "encouraging"}
+            equipment={journey?.userProfile?.equipment ?? "none"}
             completedDays={journey?.completedDays ?? []}
             onCompleteSet={completeGuidedSet}
             onCompleteDay={(dayNumber) => {
@@ -519,7 +512,7 @@ export function RepQuestApp() {
           onEnd={endLiveWorkout}
           onComplete={(state) => {
             applyServerState(state);
-            clearPausedWorkout();
+            dismissPausedWorkout();
             setView("progress");
           }}
           onPersistedLog={notePersistedLog}

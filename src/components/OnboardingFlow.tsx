@@ -377,7 +377,7 @@ export function OnboardingFlow({
                       className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left"
                       onClick={() => setDraft((d) => ({ ...d, language: option.code }))}
                     >
-                      <span className="text-base font-semibold text-[#F4F6F8]">
+                      <span className="font-indic-script text-base font-semibold text-[#F4F6F8]">
                         {option.scriptLabel}
                       </span>
                     </button>
