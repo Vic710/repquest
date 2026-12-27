@@ -25,6 +25,7 @@ import {
   type SkillWebGraph,
   type SkillWebNodeState,
 } from "@/lib/skillWeb";
+import { fuzzyRank, prepareQueryTokens } from "@/lib/fuzzySearch";
 import type { SkillNode } from "@/lib/types";
 import { getTutorialForSkill, type SkillTutorial } from "@/data/skill-tutorials";
 import { TutorialVideoModal } from "@/components/TutorialVideoModal";
@@ -115,6 +116,7 @@ export function SkillWebView({
     [logs, masteredNodeIds],
   );
   const [pillar, setPillar] = useState<SkillWebBranch | "all">("all");
+  const [skillSearch, setSkillSearch] = useState("");
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [panSmooth, setPanSmooth] = useState(false);
@@ -206,9 +208,31 @@ export function SkillWebView({
   );
 
   const visibleNodes = useMemo(() => {
-    if (pillar === "all") return graph.nodes;
-    return graph.nodes.filter((node) => node.branch === pillar || node.id === "foundation");
-  }, [graph.nodes, pillar]);
+    const byPillar =
+      pillar === "all"
+        ? graph.nodes
+        : graph.nodes.filter((node) => node.branch === pillar || node.id === "foundation");
+    if (prepareQueryTokens(skillSearch).length === 0) return byPillar;
+    const ranked = fuzzyRank(
+      byPillar.filter((node) => node.id !== "foundation"),
+      skillSearch,
+      {
+        getFields: (node) => {
+          const def = SKILL_WEB_NODES.find((entry) => entry.id === node.id);
+          return [
+            { text: node.label, weight: 1.25 },
+            { text: node.branch, weight: 0.4 },
+            { text: node.benchmarkLabel, weight: 0.45 },
+            { text: (def?.extraAliases ?? []).join(" "), weight: 1.05 },
+          ];
+        },
+        minScore: 28,
+        requireAllTokens: true,
+      },
+    ).map((entry) => entry.item);
+    const foundation = byPillar.find((node) => node.id === "foundation");
+    return foundation ? [foundation, ...ranked] : ranked;
+  }, [graph.nodes, pillar, skillSearch]);
 
   useEffect(() => {
     panRef.current = pan;
@@ -313,6 +337,14 @@ export function SkillWebView({
 
   return (
     <div className="space-y-3 overflow-x-hidden">
+      <input
+        type="search"
+        value={skillSearch}
+        onChange={(event) => setSkillSearch(event.target.value)}
+        aria-label="Search skills on the web"
+        placeholder="Search skills (e.g. hspu, lsit, muscle up)"
+        className="min-h-[44px] w-full rounded-2xl border border-white/[0.08] bg-[#191918] px-3 py-2 text-sm"
+      />
       <div className="flex flex-wrap items-center gap-2">
         {PILLAR_FILTERS.map((filter) => (
           <button

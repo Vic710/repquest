@@ -1,4 +1,5 @@
 import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
+import { fuzzyRank, prepareQueryTokens } from "@/lib/fuzzySearch";
 import type { WorkoutExerciseInput } from "@/lib/workoutSession";
 import type { LanguageCode } from "@/lib/types";
 
@@ -382,6 +383,22 @@ export type ProgramCatalogFilter = {
   level?: "Beginner" | "Intermediate";
   noEquipmentOnly?: boolean;
 };
+
+export function searchPrograms(programs: EvidenceProgram[], query: string): EvidenceProgram[] {
+  if (prepareQueryTokens(query).length === 0) return programs;
+  return fuzzyRank(programs, query, {
+    getFields: (program) => [
+      { text: program.title, weight: 1.25 },
+      { text: program.evidenceSummary, weight: 0.5 },
+      { text: program.equipment, weight: 0.45 },
+      { text: program.level, weight: 0.35 },
+      { text: program.sourceName, weight: 0.3 },
+      { text: program.days.map((day) => `${day.title} ${day.exercises.map((e) => e.exerciseName).join(" ")}`).join(" "), weight: 0.55 },
+    ],
+    minScore: 28,
+    requireAllTokens: true,
+  }).map((entry) => entry.item);
+}
 
 export function filterPrograms(
   programs: EvidenceProgram[],
