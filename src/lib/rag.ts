@@ -5,90 +5,53 @@ import {
   kbAsGroundingText,
 } from "@/data/calisthenics-kb";
 import { SKILL_TREE, getSkill } from "@/data/skill-tree";
+import {
+  type FuzzyField,
+  fuzzyRagRank,
+  fuzzyRank,
+  prepareQueryTokens,
+  scoreQueryAgainstText,
+} from "@/lib/fuzzySearch";
 import type { BodyweightExercise, SkillNode } from "@/lib/types";
 
 export const BODYWEIGHT_CORPUS = corpus as BodyweightExercise[];
 
-const STOP_WORDS = new Set([
-  "the",
-  "a",
-  "an",
-  "and",
-  "or",
-  "to",
-  "of",
-  "in",
-  "on",
-  "for",
-  "my",
-  "me",
-  "i",
-  "aaj",
-  "hai",
-  "mein",
-  "ke",
-  "ki",
-  "ka",
-  "se",
-  "ho",
-  "gaya",
-  "kiye",
-  "kiya",
-]);
-
+/** @deprecated Prefer prepareQueryTokens from fuzzySearch — kept for tests and callers. */
 export function tokenize(text: string): string[] {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9+\-×x\s]/g, " ")
-    .split(/\s+/)
-    .filter((token) => token.length > 1 && !STOP_WORDS.has(token));
+  return prepareQueryTokens(text);
 }
 
-function scoreNode(node: SkillNode, query: string, tokens: string[]): number {
-  const haystack = [
-    node.id,
-    node.name,
-    node.shortName,
-    node.track,
-    node.unlockBenchmark,
-    node.regression,
-    ...node.aliases,
-    ...node.formCues,
-    ...node.commonMistakes,
-  ]
-    .join(" ")
-    .toLowerCase();
+function kbNodeFields(node: SkillNode): FuzzyField[] {
+  return [
+    { text: node.name, weight: 1.25 },
+    { text: node.shortName ?? "", weight: 1.1 },
+    { text: node.aliases.join(" "), weight: 1.05 },
+    { text: node.track, weight: 0.35 },
+    { text: node.unlockBenchmark, weight: 0.45 },
+    { text: node.regression, weight: 0.4 },
+    { text: node.formCues.join(" "), weight: 0.65 },
+    { text: node.commonMistakes.join(" "), weight: 0.35 },
+    { text: node.id.replace(/-/g, " "), weight: 0.5 },
+  ];
+}
 
-  let score = 0;
-  const lowerQuery = query.toLowerCase();
-
-  for (const alias of node.aliases) {
-    if (lowerQuery.includes(alias.toLowerCase())) {
-      score += 12;
-    }
-  }
-
-  if (lowerQuery.includes(node.name.toLowerCase())) {
-    score += 10;
-  }
-
-  for (const token of tokens) {
-    if (haystack.includes(token)) {
-      score += token.length > 4 ? 3 : 1;
-    }
-  }
-
-  return score;
+function corpusFields(exercise: BodyweightExercise): FuzzyField[] {
+  return [
+    { text: exercise.name, weight: 1.25 },
+    { text: exercise.category, weight: 0.55 },
+    { text: exercise.level, weight: 0.25 },
+    { text: exercise.primaryMuscles.join(" "), weight: 0.75 },
+    { text: exercise.secondaryMuscles.join(" "), weight: 0.5 },
+    { text: exercise.instructions.join(" "), weight: 0.4 },
+    { text: exercise.id.replace(/_/g, " "), weight: 0.35 },
+  ];
 }
 
 export function retrieveNodes(query: string, limit = 3, pinnedId?: string): SkillNode[] {
-  const tokens = tokenize(query);
-  const ranked = CALISTHENICS_KB.map((node) => ({
-    node,
-    score: scoreNode(node, query, tokens),
-  }))
-    .filter((entry) => entry.score > 0)
-    .sort((a, b) => b.score - a.score);
+  const ranked = fuzzyRagRank(CALISTHENICS_KB, query, {
+    getFields: kbNodeFields,
+    minScore: 36,
+  });
 
   const picked: SkillNode[] = [];
   const pinned = pinnedId ? getSkill(pinnedId) ?? getNode(pinnedId) : undefined;
@@ -97,10 +60,10 @@ export function retrieveNodes(query: string, limit = 3, pinnedId?: string): Skil
   }
 
   for (const entry of ranked) {
-    if (picked.some((node) => node.id === entry.node.id)) {
+    if (picked.some((node) => node.id === entry.item.id)) {
       continue;
     }
-    picked.push(entry.node);
+    picked.push(entry.item);
     if (picked.length >= limit) {
       break;
     }
@@ -116,82 +79,37 @@ export function retrieveNodes(query: string, limit = 3, pinnedId?: string): Skil
   return picked.slice(0, limit);
 }
 
-function corpusText(exercise: BodyweightExercise): string {
-  return [
-    exercise.name,
-    exercise.level,
-    exercise.category,
-    ...exercise.primaryMuscles,
-    ...exercise.secondaryMuscles,
-    ...exercise.instructions,
-  ].join(" ");
-}
-
-function bm25Score(queryTokens: string[], document: string, avgLen: number): number {
-  const docTokens = tokenize(document);
-  if (docTokens.length === 0 || queryTokens.length === 0) return 0;
-  const tf = new Map<string, number>();
-  for (const token of docTokens) {
-    tf.set(token, (tf.get(token) ?? 0) + 1);
-  }
-  const k1 = 1.2;
-  const b = 0.75;
-  let score = 0;
-  for (const token of queryTokens) {
-    const freq = tf.get(token) ?? 0;
-    if (!freq) continue;
-    const idf = Math.log(1 + 1 / (1 + freq));
-    score +=
-      idf *
-      ((freq * (k1 + 1)) /
-        (freq + k1 * (1 - b + b * (docTokens.length / Math.max(avgLen, 1)))));
-  }
-  return score;
-}
-
 export function retrieveCorpus(query: string, limit = 3): BodyweightExercise[] {
-  const tokens = tokenize(query);
-  const avgLen =
-    BODYWEIGHT_CORPUS.reduce((sum, exercise) => sum + tokenize(corpusText(exercise)).length, 0) /
-    Math.max(BODYWEIGHT_CORPUS.length, 1);
-  return BODYWEIGHT_CORPUS.map((exercise) => ({
-    exercise,
-    score:
-      bm25Score(tokens, corpusText(exercise), avgLen) +
-      (tokens.some((token) => exercise.name.toLowerCase().includes(token)) ? 2 : 0),
-  }))
-    .filter((entry) => entry.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit)
-    .map((entry) => entry.exercise);
+  return fuzzyRagRank(BODYWEIGHT_CORPUS, query, {
+    getFields: corpusFields,
+    minScore: 34,
+    limit,
+  }).map((entry) => entry.item);
 }
 
-function nameRank(query: string, name: string): number {
-  const q = query.trim().toLowerCase();
-  const n = name.toLowerCase();
-  if (!q) return 0;
-  if (n === q) return 100;
-  if (n.startsWith(q) || n.split(/[^a-z0-9]+/).includes(q)) return 80;
-  if (n.includes(q)) return 60;
-  const tokens = tokenize(query);
-  if (tokens.length > 0 && tokens.every((token) => n.includes(token))) return 40;
-  return 0;
+function muscleMatches(exercise: BodyweightExercise, muscle: string): boolean {
+  const trimmed = muscle.trim();
+  if (!trimmed) return true;
+  const hay = [...exercise.primaryMuscles, ...exercise.secondaryMuscles].join(" ");
+  return scoreQueryAgainstText(trimmed, hay, 1) >= 28;
 }
 
 export function searchLibrary(query: string, muscle = "", level = ""): BodyweightExercise[] {
-  const tokens = tokenize(query);
-  return BODYWEIGHT_CORPUS.filter((exercise) => {
-    const haystack = corpusText(exercise).toLowerCase();
-    const matchesQuery = tokens.length === 0 || tokens.every((token) => haystack.includes(token));
-    const matchesMuscle =
-      !muscle ||
-      exercise.primaryMuscles.includes(muscle) ||
-      exercise.secondaryMuscles.includes(muscle);
+  const filtered = BODYWEIGHT_CORPUS.filter((exercise) => {
     const matchesLevel = !level || exercise.level === level;
-    return matchesQuery && matchesMuscle && matchesLevel;
-  })
-    .sort((a, b) => nameRank(query, b.name) - nameRank(query, a.name) || a.name.localeCompare(b.name))
-    .slice(0, 40);
+    return matchesLevel && muscleMatches(exercise, muscle);
+  });
+
+  if (prepareQueryTokens(query).length === 0) {
+    return filtered.sort((a, b) => a.name.localeCompare(b.name)).slice(0, 40);
+  }
+
+  return fuzzyRank(filtered, query, {
+    getFields: corpusFields,
+    limit: 40,
+    minScore: 28,
+    requireAllTokens: true,
+  }).map((entry) => entry.item);
 }
 
 export function retrieveGrounding(query: string, pinnedId?: string): {
@@ -200,11 +118,15 @@ export function retrieveGrounding(query: string, pinnedId?: string): {
   sourceIds: string[];
 } {
   const nodes = retrieveNodes(query, 3, pinnedId);
-  const treeHits = SKILL_TREE.filter((node) =>
-    tokenize(query).some((token) =>
-      `${node.name} ${node.aliases.join(" ")}`.toLowerCase().includes(token),
-    ),
-  ).slice(0, 2);
+  const treeHits = fuzzyRagRank(SKILL_TREE, query, {
+    getFields: (node) => [
+      { text: node.name, weight: 1.2 },
+      { text: node.aliases.join(" "), weight: 1 },
+      { text: node.id.replace(/-/g, " "), weight: 0.45 },
+    ],
+    minScore: 40,
+    limit: 2,
+  }).map((entry) => entry.item);
   const exercises = retrieveCorpus(query, 3);
   const merged = [...nodes];
   for (const node of treeHits) {

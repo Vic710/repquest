@@ -15,6 +15,7 @@ import {
   FOLLOWED_PROGRAM_STORAGE_KEY,
   PROGRAMS_CATALOG,
   filterPrograms,
+  searchPrograms,
   formatProgramTarget,
   programDayToActiveSession,
   type EvidenceProgram,
@@ -44,6 +45,7 @@ export function ProgramsLibrary({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [evidenceOpenId, setEvidenceOpenId] = useState<string | null>(null);
   const [showAllPrograms, setShowAllPrograms] = useState(false);
+  const [programSearchQuery, setProgramSearchQuery] = useState("");
 
   useEffect(() => {
     try {
@@ -63,8 +65,9 @@ export function ProgramsLibrary({
           : chip === "no-equipment"
             ? { noEquipmentOnly: true }
             : {};
-    return filterPrograms(PROGRAMS_CATALOG, filter);
-  }, [chip]);
+    const filtered = filterPrograms(PROGRAMS_CATALOG, filter);
+    return searchPrograms(filtered, programSearchQuery);
+  }, [chip, programSearchQuery]);
 
   const visiblePrograms = useMemo(() => {
     if (showAllPrograms || chip !== "all") return programs;
@@ -101,7 +104,19 @@ export function ProgramsLibrary({
         <TargetIcon size={22} className="shrink-0 text-[#ea580c]" aria-hidden />
       </div>
 
-      <div className="flex max-w-full gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <input
+        type="search"
+        value={programSearchQuery}
+        onChange={(event) => {
+          setProgramSearchQuery(event.target.value);
+          setShowAllPrograms(true);
+        }}
+        aria-label="Search programs by name or exercises"
+        placeholder="Search plans & programs"
+        className="mt-3 min-h-[44px] w-full rounded-2xl border border-white/[0.08] bg-[#191918] px-3 py-2 text-sm"
+      />
+
+      <div className="mt-3 flex max-w-full gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {CHIPS.map((item) => (
           <button
             key={item.id}
@@ -121,6 +136,11 @@ export function ProgramsLibrary({
         ))}
       </div>
 
+      {programs.length === 0 && programSearchQuery.trim() ? (
+        <p className="mt-3 rounded-2xl border border-white/10 bg-white/5 px-3 py-4 text-sm text-[#9b9993]">
+          No programs match that search.
+        </p>
+      ) : null}
       <ul className="mt-3 space-y-3">
         {visiblePrograms.map((program) => (
           <ProgramCard

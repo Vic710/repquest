@@ -1,3 +1,4 @@
+import { scoreQueryAgainstText } from "@/lib/fuzzySearch";
 import type { FormMovementId } from "@/lib/pose";
 import { skillsForTrack, getSkill, prerequisitesMet } from "@/data/skill-tree";
 import type { ProgressLogSlice } from "@/lib/progress";
@@ -48,12 +49,11 @@ function nodeMatchTokens(node: SkillNode): string[] {
 }
 
 export function logMatchesSkillNode(log: ProgressLogSlice, node: SkillNode): boolean {
-  const logName = normalizeName(log.exerciseName);
+  const logName = log.exerciseName.trim();
   if (!logName) return false;
-  return nodeMatchTokens(node).some((token) => {
-    if (token.length < 3) return logName === token;
-    return logName.includes(token) || token.includes(logName);
-  });
+  const hay = nodeMatchTokens(node).join(" ");
+  if (scoreQueryAgainstText(logName, hay, 1) >= 28) return true;
+  return scoreQueryAgainstText(hay, logName, 1) >= 28;
 }
 
 function benchmarkDescribesReps(benchmark: string): boolean {

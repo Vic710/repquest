@@ -1,11 +1,9 @@
 import { CALISTHENICS_KB, getNode } from "@/data/calisthenics-kb";
+import { normalizeSearchText, scoreQueryAgainstText } from "@/lib/fuzzySearch";
 import type { SkillNode } from "@/lib/types";
 
 function normalize(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
+  return normalizeSearchText(value);
 }
 
 const ID_ALIASES: Record<string, string> = {
@@ -42,14 +40,12 @@ export function skillNodeForExercise(exerciseId: string, exerciseName: string): 
   });
   if (direct) return direct;
 
-  return CALISTHENICS_KB.find((node) => {
-    const nodeNorm = normalize(node.name);
-    if (nameNorm.includes(nodeNorm) || nodeNorm.includes(nameNorm)) return true;
-    return node.aliases?.some((alias) => {
-      const aliasNorm = normalize(alias);
-      return nameNorm.includes(aliasNorm) || aliasNorm.includes(nameNorm);
-    });
-  });
+  const ranked = CALISTHENICS_KB.map((node) => {
+    const hay = [node.name, ...(node.aliases ?? [])].join(" ");
+    return { node, score: scoreQueryAgainstText(exerciseName, hay, 1) };
+  }).filter((entry) => entry.score >= 28);
+  ranked.sort((a, b) => b.score - a.score);
+  return ranked[0]?.node;
 }
 
 export function easierRegressionNode(node: SkillNode): SkillNode | undefined {
