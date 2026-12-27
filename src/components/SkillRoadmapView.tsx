@@ -97,7 +97,10 @@ export function SkillRoadmapPanel({
     options?: { recordHistory?: boolean },
   ) => void;
 }) {
-  const [viewInternal, setViewInternal] = useState<"web" | "list">("web");
+  const [viewInternal, setViewInternal] = useState<"web" | "list">(() => {
+    if (typeof window === "undefined") return "web";
+    return window.matchMedia("(max-width: 639px)").matches ? "list" : "web";
+  });
   const [webNodeInternal, setWebNodeInternal] = useState("pullup");
   const view = viewMode ?? viewInternal;
   const webNodeId = webNodeIdControlled ?? webNodeInternal;

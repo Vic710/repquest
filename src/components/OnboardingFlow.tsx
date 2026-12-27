@@ -50,7 +50,7 @@ const STARTING_LABELS: Record<OnboardingStartingPoint, string> = {
 const VIBE_OPTIONS: { id: CoachPersona; label: string }[] = [
   { id: "encouraging", label: "Supportive" },
   { id: "drill_sergeant", label: "Strict" },
-  { id: "gym_bro", label: "Hinglish" },
+  { id: "gym_bro", label: "Hype" },
 ];
 
 function markWalkthroughSeen(): void {
@@ -206,14 +206,18 @@ export function OnboardingFlow({
             ) : (
               <span className="w-10" />
             )}
-            <button
-              type="button"
-              onClick={() => void finishSkip()}
-              disabled={saving}
-              className="min-h-[44px] rounded-full px-3 text-sm font-semibold text-[#94A0B4]"
-            >
-              Skip
-            </button>
+            {step !== "welcome" && step !== "payoff" ? (
+              <button
+                type="button"
+                onClick={() => void finishSkip()}
+                disabled={saving}
+                className="min-h-[44px] rounded-full px-3 text-sm font-semibold text-[#94A0B4]"
+              >
+                Skip
+              </button>
+            ) : (
+              <span className="w-10" />
+            )}
           </div>
           {showProgress ? (
             <div className="mt-3">
@@ -233,7 +237,13 @@ export function OnboardingFlow({
           ) : null}
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div
+          className={`min-h-0 flex-1 px-4 py-4 ${
+            step === "language"
+              ? "flex flex-col overflow-hidden pb-0"
+              : "overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))]"
+          }`}
+        >
           {step === "welcome" ? (
             <div className="mx-auto flex max-w-md flex-col justify-center py-8">
               <h1 className="font-[family-name:var(--font-bebas)] text-4xl leading-tight text-[#F4F6F8]">
@@ -361,58 +371,63 @@ export function OnboardingFlow({
           ) : null}
 
           {step === "language" ? (
-            <MotionStep title="Coach language & vibe">
-              <div className="space-y-3">
-                {ONBOARDING_LANGUAGE_OPTIONS.map((option) => (
-                  <div
-                    key={option.code}
-                    className={`rounded-2xl border p-3 ${
-                      draft.language === option.code
-                        ? "border-[#C8F135]/50 bg-[#C8F135]/10"
-                        : "border-white/[0.08] bg-[#0A0B0E]/80"
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left"
-                      onClick={() => setDraft((d) => ({ ...d, language: option.code }))}
+            <div className="mx-auto flex min-h-0 max-w-md flex-1 flex-col">
+              <h2 className="shrink-0 text-2xl font-bold text-[#F4F6F8]">Coach language & vibe</h2>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-4">
+                <div className="grid grid-cols-2 gap-2">
+                  {ONBOARDING_LANGUAGE_OPTIONS.map((option) => (
+                    <div
+                      key={option.code}
+                      className={`rounded-xl border px-2.5 py-2 ${
+                        draft.language === option.code
+                          ? "border-[#C8F135]/50 bg-[#C8F135]/10"
+                          : "border-white/[0.08] bg-[#0A0B0E]/80"
+                      }`}
                     >
-                      <span className="font-indic-script text-base font-semibold text-[#F4F6F8]">
-                        {option.scriptLabel}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={hearBusy === option.code}
-                      onClick={() => void hearCoach(option.code)}
-                      className="mt-2 min-h-[40px] rounded-full border border-white/15 px-3 text-xs font-semibold text-[#C8F135]"
-                    >
-                      ▶ Hear coach
-                    </button>
-                  </div>
-                ))}
+                      <button
+                        type="button"
+                        className="flex min-h-[40px] w-full items-center text-left"
+                        onClick={() => setDraft((d) => ({ ...d, language: option.code }))}
+                      >
+                        <span className="font-indic-script line-clamp-2 text-sm font-semibold leading-snug text-[#F4F6F8]">
+                          {option.scriptLabel}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={hearBusy === option.code}
+                        onClick={() => void hearCoach(option.code)}
+                        className="mt-1.5 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/15 px-2 text-[10px] font-semibold text-[#C8F135]"
+                      >
+                        ▶ Hear coach
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wider text-[#94A0B4]">
+                  Vibe
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {VIBE_OPTIONS.map((vibe) => (
+                    <Chip
+                      key={vibe.id}
+                      selected={draft.coachPersona === vibe.id}
+                      onClick={() => setDraft((d) => ({ ...d, coachPersona: vibe.id }))}
+                      label={vibe.label}
+                    />
+                  ))}
+                </div>
               </div>
-              <p className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wider text-[#94A0B4]">
-                Vibe
-              </p>
-              <div className="mb-6 flex flex-wrap gap-2">
-                {VIBE_OPTIONS.map((vibe) => (
-                  <Chip
-                    key={vibe.id}
-                    selected={draft.coachPersona === vibe.id}
-                    onClick={() => setDraft((d) => ({ ...d, coachPersona: vibe.id }))}
-                    label={vibe.label}
-                  />
-                ))}
+              <div className="shrink-0 border-t border-white/[0.08] bg-[#0A0C10] px-0 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+                <button
+                  type="button"
+                  onClick={() => setStep("payoff")}
+                  className="rq-btn-primary min-h-[56px] w-full rounded-2xl font-bold"
+                >
+                  Build my Week 1
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setStep("payoff")}
-                className="rq-btn-primary min-h-[56px] w-full rounded-2xl font-bold"
-              >
-                Build my Week 1
-              </button>
-            </MotionStep>
+            </div>
           ) : null}
 
           {step === "payoff" ? (
@@ -457,7 +472,7 @@ export function OnboardingFlow({
                     type="button"
                     disabled={saving}
                     onClick={() => void finishGoHome()}
-                    className="mt-3 min-h-[48px] w-full rounded-2xl border border-white/15 text-sm font-semibold text-[#F4F6F8]"
+                    className="mt-4 min-h-[44px] w-full text-sm font-semibold text-[#94A0B4] underline-offset-4 hover:text-[#F4F6F8] hover:underline"
                   >
                     Go to Home
                   </button>

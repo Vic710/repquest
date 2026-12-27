@@ -356,9 +356,8 @@ export function GuidedWorkoutMode({
           <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl text-[#F4F6F8]">
             30-Day New Year Resolution
           </h2>
-          <p className="mt-2 max-w-2xl text-sm text-[#94A0B4]">
-            Pick a skill goal, follow today&apos;s sets, and let the rest timer plus coach voice cue keep the
-            session moving.
+          <p className="mt-2 max-w-2xl text-sm leading-snug text-[#94A0B4]">
+            Hit Start today&apos;s workout — rest timer and voice cues handle the pacing.
           </p>
         </div>
         <div className="rounded-2xl border border-[#C8F135]/25 bg-[var(--accent-soft)] px-4 py-3 text-sm">
@@ -542,13 +541,14 @@ export function GuidedWorkoutMode({
                       type="button"
                       disabled={done || busySet !== null}
                       onClick={() => void logSet(exercise, setNumber)}
-                      className={`min-h-[44px] rounded-full px-3 py-1.5 text-xs font-semibold ${
+                      aria-label={done ? `Set ${setNumber} logged` : `Quick log set ${setNumber}`}
+                      className={`flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border px-2 text-xs font-medium ${
                         done
-                          ? "bg-[var(--accent-soft)] text-[#C8F135]"
-                          : "bg-[#C8F135] text-[#0A0C10] disabled:opacity-50"
+                          ? "border-[#C8F135]/40 bg-[#C8F135]/15 text-[#C8F135]"
+                          : "border-white/10 bg-white/[0.04] text-[#94A0B4] hover:border-white/20 hover:text-[#c5d0e0] disabled:opacity-50"
                       }`}
                     >
-                      {done ? "Logged ✓" : `Log Set ${setNumber}`}
+                      {done ? "✓" : setNumber}
                     </button>
                   );
                 })}

@@ -19,9 +19,15 @@ import { ClonedVoiceToggle } from "@/components/ClonedVoiceToggle";
 import { ExcuseDestroyerSheet } from "@/components/ExcuseDestroyerSheet";
 import { FormHubSegment } from "@/components/FormHubSegment";
 import { TodaysSessionCard } from "@/components/TodaysSessionCard";
-import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
+import { sessionFromPlanDay, type ActiveWorkoutSession } from "@/lib/activeWorkout";
 import { resolvePlanDayForAthlete } from "@/lib/athletePlan";
-import { isAthleteLevel, isResolutionGoal } from "@/lib/workoutPlans";
+import { preferFormHubLive, setFormHubPreferLive } from "@/lib/formHubPref";
+import {
+  generateResolutionPlan,
+  getPlanCompletionStats,
+  isAthleteLevel,
+  isResolutionGoal,
+} from "@/lib/workoutPlans";
 import {
   IDLE_COACH_PIPELINE,
   publishCoachPipeline,
@@ -223,7 +229,10 @@ export function Dashboard({
     },
     [],
   );
-  const [roadmapSubView, setRoadmapSubView] = useState<"web" | "list">("web");
+  const [roadmapSubView, setRoadmapSubView] = useState<"web" | "list">(() => {
+    if (typeof window === "undefined") return "web";
+    return window.matchMedia("(max-width: 639px)").matches ? "list" : "web";
+  });
   const [skillsWebNode, setSkillsWebNode] = useState("pullup");
   const commitScreen = useCommitAppScreen();
 
@@ -516,6 +525,7 @@ export function Dashboard({
   const formHubMode = view === "tutorial" ? "guide" : "live";
   const switchFormHub = useCallback(
     (mode: "guide" | "live") => {
+      setFormHubPreferLive(mode === "live");
       if (mode === "guide") {
         navigateTo("tutorial");
         commitScreen({ rqTab: "tutorial", rqSkillNode: selectedNodeId });
@@ -531,6 +541,18 @@ export function Dashboard({
     },
     [commitScreen, formPanelModePick, navigateTo, selectedNodeId],
   );
+
+  const startTodayPlanWorkout = useCallback(() => {
+    if (!journey || !onStartWorkout) return;
+    const { goal, level } = journey.profile;
+    if (!isResolutionGoal(goal) || !isAthleteLevel(level)) return;
+    const plan = generateResolutionPlan(goal, level);
+    const stats = getPlanCompletionStats(plan, journey.completedDays ?? []);
+    const dayNumber = stats.nextIncompleteDay ?? 1;
+    const day = resolvePlanDayForAthlete(goal, level, dayNumber, journey.userProfile.equipment);
+    onStartWorkout(sessionFromPlanDay(day, player.language));
+    navigateTo("dashboard");
+  }, [journey, navigateTo, onStartWorkout, player.language]);
 
   const handleRoadmapPractice3D = useCallback(
     (node: SkillNode, entry: SkillRoadmapEntry) => {
@@ -1296,25 +1318,20 @@ export function Dashboard({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <TrophyIcon size={16} className="shrink-0 text-[#C8F135]" />
-                <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">
                   Rank
                 </p>
               </div>
-              <p className="mt-0.5 truncate text-sm font-semibold text-[#F4F6F8]">{rankTitle(level)}</p>
+              <p className="mt-0.5 text-sm font-semibold leading-snug text-[#F4F6F8]">{rankTitle(level)}</p>
               <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/10">
                 <div
                   className="h-full rounded-full bg-[#C8F135] transition-[width] duration-500"
                   style={{ width: `${(xpBar.current / xpBar.needed) * 100}%` }}
                 />
               </div>
-              <p className="mt-0.5 truncate text-[10px] text-[#94A0B4]">{rankProgress.label}</p>
+              <p className="mt-0.5 text-[10px] leading-snug text-[#94A0B4]">{rankProgress.label}</p>
             </div>
           </div>
-        ) : null}
-        {view === "dashboard" ? (
-          <p className="mx-auto max-w-7xl border-t border-white/[0.06] px-4 py-2 text-center text-sm text-[#c5d0e0] md:text-left">
-            Voice-first calisthenics coach in Hinglish & 6 Indic languages.
-          </p>
         ) : null}
       </header>
 
@@ -1331,6 +1348,10 @@ export function Dashboard({
             key={id}
             type="button"
             onClick={() => {
+              if (id === "form") {
+                navigateTo(preferFormHubLive() ? "form" : "tutorial");
+                return;
+              }
               navigateTo(id);
             }}
             className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold ${
@@ -1613,6 +1634,7 @@ export function Dashboard({
           <ProgressJourney
             snapshot={journey}
             language={player.language}
+            onStartTodayWorkout={startTodayPlanWorkout}
             onDeleteLog={(logId) => {
               void fetch(`/api/logs/${encodeURIComponent(logId)}`, { method: "DELETE" })
                 .then((response) => (response.ok ? response.json() : null))
@@ -1628,11 +1650,16 @@ export function Dashboard({
 
         <section className={`grid gap-3 lg:grid-cols-12 ${view === "dashboard" ? "" : "hidden"}`}>
           <article className="rq-card rounded-2xl p-4 md:p-3 lg:col-span-5">
+            <details className="group">
+              <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-2 marker:content-none">
+                <span className="text-sm font-semibold text-[#F4F6F8]">Log another way</span>
+                <span className="text-xs font-medium text-[#C8F135] group-open:hidden">Show</span>
+                <span className="hidden text-xs font-medium text-[#94A0B4] group-open:inline">Hide</span>
+              </summary>
+              <div className="mt-3 border-t border-white/[0.06] pt-3">
             <div className="mb-3 flex flex-col gap-2 md:mb-2 md:flex-row md:flex-wrap md:items-end md:justify-between">
               <div className="min-w-0">
-                <h2 className="text-lg font-semibold leading-snug text-[#F4F6F8]">
-                  Log by voice or ask a form question
-                </h2>
+                <p className="text-sm text-[#94A0B4]">Voice log, manual entry, or cloned coach voice</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-[#94A0B4]">
@@ -1781,6 +1808,8 @@ export function Dashboard({
                 </button>
               </div>
             </form>
+              </div>
+            </details>
           </article>
 
           <article

@@ -618,7 +618,7 @@ export function FormChecker({
         return (
           <>
             <div className="rq-chip-scroll-fade mb-3">
-              <div className="rq-pill-scroll max-w-full">
+              <div className="rq-pill-scroll flex max-w-full flex-nowrap gap-2 overflow-x-auto">
                 {FORM_MOVEMENTS.map((item) => (
                   <button
                     key={item.id}
@@ -636,24 +636,24 @@ export function FormChecker({
               </div>
             </div>
 
-            <div className="mb-3 flex max-w-full flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => void startWebcam()}
-                className="min-h-[44px] shrink-0 rounded-full bg-[#C8F135] px-4 py-2 text-sm font-bold text-[#0A0C10]"
-              >
-                Start Camera
-              </button>
+            <div className="mb-3 flex max-w-full gap-2">
               <button
                 type="button"
                 onClick={toggleLiveDemo}
-                className={`min-h-[44px] shrink-0 rounded-full px-4 py-2 text-sm font-bold ${
+                className={`min-h-[48px] flex-1 rounded-full px-4 py-2 text-sm font-bold ${
                   liveDemo
-                    ? "bg-[#C8F135] text-[#0A0C10]"
-                    : "border border-[#C8F135]/50 bg-[#C8F135]/15 text-[#eaffb0]"
+                    ? "border border-white/15 bg-white/10 text-[#F4F6F8]"
+                    : "bg-[#C8F135] text-[#0A0C10]"
                 }`}
               >
                 {liveDemo ? "Stop Live Demo" : "Try Live Demo"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void startWebcam()}
+                className="min-h-[48px] shrink-0 rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-[#F4F6F8]"
+              >
+                Start Camera
               </button>
             </div>
 

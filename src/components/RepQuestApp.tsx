@@ -41,6 +41,7 @@ import type { LanguageCode } from "@/lib/types";
 import type { FormMovementId } from "@/lib/pose";
 import type { CelebrationKind } from "@/lib/habit";
 import { isAthleteLevel, isResolutionGoal } from "@/lib/workoutPlans";
+import { preferFormHubLive } from "@/lib/formHubPref";
 import { commitAppScreen, type AppView } from "@/lib/rqBackNav";
 import { useAppScreenHistoryRestore, useSeedAppHistory } from "@/lib/useAppScreenHistory";
 import { useOverlayBackNav } from "@/lib/useOverlayBackNav";
@@ -228,11 +229,12 @@ export function RepQuestApp() {
   const navHighlight = tabForNavHighlight(view);
 
   const openPrimaryTab = useCallback((tab: PrimaryTab) => {
-    const next: AppView = tab;
-    if (next === view || (tab === "form" && view === "tutorial")) {
-      if (tab === "form" && view !== "form") {
-        setView("form");
-        commitAppScreen({ rqTab: "form" });
+    const next: AppView =
+      tab === "form" ? (preferFormHubLive() ? "form" : "tutorial") : tab;
+    if (next === view || (tab === "form" && (view === "form" || view === "tutorial"))) {
+      if (tab === "form" && view !== next) {
+        setView(next);
+        commitAppScreen({ rqTab: next });
       }
       return;
     }

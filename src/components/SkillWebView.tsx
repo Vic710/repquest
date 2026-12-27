@@ -507,15 +507,16 @@ function SkillWebNodeGlyph({
                 return breakAt > 5 ? `${node.label.slice(0, breakAt)}…` : `${node.label.slice(0, 13)}…`;
               })()
             : node.label;
-        const labelWidth = Math.min(showFull ? 168 : 120, labelText.length * (showFull ? 5.8 : 6.2) + 14);
+        const labelWidth = Math.min(showFull ? 188 : 132, labelText.length * (showFull ? 6.4 : 6.8) + 16);
         const labelY = node.y + radius + 14;
+        const labelFontSize = showFull ? 12 : 12;
         return (
           <>
             <rect
               x={node.x - labelWidth / 2}
-              y={labelY - 10}
+              y={labelY - 11}
               width={labelWidth}
-              height={showFull && labelText.length > 18 ? 28 : 16}
+              height={showFull && labelText.length > 18 ? 32 : 18}
               rx={8}
               fill="rgba(10,12,16,0.88)"
             />
@@ -524,7 +525,7 @@ function SkillWebNodeGlyph({
               y={labelY}
               textAnchor="middle"
               fill={node.status === "locked" ? "#94A0B4" : "#f4f6f8"}
-              fontSize={showFull ? 10 : 11}
+              fontSize={labelFontSize}
               fontWeight={600}
             >
               {showFull && labelText.length > 22 ? (
@@ -670,7 +671,7 @@ function SkillWebInspector({
         <button
           type="button"
           onClick={onPractice3D}
-          className="rq-btn-primary inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold"
+          className="rq-btn-secondary inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold"
         >
           <CubeIcon size={16} />
           Practice in 3D
@@ -712,14 +713,15 @@ function SkillWebQuickLog({
   }) => Promise<void>;
 }) {
   const isHold = node.unit === "seconds";
-  const [value, setValue] = useState(() => Math.max(1, node.currentBest || 1));
+  const seedValue = Math.max(1, node.currentBest || node.target || 1);
+  const [value, setValue] = useState(seedValue);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setValue(Math.max(1, node.currentBest || 1));
+    setValue(Math.max(1, node.currentBest || node.target || 1));
     setError(null);
-  }, [node.id, node.currentBest]);
+  }, [node.id, node.currentBest, node.target]);
 
   const stepDown = () => setValue((v) => Math.max(1, v - 1));
   const stepUp = () => setValue((v) => Math.min(isHold ? 300 : 99, v + 1));
