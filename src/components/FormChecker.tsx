@@ -696,7 +696,10 @@ export function FormChecker({
       })()}
 
       <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="relative max-w-full overflow-hidden rounded-2xl border border-white/10 bg-black">
+        <div
+          className="relative max-w-full overflow-hidden rounded-2xl border border-white/10 bg-black"
+          data-no-tab-swipe=""
+        >
           <video ref={videoRef} className="hidden" playsInline muted />
           <canvas
             ref={canvasRef}

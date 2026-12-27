@@ -35,6 +35,8 @@ import type { FormMovementId } from "@/lib/pose";
 import type { CelebrationKind } from "@/lib/habit";
 import { isAthleteLevel, isResolutionGoal } from "@/lib/workoutPlans";
 import { preferFormHubLive } from "@/lib/formHubPref";
+import { InstaTabSwipeViewport } from "@/components/InstaTabSwipeViewport";
+import { PRIMARY_TAB_ORDER, primaryTabIndex } from "@/lib/tabSwipe/physics";
 import { commitAppScreen, type AppView } from "@/lib/rqBackNav";
 import { useAppScreenHistoryRestore, useSeedAppHistory } from "@/lib/useAppScreenHistory";
 import { useOverlayBackNav } from "@/lib/useOverlayBackNav";
@@ -114,6 +116,15 @@ export function RepQuestApp() {
   const [bossFight, setBossFight] = useState<BossFightLaunch | null>(null);
   const devResetRef = useRef<(() => void) | null>(null);
   const restoringRef = useRef(false);
+  const [mobileTabSwipe, setMobileTabSwipe] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const apply = () => setMobileTabSwipe(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
 
   useAppScreenHistoryRestore((state, reason) => {
     restoringRef.current = reason === "pop";
@@ -385,6 +396,119 @@ export function RepQuestApp() {
     setActiveSession(null);
   }
 
+  const swipeBlocked = Boolean(
+    activeSession ||
+      sarvamLabOpen ||
+      walkthroughOpen ||
+      (onboardingOpen && !journey?.userProfile?.onboardingCompleted) ||
+      bossFight ||
+      showShortcuts,
+  );
+
+  const activePrimaryIndex = primaryTabIndex(navHighlight);
+
+  const handleSwipeTabIndex = useCallback(
+    (index: number) => {
+      const tab = PRIMARY_TAB_ORDER[index];
+      if (!tab) return;
+      openPrimaryTab(tab as PrimaryTab);
+    },
+    [openPrimaryTab],
+  );
+
+  const planPanel = (
+    <>
+      <AppTopBar
+        language={planLanguage}
+        onLanguageChange={(code) => void applyPlanLanguage(code)}
+        onOpenSarvamLab={() => setSarvamLabOpen(true)}
+      />
+      <main className="mx-auto max-w-7xl overflow-x-hidden px-4 py-4">
+        <GuidedWorkoutModeLazy
+          key={`${goal ?? "first_pullup"}-${level ?? "beginner"}-${journey?.profile.preferredLanguage ?? "en-IN"}`}
+          goal={goal && isResolutionGoal(goal) ? goal : "first_pullup"}
+          level={level && isAthleteLevel(level) ? level : "beginner"}
+          languageCode={journey?.profile.preferredLanguage ?? "en-IN"}
+          coachPersona={journey?.userProfile?.coachPersona ?? "encouraging"}
+          equipment={journey?.userProfile?.equipment ?? "none"}
+          adaptiveMode={journey?.userProfile?.adaptiveMode ?? "none"}
+          onAdaptiveModeChange={(mode) => {
+            void fetch("/api/profile", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ adaptiveMode: mode }),
+            }).then(async (res) => {
+              if (res.ok) {
+                const data = (await res.json()) as { state: AthleteSnapshot };
+                setJourney(data.state);
+              }
+            });
+          }}
+          completedDays={journey?.completedDays ?? []}
+          currentStreak={journey?.profile.currentStreak ?? 0}
+          onCompleteSet={completeGuidedSet}
+          onCompleteDay={(dayNumber) => {
+            void completeGuidedDay(dayNumber);
+          }}
+          onStartWorkout={(day) => launchActiveWorkout(sessionFromPlanDay(day, planLanguage))}
+          onStartRecovery={launchActiveWorkout}
+          onRecoveryQuickComplete={async (group) => {
+            const response = await fetch("/api/profile", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "completeRecovery", soreGroup: group }),
+            });
+            if (response.ok) {
+              const data = (await response.json()) as { state: AthleteSnapshot };
+              setJourney(data.state);
+              setAnnounce("Recovery logged — +20 XP, streak protected.");
+            }
+          }}
+          onRecoveryAnnounce={setAnnounce}
+        />
+        <ProgramsLibraryLazy languageCode={planLanguage} onStartDay={launchActiveWorkout} />
+        <WarmupCollapsibleCard languageCode={planLanguage} />
+        <WorkoutBuilderCard
+          language={journey?.profile.preferredLanguage ?? "en-IN"}
+          level={level && isAthleteLevel(level) ? level : "beginner"}
+          onLogged={notePersistedLog}
+          onStartWorkout={(plan) =>
+            launchActiveWorkout(sessionFromBuilderPlan(plan.title, plan.exercises, planLanguage))
+          }
+        />
+      </main>
+    </>
+  );
+
+  function dashboardViewForTab(tab: PrimaryTab): AppView {
+    if (tab === "form") return preferFormHubLive() ? "form" : "tutorial";
+    return tab;
+  }
+
+  const dashboardPanel = (tab: PrimaryTab) => (
+    <DashboardLazy
+      view={dashboardViewForTab(tab)}
+      hideNav
+      snapshot={journey}
+      onSnapshot={setJourney}
+      onPersistedLog={notePersistedLog}
+      onAnnounce={setAnnounce}
+      onOpenSarvamLab={() => setSarvamLabOpen(true)}
+      onChangeView={openView}
+      onStartWorkout={launchActiveWorkout}
+      formMovementPick={formMovementPick}
+      onFormMovementPick={setFormMovementPick}
+      onLaunchBossFight={setBossFight}
+      devResetRef={devResetRef}
+    />
+  );
+
+  const renderSwipePanel = (index: number) => {
+    const tab = PRIMARY_TAB_ORDER[index];
+    if (tab === "plan") return planPanel;
+    return dashboardPanel(tab as PrimaryTab);
+  };
+
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#111110] max-md:pb-[calc(108px+env(safe-area-inset-bottom,0px))] md:pb-8">
       {pausedWorkout ? (
@@ -417,75 +541,16 @@ export function RepQuestApp() {
         ))}
       </nav>
 
-      {view === "plan" ? (
-        <>
-          <AppTopBar
-            language={planLanguage}
-            onLanguageChange={(code) => void applyPlanLanguage(code)}
-            onOpenSarvamLab={() => setSarvamLabOpen(true)}
-          />
-          <main className="mx-auto max-w-7xl overflow-x-hidden px-4 py-4">
-          <GuidedWorkoutModeLazy
-            key={`${goal ?? "first_pullup"}-${level ?? "beginner"}-${journey?.profile.preferredLanguage ?? "en-IN"}`}
-            goal={goal && isResolutionGoal(goal) ? goal : "first_pullup"}
-            level={level && isAthleteLevel(level) ? level : "beginner"}
-            languageCode={journey?.profile.preferredLanguage ?? "en-IN"}
-            coachPersona={journey?.userProfile?.coachPersona ?? "encouraging"}
-            equipment={journey?.userProfile?.equipment ?? "none"}
-            adaptiveMode={journey?.userProfile?.adaptiveMode ?? "none"}
-            onAdaptiveModeChange={(mode) => {
-              void fetch("/api/profile", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ adaptiveMode: mode }),
-              }).then(async (res) => {
-                if (res.ok) {
-                  const data = (await res.json()) as { state: AthleteSnapshot };
-                  setJourney(data.state);
-                }
-              });
-            }}
-            completedDays={journey?.completedDays ?? []}
-            currentStreak={journey?.profile.currentStreak ?? 0}
-            onCompleteSet={completeGuidedSet}
-            onCompleteDay={(dayNumber) => {
-              void completeGuidedDay(dayNumber);
-            }}
-            onStartWorkout={(day) =>
-              launchActiveWorkout(sessionFromPlanDay(day, planLanguage))
-            }
-            onStartRecovery={launchActiveWorkout}
-            onRecoveryQuickComplete={async (group) => {
-              const response = await fetch("/api/profile", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ action: "completeRecovery", soreGroup: group }),
-              });
-              if (response.ok) {
-                const data = (await response.json()) as { state: AthleteSnapshot };
-                setJourney(data.state);
-                setAnnounce("Recovery logged — +20 XP, streak protected.");
-              }
-            }}
-            onRecoveryAnnounce={setAnnounce}
-          />
-          <ProgramsLibraryLazy
-            languageCode={planLanguage}
-            onStartDay={launchActiveWorkout}
-          />
-          <WarmupCollapsibleCard languageCode={planLanguage} />
-          <WorkoutBuilderCard
-            language={journey?.profile.preferredLanguage ?? "en-IN"}
-            level={level && isAthleteLevel(level) ? level : "beginner"}
-            onLogged={notePersistedLog}
-            onStartWorkout={(plan) =>
-              launchActiveWorkout(
-                sessionFromBuilderPlan(plan.title, plan.exercises, planLanguage),
-              )
-            }
-          />
-          </main>
-        </>
+      {mobileTabSwipe ? (
+        <InstaTabSwipeViewport
+          activeIndex={activePrimaryIndex}
+          tabCount={PRIMARY_TAB_ORDER.length}
+          disabled={swipeBlocked}
+          onIndexCommit={handleSwipeTabIndex}
+          renderPanel={(index) => renderSwipePanel(index)}
+        />
+      ) : view === "plan" ? (
+        planPanel
       ) : (
         <DashboardLazy
           view={view}
@@ -575,7 +640,11 @@ export function RepQuestApp() {
       <div className="sr-only" aria-live="polite">
         {announce}
       </div>
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-[#111110]/90 backdrop-blur-md pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-[#111110]/90 backdrop-blur-md pb-[env(safe-area-inset-bottom)] md:hidden"
+        data-rq-no-tactile=""
+        aria-label="Main navigation"
+      >
         <div className="grid grid-cols-5">
           {mobileNav.map((item) => (
             <button
