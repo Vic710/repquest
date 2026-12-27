@@ -356,13 +356,15 @@ export function TutorialViewer(props: TutorialViewerProps) {
         ))}
       </div>
       {props.onTogglePlay ? (
-        <button
-          type="button"
-          onClick={props.onTogglePlay}
-          className="absolute right-3 top-3 z-20 min-h-[40px] rounded-full border border-white/15 bg-black/60 px-3 text-xs font-semibold text-[#F8FAFC] backdrop-blur-sm"
-        >
-          {props.playing ? "Pause" : "Play"}
-        </button>
+        <div className="absolute right-3 top-3 z-20">
+          <button
+            type="button"
+            onClick={props.onTogglePlay}
+            className="min-h-[40px] rounded-full border border-white/15 bg-black/60 px-3 text-xs font-semibold text-[#F8FAFC] backdrop-blur-sm"
+          >
+            {props.playing ? "Pause" : "Play"}
+          </button>
+        </div>
       ) : null}
       <p className="pointer-events-none absolute bottom-2 right-2 z-10 text-[10px] font-medium text-[#94A0B4]">
         Drag to orbit
