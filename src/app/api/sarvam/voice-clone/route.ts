@@ -11,6 +11,7 @@ export async function POST(request: Request) {
     "sarvam-voice-clone",
     LIMITS.voiceCloneAudioBytes,
     "heavy",
+    { verifyOnly: true },
   );
   if (blocked) return blocked;
 

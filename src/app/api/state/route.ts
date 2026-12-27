@@ -4,7 +4,7 @@ import { apiJson, requireAthleteId } from "@/lib/caller";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const userId = await requireAthleteId(request);
+  const userId = await requireAthleteId(request, { allowGuestMint: true });
   if (userId instanceof Response) {
     return userId;
   }

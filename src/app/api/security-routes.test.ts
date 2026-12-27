@@ -7,6 +7,7 @@ import { POST as postCoach } from "@/app/api/coach/route";
 import { POST as postProfile } from "@/app/api/profile/route";
 import { POST as postTts } from "@/app/api/tts/route";
 import { POST as postLid } from "@/app/api/sarvam/lid/route";
+import { POST as postVoiceClone } from "@/app/api/sarvam/voice-clone/route";
 import { POST as postLog } from "@/app/api/logs/route";
 import { resetDbForTests } from "@/lib/db";
 import { GUEST_COOKIE_NAME } from "@/lib/guestSession";
@@ -75,6 +76,17 @@ describe("production public guest sessions", () => {
     const setCookie = response.headers.get("set-cookie") ?? "";
     expect(setCookie).toContain(`${GUEST_COOKIE_NAME}=guest:`);
     expect(setCookie).not.toContain("tampered");
+  });
+
+  it("returns 401 for coach POST without an established guest cookie", async () => {
+    productionEnv();
+    const response = await postCoach(
+      new Request("http://localhost/api/coach", {
+        method: "POST",
+        body: JSON.stringify({ text: "8 pull ups" }),
+      }),
+    );
+    expect(response.status).toBe(401);
   });
 
   it("returns 401 for forged x-cursor-identity-v2 on coach", async () => {
@@ -226,5 +238,25 @@ describe("production caller auth on Sarvam and mutating routes (guest)", () => {
       }),
     );
     expect(response.status).toBe(200);
+  });
+
+  it("returns 401 for voice-clone in production without verified Cursor identity", async () => {
+    productionEnv();
+    const state = await getState(new Request("http://localhost/api/state"));
+    const value = (state.headers.get("set-cookie") ?? "").split(";")[0].split("=")[1];
+    const form = new FormData();
+    form.set("mode", "speak");
+    form.set("voice_id", "fallback-voice");
+    form.set("text", "Test");
+    form.set("language_code", "en-IN");
+
+    const response = await postVoiceClone(
+      new Request("http://localhost/api/sarvam/voice-clone", {
+        method: "POST",
+        headers: { cookie: `${GUEST_COOKIE_NAME}=${value}` },
+        body: form,
+      }),
+    );
+    expect(response.status).toBe(401);
   });
 });

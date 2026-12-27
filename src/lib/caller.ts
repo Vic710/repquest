@@ -1,5 +1,9 @@
 import { getIdentity, type IdentityFailureReason } from "../../cursor/identity";
-import { resolveGuestSession } from "@/lib/guestSession";
+import {
+  guestSetCookieHeader,
+  mintGuestAthleteId,
+  parseGuestCookie,
+} from "@/lib/guestSession";
 
 type CallerResolution =
   | {
@@ -29,7 +33,15 @@ function localAthleteId(request: Request): string {
   return "local-athlete";
 }
 
-async function resolveCaller(request: Request): Promise<CallerResolution | Response> {
+type ResolveCallerOptions = {
+  /** Mint a signed guest cookie only on session-establish routes (e.g. GET /api/state). */
+  allowGuestMint?: boolean;
+};
+
+async function resolveCaller(
+  request: Request,
+  options: ResolveCallerOptions = {},
+): Promise<CallerResolution | Response> {
   const cached = resolutionCache.get(request);
   if (cached) {
     return cached;
@@ -52,18 +64,45 @@ async function resolveCaller(request: Request): Promise<CallerResolution | Respo
     return response;
   }
 
-  const guest = resolveGuestSession(request);
-  const result: CallerResolution = {
-    ok: true,
-    athleteId: guest.athleteId,
-    rateLimitId: guest.athleteId,
-    setCookieHeader: guest.setCookieHeader,
-  };
-  if (guest.setCookieHeader) {
-    pendingGuestCookies.set(request, guest.setCookieHeader);
+  const guest = parseGuestCookie(request);
+  if (guest.valid) {
+    const result: CallerResolution = {
+      ok: true,
+      athleteId: guest.athleteId,
+      rateLimitId: guest.athleteId,
+    };
+    resolutionCache.set(request, result);
+    return result;
   }
-  resolutionCache.set(request, result);
-  return result;
+
+  if (options.allowGuestMint && process.env.NODE_ENV === "production") {
+    const athleteId = mintGuestAthleteId();
+    const setCookieHeader = guestSetCookieHeader(athleteId);
+    pendingGuestCookies.set(request, setCookieHeader);
+    const result: CallerResolution = {
+      ok: true,
+      athleteId,
+      rateLimitId: athleteId,
+      setCookieHeader,
+    };
+    resolutionCache.set(request, result);
+    return result;
+  }
+
+  if (process.env.NODE_ENV !== "production") {
+    const athleteId = localAthleteId(request);
+    const result: CallerResolution = {
+      ok: true,
+      athleteId,
+      rateLimitId: "local-dev-viewer",
+    };
+    resolutionCache.set(request, result);
+    return result;
+  }
+
+  const response = unauthorizedResponse("missing_header");
+  resolutionCache.set(request, response);
+  return response;
 }
 
 /** Attach a minted signed guest cookie when this request established a new session. */
@@ -96,6 +135,10 @@ export function apiJson(
 export async function requireSignedInCaller(
   request: Request,
 ): Promise<Response | null> {
+  if (process.env.NODE_ENV !== "production") {
+    return null;
+  }
+
   const identity = await getIdentity(request);
   if (identity.verified === true) {
     return null;
@@ -105,22 +148,23 @@ export async function requireSignedInCaller(
     return unauthorizedResponse(identity.reason);
   }
 
-  if (process.env.NODE_ENV !== "production") {
+  const guest = parseGuestCookie(request);
+  if (guest.valid) {
     return null;
   }
 
-  await resolveCaller(request);
-  return null;
+  return unauthorizedResponse("missing_header");
 }
 
 export async function requireAthleteId(
   request: Request,
+  options: ResolveCallerOptions = {},
 ): Promise<string | Response> {
   if (process.env.NODE_ENV !== "production") {
     return localAthleteId(request);
   }
 
-  const resolved = await resolveCaller(request);
+  const resolved = await resolveCaller(request, options);
   if (resolved instanceof Response) {
     return resolved;
   }
@@ -137,6 +181,10 @@ export async function requireAthleteId(
 export async function verifiedRateLimitCallerId(
   request: Request,
 ): Promise<string | Response> {
+  return establishedRateLimitId(request);
+}
+
+async function establishedRateLimitId(request: Request): Promise<string | Response> {
   if (process.env.NODE_ENV !== "production") {
     const identity = await getIdentity(request);
     if (identity.verified === true) {
@@ -145,14 +193,21 @@ export async function verifiedRateLimitCallerId(
     return "local-dev-viewer";
   }
 
-  const resolved = await resolveCaller(request);
-  if (resolved instanceof Response) {
-    return resolved;
+  const identity = await getIdentity(request);
+  if (identity.verified === true) {
+    return identity.sub;
   }
-  if (!resolved.ok) {
-    return resolved.response;
+
+  if (!isGuestEligibleReason(identity.reason)) {
+    return unauthorizedResponse(identity.reason);
   }
-  return resolved.rateLimitId;
+
+  const guest = parseGuestCookie(request);
+  if (guest.valid) {
+    return guest.athleteId;
+  }
+
+  return unauthorizedResponse("missing_header");
 }
 
 export function rateLimitKeyForVerifiedCaller(callerId: string): string {
@@ -162,7 +217,16 @@ export function rateLimitKeyForVerifiedCaller(callerId: string): string {
 export async function requireVerifiedCaller(
   request: Request,
 ): Promise<Response | null> {
-  return requireSignedInCaller(request);
+  if (process.env.NODE_ENV !== "production") {
+    return null;
+  }
+
+  const identity = await getIdentity(request);
+  if (identity.verified === true) {
+    return null;
+  }
+
+  return unauthorizedResponse(identity.reason);
 }
 
 /** Enforce verified or guest caller before SQLite writes or Sarvam calls. */

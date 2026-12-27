@@ -1,5 +1,6 @@
 import {
   attachGuestSessionIfNeeded,
+  requireSignedInCaller,
   requireVerifiedCaller,
   verifiedRateLimitCallerId,
 } from "@/lib/caller";
@@ -20,13 +21,21 @@ export function sarvamJsonResponse(
   return attachGuestSessionIfNeeded(request, Response.json(data, init));
 }
 
+type GuardSarvamOptions = {
+  /** Paid voice clone — verified Cursor viewers only (no guest sessions). */
+  verifyOnly?: boolean;
+};
+
 export async function guardSarvamRoute(
   request: Request,
   route: string,
   maxBytes: number,
   tier: RateLimitTier = "standard",
+  options: GuardSarvamOptions = {},
 ): Promise<Response | null> {
-  const unauthorized = await requireVerifiedCaller(request);
+  const unauthorized = options.verifyOnly
+    ? await requireVerifiedCaller(request)
+    : await requireSignedInCaller(request);
   if (unauthorized) {
     return attachGuestSessionIfNeeded(request, unauthorized);
   }
