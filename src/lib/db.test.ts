@@ -33,7 +33,7 @@ describe("sqlite persistence", () => {
     updateProfile("athlete-a", { xp: 1200, displayName: "Asha" });
 
     expect(first.userId).toBe("athlete-a");
-    expect(second.xp).toBe(980);
+    expect(second.xp).toBe(0);
     expect(first.currentStreak).toBe(0);
     expect(first.longestStreak).toBe(0);
     expect(ensureProfile("athlete-a").displayName).toBe("Asha");

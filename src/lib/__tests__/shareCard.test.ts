@@ -34,6 +34,8 @@ const baseSnapshot = (): AthleteSnapshot =>
       language: "en-IN",
       onboardingCompleted: true,
       dailyChallengeCompletedDate: null,
+      sessionMinutes: 30,
+      primaryFocus: "first_pullup",
       updatedAt: "2026-01-01T00:00:00.000Z",
     },
     player: {

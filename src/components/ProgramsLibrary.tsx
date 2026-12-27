@@ -68,7 +68,7 @@ export function ProgramsLibrary({
 
   const visiblePrograms = useMemo(() => {
     if (showAllPrograms || chip !== "all") return programs;
-    return programs.slice(0, 8);
+    return programs.slice(0, 2);
   }, [programs, showAllPrograms, chip]);
 
   const followProgram = useCallback((id: string) => {
@@ -140,7 +140,7 @@ export function ProgramsLibrary({
           />
         ))}
       </ul>
-      {programs.length > 8 && chip === "all" && !showAllPrograms ? (
+      {programs.length > 2 && chip === "all" && !showAllPrograms ? (
         <button
           type="button"
           onClick={() => setShowAllPrograms(true)}

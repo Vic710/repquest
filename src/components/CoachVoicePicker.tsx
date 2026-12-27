@@ -33,7 +33,7 @@ export function CoachVoicePicker({ languageCode }: { languageCode: LanguageCode 
     setStatus(null);
     const result = await playCoachVoiceCue(PREVIEW_LINE, languageCode);
     if (result.ok) {
-      setStatus("Playing Bulbul preview");
+      setStatus("Playing coach voice preview");
     } else if (result.reason === "blocked") {
       setStatus("Tap Preview to play voice cue");
     } else {
@@ -45,7 +45,7 @@ export function CoachVoicePicker({ languageCode }: { languageCode: LanguageCode 
   return (
     <section className="rounded-2xl border border-white/[0.08] bg-[#0A0C10]/60 p-4">
       <p className="text-sm font-semibold text-[#F4F6F8]">Coach voice</p>
-      <p className="mt-1 text-xs text-[#94A0B4]">Bulbul companion voice for cues across the app.</p>
+      <p className="mt-1 text-xs text-[#94A0B4]">Natural coach voice for cues across the app.</p>
       <label htmlFor="coach-voice-select" className="mt-3 block text-xs text-[#94A0B4]">
         Voice
       </label>

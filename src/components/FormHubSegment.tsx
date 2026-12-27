@@ -13,7 +13,7 @@ export function FormHubSegment({
     <div
       role="tablist"
       aria-label="Form hub"
-      className="mb-3 flex flex-col gap-2 rounded-2xl border border-white/[0.08] bg-[#0A0B0E]/80 p-1.5 sm:flex-row"
+      className="mb-3 flex flex-row flex-wrap gap-2 rounded-2xl border border-white/[0.08] bg-[#0A0B0E]/80 p-1.5"
     >
       <button
         type="button"

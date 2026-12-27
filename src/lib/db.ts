@@ -132,6 +132,7 @@ export function getDb(): Database.Database {
   db.exec(SCHEMA_SQL);
   migrateProfileColumns(db);
   migrateUserProfileSchema(db);
+  migrateUserProfileExtendedColumns(db);
   migrateSetLogVerification(db);
   migrateLeaderboardTable(db);
   globalStore.repquestDb = db;
@@ -155,9 +156,28 @@ function migrateUserProfileSchema(db: Database.Database): void {
       language TEXT NOT NULL DEFAULT 'en-IN',
       onboarding_completed INTEGER NOT NULL DEFAULT 0,
       daily_challenge_completed_date TEXT,
+      session_minutes INTEGER NOT NULL DEFAULT 30,
+      primary_focus TEXT NOT NULL DEFAULT 'first_pullup',
       updated_at TEXT NOT NULL
     );
   `);
+}
+
+function migrateUserProfileExtendedColumns(db: Database.Database): void {
+  const columns = db
+    .prepare(`PRAGMA table_info(user_profile)`)
+    .all() as { name: string }[];
+  const names = new Set(columns.map((column) => column.name));
+  if (!names.has("session_minutes")) {
+    db.exec(
+      `ALTER TABLE user_profile ADD COLUMN session_minutes INTEGER NOT NULL DEFAULT 30`,
+    );
+  }
+  if (!names.has("primary_focus")) {
+    db.exec(
+      `ALTER TABLE user_profile ADD COLUMN primary_focus TEXT NOT NULL DEFAULT 'first_pullup'`,
+    );
+  }
 }
 
 function migrateLeaderboardTable(db: Database.Database): void {
@@ -259,7 +279,7 @@ export function ensureProfile(userId: string): AthleteProfile {
     return existing;
   }
   const createdAt = nowIso();
-  const xp = 980;
+  const xp = 0;
   getDb()
     .prepare(
       `INSERT INTO athlete_profiles (

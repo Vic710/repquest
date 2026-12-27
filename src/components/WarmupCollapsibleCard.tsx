@@ -33,7 +33,7 @@ export function WarmupCollapsibleCard({ languageCode }: { languageCode: Language
       {!open ? (
         <p className="mt-2 text-sm leading-6 text-[#94A0B4]">
           Push &amp; wrist prep, pull &amp; scapular prep, or legs &amp; core mobility — tap to expand and
-          run with Bulbul voice cues.
+          run with spoken coach cues.
         </p>
       ) : null}
       {open ? (

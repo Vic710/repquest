@@ -196,13 +196,13 @@ export function FormChecker({
         });
         if (!cancelled) {
           landmarkerRef.current = landmarker;
-          setStatus("PoseLandmarker ready. Try Live Demo or start the camera.");
+          setStatus("Body tracking ready. Try Live Demo or start the camera.");
         } else {
           landmarker.close();
         }
       } catch {
         if (!cancelled) {
-          setStatus("MediaPipe could not load. Live Demo still runs the full form pipeline.");
+          setStatus("Camera tracking could not load. Live Demo still runs the full form pipeline.");
         }
       }
     }
@@ -284,7 +284,7 @@ export function FormChecker({
     : sessionActive
       ? liveVoice
         ? "Listening for reps & form faults…"
-        : "Live coaching text — turn on Live Voice Cues for Bulbul audio."
+        : "Live coaching text — turn on Live Voice Cues for spoken feedback."
       : "Start Live Demo or camera for real-time coaching cues.";
 
   function stopStreams() {
@@ -418,7 +418,7 @@ export function FormChecker({
     const video = videoRef.current;
     const landmarker = landmarkerRef.current;
     if (!video || !landmarker) {
-      setStatus("Start the webcam and wait for PoseLandmarker.");
+      setStatus("Start the webcam and wait for body tracking to load.");
       return;
     }
     const result = landmarker.detect(video);
@@ -492,7 +492,7 @@ export function FormChecker({
     await image.decode();
     const landmarker = landmarkerRef.current;
     if (!landmarker) {
-      setStatus("PoseLandmarker is still loading.");
+      setStatus("Body tracking is still loading.");
       return;
     }
     const landmarks = landmarker.detect(image).landmarks[0];
@@ -760,7 +760,7 @@ export function FormChecker({
           {audioReady ? (
             <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-black/30 px-4 py-2">
               <div>
-                <p className="text-sm font-semibold">Spoken by Sarvam Bulbul</p>
+                <p className="text-sm font-semibold">Spoken coach cue</p>
                 <p className="text-xs text-[#94A0B4]">{playing ? "Playing form correction" : "Ready to replay"}</p>
               </div>
               <button

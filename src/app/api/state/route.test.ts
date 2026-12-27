@@ -34,7 +34,7 @@ describe("GET /api/state", () => {
     expect(state.profile.userId).toBe("local-athlete");
     expect(state.profile.currentStreak).toBe(0);
     expect(state.player.streak).toBe(0);
-    expect(state.profile.xp).toBe(980);
+    expect(state.profile.xp).toBe(0);
     expect(state.profile.dailyTargetSets).toBe(3);
     expect(state.heatmap).toHaveLength(30);
     expect(state.todaySets).toEqual([]);

@@ -3,7 +3,8 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppTopBar } from "@/components/AppTopBar";
-import { AppWalkthrough, hasSeenWalkthrough } from "@/components/AppWalkthrough";
+import { AppWalkthrough } from "@/components/AppWalkthrough";
+import { OnboardingFlow } from "@/components/OnboardingFlow";
 import { CelebrationToast } from "@/components/CelebrationToast";
 import { Dashboard } from "@/components/Dashboard";
 import { fetchAthleteStateOnce } from "@/components/fetchAthleteState";
@@ -74,6 +75,9 @@ export function RepQuestApp() {
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [sarvamLabOpen, setSarvamLabOpen] = useState(false);
   const [walkthroughOpen, setWalkthroughOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [onboardingSessionDismissed, setOnboardingSessionDismissed] = useState(false);
+  const pendingUndoRef = useRef<UndoToastState | null>(null);
   const [activeSession, setActiveSession] = useState<ActiveWorkoutSession | null>(null);
   const [pausedWorkout, setPausedWorkout] = useState<PausedWorkoutBundle | null>(null);
   const [resumedWorkout, setResumedWorkout] = useState<PausedWorkoutBundle["workout"] | undefined>(
@@ -93,10 +97,11 @@ export function RepQuestApp() {
   useOverlayBackNav(showShortcuts, () => setShowShortcuts(false), "keyboard-shortcuts");
 
   useEffect(() => {
-    if (!hasSeenWalkthrough()) {
-      setWalkthroughOpen(true);
-    }
-  }, []);
+    if (!journey?.userProfile) return;
+    if (journey.userProfile.onboardingCompleted) return;
+    if (onboardingSessionDismissed) return;
+    setOnboardingOpen(true);
+  }, [journey?.userProfile, onboardingSessionDismissed]);
 
   useEffect(() => {
     try {
@@ -126,7 +131,13 @@ export function RepQuestApp() {
   }, []);
 
   const dismissUndo = useCallback(() => setUndo(null), []);
-  const dismissCelebration = useCallback(() => setCelebrations([]), []);
+  const dismissCelebration = useCallback(() => {
+    setCelebrations([]);
+    if (pendingUndoRef.current) {
+      setUndo(pendingUndoRef.current);
+      pendingUndoRef.current = null;
+    }
+  }, []);
 
   function notePersistedLog(payload: {
     log: {
@@ -143,11 +154,20 @@ export function RepQuestApp() {
     const amount = payload.log.holdSeconds
       ? `${payload.log.holdSeconds}s ${payload.log.exerciseName}`
       : `${payload.log.reps} ${payload.log.exerciseName}`;
-    setUndo({
+    const kinds = (payload.celebrations ?? []) as CelebrationKind[];
+    const undoPayload: UndoToastState = {
       logId: payload.log.id,
       message: `Logged ${amount} (+${payload.log.xpEarned} XP)`,
-    });
-    setCelebrations((payload.celebrations ?? []) as CelebrationKind[]);
+    };
+    if (kinds.length > 0) {
+      pendingUndoRef.current = undoPayload;
+      setUndo(null);
+      setCelebrations(kinds);
+    } else {
+      pendingUndoRef.current = null;
+      setCelebrations([]);
+      setUndo(undoPayload);
+    }
     setAnnounce(`Logged ${amount}, plus ${payload.log.xpEarned} XP.`);
   }
 
@@ -469,6 +489,19 @@ export function RepQuestApp() {
           setSarvamLabOpen(false);
           setWalkthroughOpen(true);
         }}
+      />
+
+      <OnboardingFlow
+        open={onboardingOpen && !journey?.userProfile.onboardingCompleted}
+        onClose={() => {
+          setOnboardingOpen(false);
+          setOnboardingSessionDismissed(true);
+        }}
+        onComplete={(state) => {
+          setJourney(state);
+          setOnboardingOpen(false);
+        }}
+        onStartDayOne={(session) => launchActiveWorkout(session)}
       />
 
       <AppWalkthrough

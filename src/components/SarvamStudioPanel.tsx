@@ -389,8 +389,7 @@ export function SarvamStudioPanel({
       </section>
 
       <p className="px-1 text-center text-xs text-[#5c677a]" aria-live="polite">
-        Powered by Sarvam AI: Sarvam-105B · Saaras v4 · Bulbul v4 · Mayura · Vision · Voice Clone · LID ·
-        Transliterate
+        Powered by Sarvam AI
       </p>
       <p className="px-1 text-sm text-[#94A0B4]">{status}</p>
       {error ? (

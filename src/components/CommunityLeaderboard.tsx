@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { LeaderboardEntry } from "@/lib/leaderboard";
+import type { PublicLeaderboardEntry } from "@/lib/leaderboard";
 
 export function CommunityLeaderboard() {
   const [verifiedOnly, setVerifiedOnly] = useState(false);
-  const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
+  const [entries, setEntries] = useState<PublicLeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [handle, setHandle] = useState("");
   const [proofUrl, setProofUrl] = useState("");
@@ -19,7 +19,7 @@ export function CommunityLeaderboard() {
       const query = filterVerified ? "?verifiedOnly=1" : "";
       const response = await fetch(`/api/leaderboard${query}`);
       if (!response.ok) throw new Error("Could not load leaderboard");
-      const data = (await response.json()) as { entries: LeaderboardEntry[] };
+      const data = (await response.json()) as { entries: PublicLeaderboardEntry[] };
       setEntries(data.entries ?? []);
     } catch {
       setEntries([]);
@@ -48,8 +48,8 @@ export function CommunityLeaderboard() {
       });
       const data = (await response.json()) as {
         error?: string;
-        entry?: LeaderboardEntry;
-        entries?: LeaderboardEntry[];
+        entry?: PublicLeaderboardEntry;
+        entries?: PublicLeaderboardEntry[];
       };
       if (!response.ok) throw new Error(data.error ?? "Could not post stats");
       if (data.entries) setEntries(data.entries);
@@ -106,7 +106,11 @@ export function CommunityLeaderboard() {
           entries.map((entry, index) => (
             <li
               key={entry.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/[0.06] bg-[#12151C]/80 px-3 py-3 text-sm"
+              className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3 py-3 text-sm ${
+                entry.isCurrentUser
+                  ? "border-[#C8F135]/45 bg-[#C8F135]/10"
+                  : "border-white/[0.06] bg-[#12151C]/80"
+              }`}
             >
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2 font-semibold text-[#F4F6F8]">
@@ -114,6 +118,11 @@ export function CommunityLeaderboard() {
                     #{index + 1}
                   </span>
                   @{entry.handle}
+                  {entry.isCurrentUser ? (
+                    <span className="rounded-full border border-[#C8F135]/50 bg-[#C8F135]/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#C8F135]">
+                      You
+                    </span>
+                  ) : null}
                   <span className="text-xs font-medium text-[#94A0B4]">{entry.rankTitle}</span>
                 </p>
                 <p className="mt-1 text-xs text-[#94A0B4]">

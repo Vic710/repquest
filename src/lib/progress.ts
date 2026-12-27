@@ -14,7 +14,7 @@ import type {
 export const STORAGE_KEY = "repquest.player.v1";
 
 export const DEFAULT_PLAYER: PlayerState = {
-  xp: 980,
+  xp: 0,
   streak: 0,
   lastWorkoutDate: null,
   language: "en-IN",

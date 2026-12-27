@@ -61,6 +61,7 @@ export function WorkoutBuilderCard({
   const [error, setError] = useState<string | null>(null);
   const [plan, setPlan] = useState<WorkoutPlan | null>(null);
   const [logged, setLogged] = useState<string | null>(null);
+  const [sectionOpen, setSectionOpen] = useState(false);
 
   async function generate() {
     setBusy(true);
@@ -125,8 +126,24 @@ export function WorkoutBuilderCard({
 
   return (
     <section className="rq-card mb-4 overflow-x-hidden rounded-[28px] p-4">
-      <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">AI Workout Builder</p>
-      <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl">1-tap custom routine</h2>
+      <button
+        type="button"
+        aria-expanded={sectionOpen}
+        onClick={() => setSectionOpen((value) => !value)}
+        className="flex min-h-[44px] w-full items-center justify-between gap-3 text-left"
+      >
+        <div>
+          <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">AI workout builder</p>
+          <h2 className="font-[family-name:var(--font-bebas)] text-3xl leading-none text-[#F4F6F8]">
+            Build a custom session
+          </h2>
+        </div>
+        <span className="text-xl font-bold text-[#94A0B4]" aria-hidden>
+          {sectionOpen ? "−" : "+"}
+        </span>
+      </button>
+      {sectionOpen ? (
+        <div className="mt-3 border-t border-white/10 pt-3">
       <PillRow
         label="Equipment"
         options={EQUIPMENT.map((item) => item.label)}
@@ -201,6 +218,12 @@ export function WorkoutBuilderCard({
           ))}
         </div>
       ) : null}
+        </div>
+      ) : (
+        <p className="mt-2 text-sm text-[#94A0B4]">
+          Tap + to generate a custom session from your gear, time, and focus.
+        </p>
+      )}
     </section>
   );
 }

@@ -439,7 +439,7 @@ export function Exercise3DViewer({
             viewMode === "beta3d" ? "bg-white/10 text-[#F4F6F8]" : "text-[#94A0B4]"
           }`}
         >
-          3D Angle Preview (Beta)
+          3D Angle Preview
         </button>
       </div>
 
@@ -448,8 +448,7 @@ export function Exercise3DViewer({
       ) : (
         <>
           <p className="mt-3 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-xs leading-relaxed text-[#94A0B4]">
-            <span className="font-semibold text-[#C8F135]">Beta</span> · Procedural angle preview —
-            full 3D motion-capture models coming soon.
+            Drag the stick figure to see key joint angles for this movement.
           </p>
           {muscles ? (
             <div className="rq-pill-scroll mt-2 max-w-full">

@@ -105,13 +105,14 @@ export function ProgressJourney({
   const xpPoints = snapshot.heatmap.map((day) => day.xp);
   const formPoints = [...snapshot.formHistory].reverse().map((entry) => entry.formScore);
 
+  const hasLogs = snapshot.progressLogs.length > 0 || snapshot.todaySets.length > 0;
+
   return (
     <section className="space-y-3">
-      <ProgressAnalytics snapshot={snapshot} onDeleteLog={onDeleteLog} />
-
       <Collapse
-        title="30-day consistency"
+        title="Streak & consistency"
         summary={`Streak ${snapshot.profile.currentStreak} · Longest ${snapshot.profile.longestStreak}`}
+        defaultOpen
       >
         <div className="pt-2">
           <div className="mb-4 flex flex-wrap gap-2 text-xs">
@@ -140,6 +141,23 @@ export function ProgressJourney({
           </div>
         </div>
       </Collapse>
+
+      {hasLogs ? (
+        <ProgressAnalytics snapshot={snapshot} onDeleteLog={onDeleteLog} />
+      ) : (
+        <section className="rq-card rounded-[28px] border border-[#C8F135]/25 bg-[#C8F135]/10 p-5 text-center">
+          <p className="text-sm font-semibold text-[#F4F6F8]">No training logged yet</p>
+          <p className="mt-2 text-sm text-[#94A0B4]">
+            Log your first set from Home to unlock PRs, charts, and your weekly coach brief.
+          </p>
+          <a
+            href="/"
+            className="mt-4 inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#C8F135] px-6 text-sm font-bold text-[#0A0C10]"
+          >
+            Log your first set
+          </a>
+        </section>
+      )}
 
       <Collapse
         title="Data & settings"
