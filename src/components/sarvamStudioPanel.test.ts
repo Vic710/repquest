@@ -17,6 +17,6 @@ describe("SarvamStudioPanel streamlined AI Tools", () => {
     expect(source).toContain("Whiteboard & PDF workout scanner");
     expect(source).toContain("Custom coach voice cloner");
     expect(source).toContain("Start scanned workout");
-    expect(source).toContain("Powered by Sarvam AI");
+    expect(source).not.toContain("Powered by Sarvam AI");
   });
 });
