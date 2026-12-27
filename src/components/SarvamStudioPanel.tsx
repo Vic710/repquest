@@ -250,7 +250,8 @@ export function SarvamStudioPanel({
           Vision scan & coach voice
         </h1>
         <p className="mt-2 text-sm text-[#94A0B4]">
-          Language detection and script toggle live on the Dashboard coach — use them there while you train.
+          Scan a workout board or clone your coach voice. Change training language anytime from the header while you
+          log sets.
         </p>
       </section>
 

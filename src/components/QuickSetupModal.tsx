@@ -66,7 +66,7 @@ export function QuickSetupModal({
         aria-labelledby="quick-setup-title"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <OverlayBackButton onClose={dismiss} />
             <div className="min-w-0 flex-1">

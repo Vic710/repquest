@@ -185,6 +185,7 @@ export function DoubtSolverPanel({
         <input
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
+          aria-label="Ask a form or progression doubt"
           placeholder="Ask a form or progression doubt"
           className="min-h-[44px] flex-1 rounded-2xl border border-white/10 bg-[#0b1018] px-4 py-2 text-base outline-none focus:border-[#C8F135]"
         />

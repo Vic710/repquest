@@ -224,6 +224,7 @@ export function ProgressAnalytics({
       <Disclosure
         title="Personal records"
         summary={prBoard.length ? `${prBoard.length} exercises tracked` : "Log sets to unlock PRs"}
+        defaultOpen
       >
         <ul className="mt-1 grid gap-2 sm:grid-cols-2">
           {prBoard.length === 0 ? (
@@ -234,7 +235,7 @@ export function ProgressAnalytics({
         </ul>
       </Disclosure>
 
-      <Disclosure title="Recent workouts" summary={`${history.length} latest sets`}>
+      <Disclosure title="Recent workouts" summary={`${history.length} latest sets`} defaultOpen>
         <ul className="mt-1 space-y-2">
           {history.length === 0 ? (
             <li className="text-sm text-[#94A0B4]">No sets logged yet.</li>

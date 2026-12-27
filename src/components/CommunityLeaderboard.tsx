@@ -152,6 +152,7 @@ export function CommunityLeaderboard() {
           <input
             value={handle}
             onChange={(event) => setHandle(event.target.value)}
+            aria-label="Leaderboard handle"
             placeholder="Handle (2–24 chars)"
             maxLength={24}
             className="min-h-[48px] flex-1 rounded-xl border border-white/[0.08] bg-[#0A0B0E] px-3 text-base text-[#F4F6F8] outline-none focus:border-[#C8F135]/50"
@@ -159,6 +160,7 @@ export function CommunityLeaderboard() {
           <input
             value={proofUrl}
             onChange={(event) => setProofUrl(event.target.value)}
+            aria-label="Optional proof video URL"
             placeholder="Optional https:// proof video"
             className="min-h-[48px] flex-1 rounded-xl border border-white/[0.08] bg-[#0A0B0E] px-3 text-sm text-[#F4F6F8] outline-none focus:border-[#C8F135]/50"
           />

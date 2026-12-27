@@ -43,6 +43,7 @@ export function ProgramsLibrary({
   const [followedId, setFollowedId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [evidenceOpenId, setEvidenceOpenId] = useState<string | null>(null);
+  const [showAllPrograms, setShowAllPrograms] = useState(false);
 
   useEffect(() => {
     try {
@@ -64,6 +65,11 @@ export function ProgramsLibrary({
             : {};
     return filterPrograms(PROGRAMS_CATALOG, filter);
   }, [chip]);
+
+  const visiblePrograms = useMemo(() => {
+    if (showAllPrograms || chip !== "all") return programs;
+    return programs.slice(0, 8);
+  }, [programs, showAllPrograms, chip]);
 
   const followProgram = useCallback((id: string) => {
     setFollowedId(id);
@@ -100,7 +106,10 @@ export function ProgramsLibrary({
           <button
             key={item.id}
             type="button"
-            onClick={() => setChip(item.id)}
+            onClick={() => {
+              setChip(item.id);
+              setShowAllPrograms(false);
+            }}
             className={`shrink-0 min-h-[44px] rounded-full px-4 text-xs font-semibold ${
               chip === item.id
                 ? "bg-[#C8F135] text-[#0A0C10]"
@@ -113,7 +122,7 @@ export function ProgramsLibrary({
       </div>
 
       <ul className="mt-3 space-y-3">
-        {programs.map((program) => (
+        {visiblePrograms.map((program) => (
           <ProgramCard
             key={program.id}
             program={program}
@@ -131,6 +140,15 @@ export function ProgramsLibrary({
           />
         ))}
       </ul>
+      {programs.length > 8 && chip === "all" && !showAllPrograms ? (
+        <button
+          type="button"
+          onClick={() => setShowAllPrograms(true)}
+          className="mt-2 min-h-[44px] w-full rounded-full border border-white/15 px-4 text-xs font-semibold text-[#C8F135]"
+        >
+          Show all programs ({programs.length})
+        </button>
+      ) : null}
     </section>
   );
 }
