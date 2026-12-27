@@ -6,6 +6,7 @@ import type { AthleteSnapshot } from "@/lib/athlete-state";
 import { useOverlayBackNav } from "@/lib/useOverlayBackNav";
 import {
   REST_PRESETS,
+  activeRestSecondsLeft,
   adjustRest,
   advanceAfterRest,
   afterSetLogged,
@@ -19,10 +20,10 @@ import {
   skipRest,
   targetLabel,
   targetRepsForExercise,
-  tickRest,
   type ActiveWorkoutSession,
   type ActiveWorkoutMachineState,
 } from "@/lib/activeWorkout";
+import { useScreenWakeLock } from "@/lib/useScreenWakeLock";
 import { ShareCardButton } from "@/components/ShareCardButton";
 import { playCoachVoiceCue } from "@/components/coachVoicePlayback";
 import type { SetSource } from "@/lib/retention";
@@ -55,6 +56,9 @@ export function ActiveWorkoutPlayer({
   const [pendingCueText, setPendingCueText] = useState<string | null>(null);
   const [lastSnapshot, setLastSnapshot] = useState<AthleteSnapshot | null>(null);
   const restEndHandled = useRef(false);
+  const restSecondsLeft = activeRestSecondsLeft(machine);
+
+  useScreenWakeLock(machine.phase !== "complete");
 
   const exercise = currentExercise(session, machine);
   const exerciseCount = session.exercises.length;
@@ -71,11 +75,11 @@ export function ActiveWorkoutPlayer({
       if (!voiceCoaching || !targetExercise) return;
       const reps = repsOverride ?? targetRepsForExercise(targetExercise);
       const text = buildHypeCue(targetExercise, reps, session.languageCode);
-      setVoiceNote("Bulbul coaching…");
+      setVoiceNote("Coach voice…");
       const spoken = await playCoachVoiceCue(text, session.languageCode);
       if (spoken.ok) {
         setPendingCueText(null);
-        setVoiceNote("Sarvam Bulbul");
+        setVoiceNote("Coach voice");
       } else {
         setPendingCueText(text);
         setVoiceNote(
@@ -89,22 +93,42 @@ export function ActiveWorkoutPlayer({
   );
 
   useEffect(() => {
+    if (machine.phase !== "rest") return;
+    const id = window.setInterval(() => {
+      setMachine((state) => {
+        const nextLeft = activeRestSecondsLeft(state);
+        return nextLeft !== state.restSecondsLeft ? { ...state, restSecondsLeft: nextLeft } : state;
+      });
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [machine.phase, machine.restEndsAtMs]);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState !== "visible") return;
+      setMachine((state) => {
+        const nextLeft = activeRestSecondsLeft(state);
+        return { ...state, restSecondsLeft: nextLeft };
+      });
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  useEffect(() => {
     if (machine.phase !== "rest") {
       restEndHandled.current = false;
       return;
     }
-    if (machine.restSecondsLeft > 0) {
-      const timer = window.setTimeout(() => setMachine((state) => tickRest(state)), 1000);
-      return () => window.clearTimeout(timer);
-    }
+    if (restSecondsLeft > 0) return;
     if (restEndHandled.current) return;
     restEndHandled.current = true;
     const upcoming = nextExerciseAfterRest(session, machine);
-  void (async () => {
+    void (async () => {
       if (upcoming) await playHype(upcoming, targetRepsForExercise(upcoming));
       setMachine((state) => advanceAfterRest(session, state));
     })();
-  }, [machine, playHype, session]);
+  }, [machine, playHype, restSecondsLeft, session]);
 
   async function completeSet() {
     if (!exercise || machine.phase !== "work" || busy) return;
@@ -279,7 +303,7 @@ export function ActiveWorkoutPlayer({
           <>
             <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Rest timer</p>
             <p className="mt-2 font-[family-name:var(--font-bebas)] text-6xl leading-none">
-              {machine.restSecondsLeft}s
+              {restSecondsLeft}s
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {REST_PRESETS.map((seconds) => (
@@ -334,7 +358,7 @@ export function ActiveWorkoutPlayer({
         )}
 
         <label className="mt-6 flex min-h-[44px] items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-3 text-sm">
-          <span>Bulbul voice coaching</span>
+          <span>Coach voice</span>
           <input
             type="checkbox"
             checked={voiceCoaching}
@@ -350,7 +374,7 @@ export function ActiveWorkoutPlayer({
               void playCoachVoiceCue(pendingCueText, session.languageCode).then((result) => {
                 if (result.ok) {
                   setPendingCueText(null);
-                  setVoiceNote("Sarvam Bulbul");
+                  setVoiceNote("Coach voice");
                 }
               });
             }}

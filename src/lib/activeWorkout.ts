@@ -38,6 +38,7 @@ export interface ActiveWorkoutMachineState {
   progress: WorkoutProgress;
   reps: number;
   restSecondsLeft: number;
+  restEndsAtMs: number | null;
   restDuration: number;
   totals: SessionTotals;
   startedAtMs: number;
@@ -142,6 +143,7 @@ export function createWorkoutState(
     progress: { exerciseIndex: 0, setNumber: 1 },
     reps: targetRepsForExercise(first),
     restSecondsLeft: 0,
+    restEndsAtMs: null,
     restDuration: first?.restSec ?? DEFAULT_REST_SEC,
     totals: { totalSets: 0, totalReps: 0, totalXp: 0 },
     startedAtMs,
@@ -197,11 +199,13 @@ export function afterSetLogged(
       totals: nextTotals,
       streakAfter,
       restSecondsLeft: 0,
+      restEndsAtMs: null,
     };
   }
 
   const exercise = currentExercise(session, state);
   const restDuration = exercise?.restSec ?? DEFAULT_REST_SEC;
+  const restEndsAtMs = Date.now() + restDuration * 1000;
   return {
     ...state,
     phase: "rest",
@@ -209,11 +213,25 @@ export function afterSetLogged(
     streakAfter,
     restDuration,
     restSecondsLeft: restDuration,
+    restEndsAtMs,
   };
 }
 
+export function activeRestSecondsLeft(state: ActiveWorkoutMachineState): number {
+  if (state.phase !== "rest" || state.restEndsAtMs == null) {
+    return state.restSecondsLeft;
+  }
+  return Math.max(0, Math.ceil((state.restEndsAtMs - Date.now()) / 1000));
+}
+
 export function tickRest(state: ActiveWorkoutMachineState): ActiveWorkoutMachineState {
-  if (state.phase !== "rest" || state.restSecondsLeft <= 0) return state;
+  if (state.phase !== "rest") return state;
+  if (state.restEndsAtMs != null) {
+    const restSecondsLeft = activeRestSecondsLeft(state);
+    if (restSecondsLeft === state.restSecondsLeft) return state;
+    return { ...state, restSecondsLeft };
+  }
+  if (state.restSecondsLeft <= 0) return state;
   return { ...state, restSecondsLeft: state.restSecondsLeft - 1 };
 }
 
@@ -226,10 +244,11 @@ export function skipRest(
 
 export function adjustRest(state: ActiveWorkoutMachineState, deltaSec: number): ActiveWorkoutMachineState {
   if (state.phase !== "rest") return state;
-  const restSecondsLeft = Math.max(0, state.restSecondsLeft + deltaSec);
+  const restSecondsLeft = Math.max(0, activeRestSecondsLeft(state) + deltaSec);
   return {
     ...state,
     restSecondsLeft,
+    restEndsAtMs: Date.now() + restSecondsLeft * 1000,
     restDuration: Math.max(state.restDuration, restSecondsLeft),
   };
 }
@@ -240,6 +259,7 @@ export function setRestPreset(state: ActiveWorkoutMachineState, seconds: number)
     ...state,
     restDuration: seconds,
     restSecondsLeft: seconds,
+    restEndsAtMs: Date.now() + seconds * 1000,
   };
 }
 
@@ -250,7 +270,7 @@ export function advanceAfterRest(
   if (state.phase !== "rest") return state;
   const exercise = currentExercise(session, state);
   if (!exercise) {
-    return { ...state, phase: "complete", restSecondsLeft: 0 };
+    return { ...state, phase: "complete", restSecondsLeft: 0, restEndsAtMs: null };
   }
 
   let exerciseIndex = state.progress.exerciseIndex;
@@ -262,7 +282,7 @@ export function advanceAfterRest(
   }
 
   if (exerciseIndex >= session.exercises.length) {
-    return { ...state, phase: "complete", restSecondsLeft: 0 };
+    return { ...state, phase: "complete", restSecondsLeft: 0, restEndsAtMs: null };
   }
 
   const nextExercise = session.exercises[exerciseIndex];
@@ -272,6 +292,7 @@ export function advanceAfterRest(
     progress: { exerciseIndex, setNumber },
     reps: targetRepsForExercise(nextExercise),
     restSecondsLeft: 0,
+    restEndsAtMs: null,
     restDuration: nextExercise.restSec,
   };
 }

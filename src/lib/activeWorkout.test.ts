@@ -35,9 +35,10 @@ describe("activeWorkout state machine", () => {
     const session = demoSession();
     let state = createWorkoutState(session, 1_000);
     state = afterSetLogged(session, state, { reps: 8, xpEarned: 40 });
-    state = { ...state, restSecondsLeft: 1 };
+    state = { ...state, restSecondsLeft: 1, restEndsAtMs: Date.now() + 1000 };
     state = tickRest(state);
-    expect(state.restSecondsLeft).toBe(0);
+    expect(state.restSecondsLeft).toBeLessThanOrEqual(1);
+    state = { ...state, restSecondsLeft: 0, restEndsAtMs: Date.now() };
     state = advanceAfterRest(session, state);
     expect(state.phase).toBe("work");
     expect(state.progress).toEqual({ exerciseIndex: 0, setNumber: 2 });

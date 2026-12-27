@@ -442,6 +442,32 @@ export function deleteSetLog(userId: string, id: string): SetLogRecord | null {
   return existing;
 }
 
+export function updateSetLog(
+  userId: string,
+  id: string,
+  patch: Pick<SetLogRecord, "reps" | "sets" | "holdSeconds" | "rpe" | "xpEarned">,
+): SetLogRecord | null {
+  const existing = getSetLog(userId, id);
+  if (!existing) {
+    return null;
+  }
+  getDb()
+    .prepare(
+      `UPDATE set_logs SET reps = ?, sets = ?, hold_seconds = ?, rpe = ?, xp_earned = ?
+       WHERE user_id = ? AND id = ?`,
+    )
+    .run(
+      patch.reps,
+      patch.sets,
+      patch.holdSeconds,
+      patch.rpe,
+      patch.xpEarned,
+      userId,
+      id,
+    );
+  return getSetLog(userId, id);
+}
+
 export function setLogPrFlag(userId: string, id: string, isNewPr: boolean): void {
   getDb()
     .prepare(`UPDATE set_logs SET is_new_pr = ? WHERE user_id = ? AND id = ?`)

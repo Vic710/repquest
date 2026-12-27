@@ -25,6 +25,13 @@ export function clampLogHoldSeconds(value: unknown): number | null {
   return clampRoundedInt(value, 0, 3600, 0);
 }
 
+export function clampLogRpe(value: unknown): number | null {
+  if (value == null || value === "") {
+    return null;
+  }
+  return clampRoundedInt(value, 1, 10, 7);
+}
+
 export function capLogString(value: unknown, maxLen: number): string {
   return String(value ?? "")
     .trim()

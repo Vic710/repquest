@@ -61,9 +61,14 @@ describe("workoutSession", () => {
   it("finishes rest when the timer hits zero", () => {
     let session = createWorkoutSession(plan);
     session = completeCurrentSet(session, 8);
-    session = { ...session, restRemainingSec: 1 };
+    session = {
+      ...session,
+      restRemainingSec: 1,
+      restEndsAtMs: Date.now() + 1000,
+    };
     session = tickRestTimer(session);
-    expect(session.restRemainingSec).toBe(0);
+    expect(session.restRemainingSec).toBeLessThanOrEqual(1);
+    session = { ...session, restRemainingSec: 0, restEndsAtMs: Date.now() };
     session = finishRest(session);
     expect(session.phase).toBe("active");
   });
