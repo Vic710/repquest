@@ -18,6 +18,7 @@ import { skillNodeForExercise } from "@/lib/exerciseKb";
 import { ClonedVoiceToggle } from "@/components/ClonedVoiceToggle";
 import { ExcuseDestroyerSheet } from "@/components/ExcuseDestroyerSheet";
 import { FormHubSegment } from "@/components/FormHubSegment";
+import { DailyChallengeCard } from "@/components/DailyChallengeCard";
 import { TodaysSessionCard } from "@/components/TodaysSessionCard";
 import { sessionFromPlanDay, type ActiveWorkoutSession } from "@/lib/activeWorkout";
 import { resolvePlanDayForAthlete } from "@/lib/athletePlan";
@@ -324,7 +325,7 @@ export function Dashboard({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const formAudioRef = useRef<HTMLAudioElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-
+  const logAnotherDetailsRef = useRef<HTMLDetailsElement>(null);
 
   const saveUserProfile = useCallback(
     (body: Record<string, unknown>, toastMessage?: string) => {
@@ -979,6 +980,17 @@ export function Dashboard({
     }
   }
 
+  function openVoiceSpotter() {
+    const details = logAnotherDetailsRef.current;
+    if (details) {
+      details.open = true;
+      window.requestAnimationFrame(() => {
+        details.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    }
+    void toggleRecording();
+  }
+
   function replayAudio() {
     if (!audioRef.current) return;
     audioRef.current.currentTime = 0;
@@ -1511,14 +1523,7 @@ export function Dashboard({
             adaptiveQuest={adaptiveQuest}
             beatLast={beatLastQuest}
             onQuickLog={(payload) => void persistManualSet(payload)}
-            challengeCompletedDate={journey?.userProfile?.dailyChallengeCompletedDate ?? null}
-            challengeBusy={quickSetupSaving}
-            onCompleteChallenge={async () => {
-              const data = (await saveUserProfile({ action: "completeDailyChallenge" })) as
-                | { alreadyCompleted?: boolean }
-                | null;
-              return { alreadyCompleted: Boolean(data?.alreadyCompleted) };
-            }}
+            onOpenVoiceSpotter={openVoiceSpotter}
             onboardingCompleted={journey?.userProfile?.onboardingCompleted ?? false}
             showSecondaryGoalChip={journey?.userProfile?.onboardingCompleted ?? false}
             onOpenGoalSetup={() => setShowQuickSetup(true)}
@@ -1687,8 +1692,18 @@ export function Dashboard({
 
         {view === "dashboard" ? (
         <div className="flex flex-col gap-2">
+          <DailyChallengeCard
+            completedDate={journey?.userProfile?.dailyChallengeCompletedDate ?? null}
+            busy={quickSetupSaving}
+            onComplete={async () => {
+              const data = (await saveUserProfile({ action: "completeDailyChallenge" })) as
+                | { alreadyCompleted?: boolean }
+                | null;
+              return { alreadyCompleted: Boolean(data?.alreadyCompleted) };
+            }}
+          />
           <article className="rq-card rounded-2xl p-4 md:p-3">
-            <details className="group">
+            <details ref={logAnotherDetailsRef} className="group">
               <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-2 marker:content-none">
                 <span className="text-sm font-semibold text-[#f5f4f0]">Log another way</span>
                 <span className="text-xs font-medium text-[#ea580c] group-open:hidden">Show</span>

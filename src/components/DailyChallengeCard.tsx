@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { CheckCircleIcon } from "@/components/Icons";
 import {
   dailyChallengeForDate,
   isDailyChallengeComplete,
@@ -24,16 +25,19 @@ export function DailyChallengeCard({
   const [claiming, setClaiming] = useState(false);
 
   return (
-    <section className="rq-card w-full max-w-full overflow-x-hidden rounded-2xl border border-[#ea580c]/25 bg-[var(--surface-2)] p-4">
-      <p className="text-xs uppercase tracking-[0.24em] text-[#ea580c]">Daily 2-min micro-challenge</p>
-      <h3 className="mt-1 font-[family-name:var(--font-bebas)] text-2xl leading-tight text-[#f5f4f0]">
-        {challenge.title}
-      </h3>
-      <p className="mt-1 text-xs text-[#9b9993]">~2 minutes · +25 XP · counts toward today&apos;s streak</p>
+    <section className="flex w-full max-w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#191918] px-3 py-2.5">
+      <div className="min-w-0">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9b9993]">
+          Daily quest
+        </p>
+        <p className="truncate text-sm font-semibold text-[#f5f4f0]">{challenge.title}</p>
+        <p className="text-[10px] text-[#9b9993]">~2 min · +25 XP</p>
+      </div>
       {done ? (
-        <div className="mt-3 flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-[#ea580c]/40 bg-[var(--accent-soft)] px-4 py-3 text-sm font-semibold text-[#ea580c]">
-          Completed today ✓
-        </div>
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300">
+          <CheckCircleIcon size={14} />
+          Done
+        </span>
       ) : (
         <button
           type="button"
@@ -42,9 +46,9 @@ export function DailyChallengeCard({
             setClaiming(true);
             void onComplete().finally(() => setClaiming(false));
           }}
-          className="mt-3 min-h-[48px] w-full max-w-full rounded-2xl bg-[#ea580c] px-4 py-3 text-sm font-bold text-white disabled:opacity-50"
+          className="rq-btn-primary shrink-0 rounded-xl px-3 py-2 text-xs font-bold disabled:opacity-50"
         >
-          {claiming ? "Logging…" : "Complete Challenge (+25 XP)"}
+          {claiming ? "…" : "Complete"}
         </button>
       )}
     </section>

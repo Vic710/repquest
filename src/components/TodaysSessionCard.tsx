@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircleIcon, HeartPulseIcon, TargetIcon } from "@/components/Icons";
+import { HeartPulseIcon, MicIcon, TargetIcon } from "@/components/Icons";
 import { RecoveryModeCard } from "@/components/RecoveryModeCard";
 import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
 import { formatActiveWorkoutTitle, sessionFromPlanDay } from "@/lib/activeWorkout";
 import type { PlanDay, PrescribedExercise } from "@/lib/workoutPlans";
-import { dailyChallengeForDate, isDailyChallengeComplete, todayDateKey } from "@/lib/dailyChallenge";
 import type { LanguageCode } from "@/lib/types";
 import type { CoachPersona } from "@/lib/userProfile";
 import { pluralUnit } from "@/lib/plural";
@@ -26,9 +25,7 @@ export function TodaysSessionCard({
   adaptiveQuest,
   beatLast,
   onQuickLog,
-  challengeCompletedDate,
-  onCompleteChallenge,
-  challengeBusy,
+  onOpenVoiceSpotter,
   onboardingCompleted,
   showSecondaryGoalChip = true,
   onOpenGoalSetup,
@@ -54,9 +51,7 @@ export function TodaysSessionCard({
     reps: number;
     holdSeconds?: number | null;
   }) => void | Promise<void>;
-  challengeCompletedDate: string | null;
-  onCompleteChallenge: () => Promise<{ alreadyCompleted: boolean } | void>;
-  challengeBusy?: boolean;
+  onOpenVoiceSpotter?: () => void;
   onboardingCompleted: boolean;
   showSecondaryGoalChip?: boolean;
   onOpenGoalSetup: () => void;
@@ -71,9 +66,6 @@ export function TodaysSessionCard({
   onStartDayOne?: (session: ActiveWorkoutSession) => void;
   onSeeExerciseForm?: (exercise: PrescribedExercise) => void;
 }) {
-  const today = todayDateKey();
-  const challenge = dailyChallengeForDate(today);
-  const challengeDone = isDailyChallengeComplete(challengeCompletedDate, today);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const isHold = adaptiveQuest.holdSeconds != null && adaptiveQuest.holdSeconds > 0;
   const [entryValue, setEntryValue] = useState(
@@ -131,6 +123,16 @@ export function TodaysSessionCard({
           >
             Start Day 1
           </button>
+          {onOpenVoiceSpotter ? (
+            <button
+              type="button"
+              onClick={onOpenVoiceSpotter}
+              className="mt-2 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#191918] px-4 text-sm font-semibold text-[#f5f4f0]"
+            >
+              <MicIcon size={18} className="text-[#ea580c]" aria-hidden />
+              Log set by voice · Hinglish / Indic
+            </button>
+          ) : null}
           {previewExercises.length > 0 ? (
             <div className="mt-4 border-t border-white/[0.08] pt-3">
               <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9b9993]">
@@ -211,16 +213,18 @@ export function TodaysSessionCard({
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      {onOpenVoiceSpotter ? (
         <button
           type="button"
-          disabled={challengeBusy || challengeDone}
-          onClick={() => void onCompleteChallenge()}
-          className="rq-btn-secondary inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-xs font-medium tabular-nums"
+          onClick={onOpenVoiceSpotter}
+          className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#191918] px-4 text-sm font-semibold text-[#f5f4f0]"
         >
-          <CheckCircleIcon size={16} className="text-[#ea580c]" />
-          {challengeDone ? "Challenge done" : `2-min challenge · +25 XP`}
+          <MicIcon size={18} className="text-[#ea580c]" aria-hidden />
+          Log set by voice · Hinglish / Indic
         </button>
+      ) : null}
+
+      <div className="mt-3 flex flex-wrap gap-2">
         {!onboardingCompleted && showSecondaryGoalChip ? (
           <button
             type="button"
@@ -251,13 +255,12 @@ export function TodaysSessionCard({
           </button>
         ) : null}
       </div>
-      <p className="mt-2 text-xs text-[#9b9993]">{challenge.title}</p>
       {recoveryOpen && onStartRecovery && onRecoveryQuickComplete ? (
         <div className="mt-3">
           <RecoveryModeCard
             languageCode={languageCode}
             coachPersona={coachPersona}
-            busy={challengeBusy}
+            busy={false}
             onStartSession={onStartRecovery}
             onQuickComplete={onRecoveryQuickComplete}
             onAnnounce={onAnnounce}
