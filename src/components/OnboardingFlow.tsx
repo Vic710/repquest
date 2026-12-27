@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { WALKTHROUGH_SEEN_KEY } from "@/components/AppWalkthrough";
 import { OverlayBackdrop, OverlayBackButton } from "@/components/OverlayChrome";
-import { fetchCoachTtsAudio, playBase64Wav } from "@/components/coachVoicePlayback";
+import { playCoachPreview, stopAllTts } from "@/components/coachVoicePlayback";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import { sessionFromPlanDay } from "@/lib/activeWorkout";
 import type { LanguageCode } from "@/lib/types";
@@ -86,7 +86,8 @@ export function OnboardingFlow({
   const [draft, setDraft] = useState<OnboardingDraft>(SKIP_ONBOARDING_DRAFT);
   const [payoffPhase, setPayoffPhase] = useState<"building" | "ready">("building");
   const [saving, setSaving] = useState(false);
-  const [hearBusy, setHearBusy] = useState<LanguageCode | null>(null);
+  const [hearLoading, setHearLoading] = useState<LanguageCode | null>(null);
+  const [hearPlaying, setHearPlaying] = useState<LanguageCode | null>(null);
 
   const progressStep = progressStepIndex(step);
   const showProgress = step !== "welcome";
@@ -118,6 +119,14 @@ export function OnboardingFlow({
     const timer = window.setTimeout(() => setPayoffPhase("ready"), 1000);
     return () => window.clearTimeout(timer);
   }, [step]);
+
+  useEffect(() => {
+    stopAllTts();
+    setHearPlaying(null);
+    setHearLoading(null);
+  }, [step]);
+
+  useEffect(() => () => stopAllTts(), []);
 
   async function persistProfile(
     nextDraft: OnboardingDraft,
@@ -159,13 +168,23 @@ export function OnboardingFlow({
   }
 
   async function hearCoach(code: LanguageCode) {
-    setHearBusy(code);
+    if (hearPlaying === code) {
+      stopAllTts();
+      setHearPlaying(null);
+      setHearLoading(null);
+      return;
+    }
+    stopAllTts();
+    setHearLoading(code);
+    setHearPlaying(null);
     try {
       const sample = ONBOARDING_GREETING_SAMPLES[code];
-      const audio = await fetchCoachTtsAudio(sample, code);
-      if (audio) await playBase64Wav(audio);
+      setHearPlaying(code);
+      setHearLoading(null);
+      await playCoachPreview(sample, code);
     } finally {
-      setHearBusy(null);
+      setHearLoading(null);
+      setHearPlaying(null);
     }
   }
 
@@ -395,11 +414,18 @@ export function OnboardingFlow({
                       </button>
                       <button
                         type="button"
-                        disabled={hearBusy === option.code}
                         onClick={() => void hearCoach(option.code)}
-                        className="mt-1.5 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/15 px-2 text-[10px] font-semibold text-[#C8F135]"
+                        className={`mt-1.5 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border px-2 text-[10px] font-semibold ${
+                          hearPlaying === option.code
+                            ? "border-[#C8F135] bg-[#C8F135]/20 text-[#eaffb0]"
+                            : "border-white/15 text-[#C8F135]"
+                        }`}
                       >
-                        ▶ Hear coach
+                        {hearLoading === option.code
+                          ? "Loading…"
+                          : hearPlaying === option.code
+                            ? "■ Playing"
+                            : "▶ Hear coach"}
                       </button>
                     </div>
                   ))}

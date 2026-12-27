@@ -14,7 +14,7 @@ import {
   StopIcon,
   TrophyIcon,
 } from "@/components/Icons";
-import { SkillRoadmapPanel } from "@/components/SkillRoadmapView";
+import { skillNodeForExercise } from "@/lib/exerciseKb";
 import { ClonedVoiceToggle } from "@/components/ClonedVoiceToggle";
 import { ExcuseDestroyerSheet } from "@/components/ExcuseDestroyerSheet";
 import { FormHubSegment } from "@/components/FormHubSegment";
@@ -35,8 +35,6 @@ import {
 } from "@/lib/coachPipelineBus";
 import { useAppScreenHistoryRestore, useCommitAppScreen } from "@/lib/useAppScreenHistory";
 import type { SoreMuscleGroup } from "@/lib/recovery";
-import { QuickSetupModal } from "@/components/QuickSetupModal";
-import { ProgressJourney } from "@/components/ProgressJourney";
 import {
   COACH_PERSONA_LABELS,
   COACH_PERSONAS,
@@ -119,6 +117,26 @@ const FormCheckerLazy = dynamic(
   { ssr: false, loading: () => (
     <section className="rq-card rounded-[28px] p-6 text-sm text-[#94A0B4]">Loading form check…</section>
   ) },
+);
+
+const ProgressJourneyLazy = dynamic(
+  () => import("@/components/ProgressJourney").then((mod) => ({ default: mod.ProgressJourney })),
+  { ssr: false, loading: () => (
+    <section className="rq-card rounded-[28px] p-5 text-sm text-[#94A0B4]">Loading progress…</section>
+  ) },
+);
+
+const SkillRoadmapPanelLazy = dynamic(
+  () =>
+    import("@/components/SkillRoadmapView").then((mod) => ({ default: mod.SkillRoadmapPanel })),
+  { ssr: false, loading: () => (
+    <section className="rq-card rounded-[28px] p-6 text-sm text-[#94A0B4]">Loading skills…</section>
+  ) },
+);
+
+const QuickSetupModalLazy = dynamic(
+  () => import("@/components/QuickSetupModal").then((mod) => ({ default: mod.QuickSetupModal })),
+  { ssr: false },
 );
 
 type AppView = "dashboard" | "form" | "tutorial" | "tree" | "progress";
@@ -1507,12 +1525,17 @@ export function Dashboard({
             }}
             onAnnounce={onAnnounce}
             onOpenExcuseDestroyer={() => setExcuseDestroyerOpen(true)}
-            onSpeak={() => void toggleRecording()}
-            speakBusy={busy && !recording}
-            isRecording={recording}
             dayOnePlan={dayOnePlan}
             showDayOneHero={showDayOneHero}
             onStartDayOne={onStartWorkout}
+            onSeeExerciseForm={(exercise) => {
+              const node = skillNodeForExercise(exercise.exerciseId, exercise.name);
+              if (!node) return;
+              setSelectedNodeId(node.id);
+              setTutorialMovePick(moveForNode(node.id, node.track));
+              navigateTo("tutorial");
+              commitScreen({ rqTab: "tutorial", rqSkillNode: node.id });
+            }}
           />
         ) : null}
 
@@ -1631,7 +1654,7 @@ export function Dashboard({
         ) : null}
 
         {view === "progress" ? (
-          <ProgressJourney
+          <ProgressJourneyLazy
             snapshot={journey}
             language={player.language}
             onStartTodayWorkout={startTodayPlanWorkout}
@@ -1648,8 +1671,9 @@ export function Dashboard({
           />
         ) : null}
 
-        <section className={`grid gap-3 lg:grid-cols-12 ${view === "dashboard" ? "" : "hidden"}`}>
-          <article className="rq-card rounded-2xl p-4 md:p-3 lg:col-span-5">
+        {view === "dashboard" ? (
+        <div className="flex flex-col gap-2">
+          <article className="rq-card rounded-2xl p-4 md:p-3">
             <details className="group">
               <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-2 marker:content-none">
                 <span className="text-sm font-semibold text-[#F4F6F8]">Log another way</span>
@@ -1810,118 +1834,23 @@ export function Dashboard({
             </form>
               </div>
             </details>
-          </article>
-
-          <article
-            className={`rq-card rounded-[28px] p-4 md:p-3 lg:col-span-7 ${view === "dashboard" ? "hidden" : ""}`}
-          >
-            <div className="mb-3 flex items-start justify-between gap-4 md:mb-2">
-              <div>
-                <h1 className="font-[family-name:var(--font-bebas)] text-3xl leading-none">
-                  {questNode.name}: {questNode.targetHoldSeconds
-                    ? `${questNode.targetSets}×${questNode.targetHoldSeconds}s`
-                    : `${questNode.targetSets}×${questNode.targetReps ?? 8}`}
-                </h1>
-                <p className="mt-1 text-sm text-[#94A0B4]">
-                  Unlock target: <span className="text-white">{nextUnlock}</span>
-                </p>
-              </div>
-              <QuestRing progress={questProgress} />
-            </div>
-            <div className="mb-3 h-2 overflow-hidden rounded-full bg-white/10 md:mb-2">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#C8F135] to-[#eaffb0] transition-[width] duration-700"
-                style={{ width: `${questProgress}%` }}
-              />
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <Stat label="Quest sets" value={`${questSets}/${questTarget}`} />
-              <Stat label="Benchmark" value={questNode.targetReps ? `3×${questNode.targetReps}` : "Hold"} />
-              <Stat label="Total XP" value={String(player.xp)} />
-            </div>
-
             {error ? (
               <p className="mt-3 rounded-2xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
                 {error}
               </p>
             ) : null}
-
-            {transcript ? (
-              <p className="mt-3 rounded-2xl bg-white/5 px-4 py-2 text-sm text-[#d7e0ee]">
-                <span className="text-[#94A0B4]">Transcript · </span>
-                {transcript}
-              </p>
-            ) : coach ? null : (
-              <p className="mt-3 text-sm text-[#94A0B4]">Log a set to hear your coach cue.</p>
-            )}
-
-            {setResult ? (
-              <div className="mt-2 flex flex-wrap gap-2">
-                <span className="rounded-full bg-[#C8F135] px-3 py-1 text-xs font-bold text-[#0A0C10]">
-                  +{canonicalXpEarned(persistedXpEarned, setResult.xpEarned)} XP · +{loggedSets} Set
-                </span>
-                <span className="rounded-full bg-white/10 px-3 py-1 text-xs">
-                  {setResult.exercise} · {setResult.holdSeconds ? `${setResult.holdSeconds}s` : `${setResult.reps} reps`}
-                </span>
-              </div>
-            ) : null}
-
             {coach ? (
-              <div className="mt-2 rounded-2xl border border-white/10 bg-[#12151C] px-4 py-2 text-sm leading-6 text-[#F4F6F8]">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[10px] uppercase tracking-[0.2em] text-[#C8F135]">Coach reply</p>
-                  {TRANSLITERATE_LANGUAGES.includes(player.language) ? (
-                    <button
-                      type="button"
-                      disabled={scriptBusy}
-                      onClick={() => void toggleCoachScript()}
-                      className="min-h-[44px] rounded-full border border-[#C8F135]/35 px-3 text-xs font-bold text-[#eaffb0] focus-visible:ring-2 focus-visible:ring-[#C8F135]/50 disabled:opacity-50"
-                    >
-                      {coachScriptRoman ? "Roman ↔ Native" : "Native ↔ Roman"}
-                    </button>
-                  ) : null}
-                </div>
-                {setResult?.formNote ? <p className="mb-1 text-[#94A0B4]">{setResult.formNote}</p> : null}
-                <p>{coachReplyText ?? (doubtResult?.answer ?? coach.coachCue)}</p>
-                {coach.ragNodeIds?.length ? (
-                  <p className="mt-1 text-xs text-[#94A0B4]">
-                    Sources · {formatRagSourceLabels(coach.ragNodeIds).join(", ")}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
-
-            {audioUrl ? (
-              <div className="mt-2 flex items-center justify-between rounded-2xl border border-white/10 bg-black/30 px-4 py-2">
-                <div className="flex items-center gap-3">
-                  <div className={`rq-wave flex items-end gap-1 ${playing ? "" : "opacity-40"}`}>
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold">Coach voice cue</p>
-                    <p className="text-xs text-[#94A0B4]">
-                      {pipeline.ttsModel ?? "bulbul:v4-flash"} · auto-played coaching cue
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={replayAudio}
-                  className="rounded-full border border-[#C8F135]/40 px-3 py-1 text-xs font-semibold text-[#C8F135]"
-                >
-                  Replay
-                </button>
+              <div className="mt-3 rounded-2xl border border-white/10 bg-[#12151C] px-4 py-2 text-sm leading-6 text-[#F4F6F8]">
+                <p className="text-[10px] uppercase tracking-[0.2em] text-[#C8F135]">Coach reply</p>
+                <p className="mt-1">{coachReplyText ?? (doubtResult?.answer ?? coach.coachCue)}</p>
               </div>
             ) : null}
           </article>
-        </section>
+        </div>
+        ) : null}
 
-
-        <section className={`rq-card rounded-[28px] p-6 ${view === "tree" ? "" : "hidden"}`}>
+        {view === "tree" ? (
+        <section className="rq-card rounded-[28px] p-6">
           <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
@@ -1956,7 +1885,7 @@ export function Dashboard({
           </div>
 
           <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
-            <SkillRoadmapPanel
+            <SkillRoadmapPanelLazy
               entries={roadmapEntries}
               logs={progressLogSlices}
               masteredNodeIds={player.masteredNodeIds}
@@ -2130,10 +2059,13 @@ export function Dashboard({
             />
           </div>
         </section>
+        ) : null}
 
-        <div className={view === "tree" ? "" : "hidden"} id="skill-doubt-solver">
-          <DoubtSolverPanel language={player.language} initialQuestion={doubtCoachSeed} />
-        </div>
+        {view === "tree" ? (
+          <div id="skill-doubt-solver">
+            <DoubtSolverPanel language={player.language} initialQuestion={doubtCoachSeed} />
+          </div>
+        ) : null}
       </main>
 
       {libraryTutorialOpen ? (
@@ -2144,7 +2076,7 @@ export function Dashboard({
       ) : null}
 
       {showQuickSetup ? (
-        <QuickSetupModal
+        <QuickSetupModalLazy
           language={player.language}
           saving={quickSetupSaving}
           initial={{
