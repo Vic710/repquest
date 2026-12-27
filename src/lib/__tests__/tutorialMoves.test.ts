@@ -70,12 +70,19 @@ describe("tutorialMoves", () => {
     expect(cameraLookTarget("push-up")).toEqual([0, 0.35, 0]);
     expect(cameraLookTarget("plank")).toEqual([0, 0.35, 0]);
     expect(cameraLookTarget("pike-push-up")).toEqual([0, 0.35, 0]);
+    expect(cameraLookTarget("pistol")).toEqual([0, 0.55, 0]);
     expect(cameraLookTarget("squat")[1]).toBeCloseTo(0.85, 2);
     for (const move of ["push-up", "plank", "pike-push-up"] as const) {
       const side = cameraPresetForMove("side", move);
       expect(side.target).toEqual([0, 0.35, 0]);
       expect(side.position[1]).toBeLessThan(CAMERA_PRESETS.side.position[1]);
     }
+    for (const move of ["push-up", "plank"] as const) {
+      const side = cameraPresetForMove("side", move);
+      expect(Math.hypot(side.position[0], side.position[2])).toBeGreaterThan(3.8);
+    }
+    const squatSide = cameraPresetForMove("side", "squat");
+    expect(Math.hypot(squatSide.position[0], squatSide.position[2])).toBeGreaterThan(3.9);
   });
 
   it("poses each move with props and plausible joint motion", () => {
