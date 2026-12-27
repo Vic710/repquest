@@ -241,6 +241,8 @@ export interface TutorialPose {
   bodyRotX: number;
   bodyRotY: number;
   bodyRotZ: number;
+  /** Counter-translation when prone so the figure stays centered over the floor mat. */
+  bodyOffsetZ: number;
   upperArmL: number;
   forearmL: number;
   upperArmR: number;
@@ -260,6 +262,14 @@ function rad(deg: number): number {
   return (deg * Math.PI) / 180;
 }
 
+/** Pulls prone / pike figures back on Z after bodyRotX so side view stays centered on the mat. */
+export function horizontalBodyOffsetZ(bodyRotX: number): number {
+  const tilt = Math.abs(bodyRotX);
+  if (tilt < 0.55) return 0;
+  const t = Math.min(1, (tilt - 0.55) / (Math.PI / 2 - 0.55));
+  return -0.75 * t;
+}
+
 export function poseFor(move: TutorialMove, phase: number): TutorialPose {
   const w = animWave(phase);
   const idle = (partial: Partial<TutorialPose> & Pick<TutorialPose, "prop">): TutorialPose => ({
@@ -276,6 +286,7 @@ export function poseFor(move: TutorialMove, phase: number): TutorialPose {
     thighR: -0.05,
     shinR: -0.08,
     ...partial,
+    bodyOffsetZ: partial.bodyOffsetZ ?? horizontalBodyOffsetZ(partial.bodyRotX ?? 0),
   });
 
   switch (move) {

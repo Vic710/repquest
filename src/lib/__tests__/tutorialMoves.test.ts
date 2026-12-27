@@ -7,6 +7,7 @@ import {
   cameraLookTarget,
   cameraPresetForMove,
   getVideoTutorialForMove,
+  horizontalBodyOffsetZ,
   jointAngleHudLines,
   poseFor,
   youtubeEmbedSrc,
@@ -68,6 +69,9 @@ describe("tutorialMoves", () => {
     }
     expect(poseFor("pull-up", 0).prop).toBe("pullup-bar");
     expect(poseFor("push-up", 0).bodyRotX).toBeCloseTo(-Math.PI / 2, 1);
+    expect(poseFor("push-up", 0).bodyOffsetZ).toBeLessThan(-0.5);
+    expect(poseFor("plank", 0).bodyOffsetZ).toBeLessThan(-0.5);
+    expect(horizontalBodyOffsetZ(0)).toBe(0);
     expect(poseFor("handstand", 0).bodyRotX).toBeCloseTo(Math.PI, 1);
     expect(poseFor("plank", 0.25).bodyRotX).toBeCloseTo(-Math.PI / 2, 1);
     const pullBottom = poseFor("pull-up", 0.5);

@@ -170,7 +170,7 @@ function applyPoseToRig(
   pose: TutorialPose,
 ) {
   if (body) {
-    body.position.y = pose.rootY;
+    body.position.set(0, pose.rootY, pose.bodyOffsetZ);
     body.rotation.set(pose.bodyRotX, pose.bodyRotY, pose.bodyRotZ);
   }
   if (lUpper) lUpper.rotation.z = pose.upperArmL;
@@ -235,7 +235,12 @@ function Figure({ move, playing, speed, phase, highlight, onPhaseChange }: Tutor
   return (
     <>
       <SceneProps move={move} />
-      <group ref={body} position={[0, initial.rootY, 0]} rotation={[initial.bodyRotX, 0, 0]} scale={1}>
+      <group
+        ref={body}
+        position={[0, initial.rootY, initial.bodyOffsetZ]}
+        rotation={[initial.bodyRotX, 0, 0]}
+        scale={1}
+      >
         <mesh position={[0, 1.1, 0]}>
           <capsuleGeometry args={[0.17, 0.42, 8, 16]} />
           <meshStandardMaterial color="#3f4654" metalness={0.35} roughness={0.45} />
@@ -341,7 +346,7 @@ export function TutorialViewer(props: TutorialViewerProps) {
       style={{ width: "100%" }}
     >
       <div
-        className="pointer-events-none absolute left-2 top-2 z-10 max-w-[calc(100%-5.5rem)] rounded-lg border border-white/10 bg-black/55 px-2 py-1.5 backdrop-blur-sm"
+        className="pointer-events-none absolute left-3 top-3 z-10 max-w-[58%] rounded-lg border border-white/10 bg-black/55 px-2 py-1.5 backdrop-blur-sm"
         aria-live="polite"
       >
         {hudLines.map((line) => (
@@ -354,7 +359,7 @@ export function TutorialViewer(props: TutorialViewerProps) {
         <button
           type="button"
           onClick={props.onTogglePlay}
-          className="absolute right-2 top-2 z-10 min-h-[40px] rounded-full border border-white/15 bg-black/60 px-3 text-xs font-semibold text-[#F8FAFC] backdrop-blur-sm"
+          className="absolute right-3 top-3 z-20 min-h-[40px] rounded-full border border-white/15 bg-black/60 px-3 text-xs font-semibold text-[#F8FAFC] backdrop-blur-sm"
         >
           {props.playing ? "Pause" : "Play"}
         </button>
