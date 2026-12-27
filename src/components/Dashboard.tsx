@@ -22,7 +22,13 @@ import { DailyChallengeCard } from "@/components/DailyChallengeCard";
 import { TodaysSessionCard } from "@/components/TodaysSessionCard";
 import { HomeLeaderboardCard } from "@/components/home/HomeLeaderboardCard";
 import { HomeSkillMilestoneCard } from "@/components/home/HomeSkillMilestoneCard";
+import { HomePreOnboardingHero } from "@/components/home/HomePreOnboardingHero";
 import { HomeWeekConsistencyStrip } from "@/components/home/HomeWeekConsistencyStrip";
+import {
+  shouldShowPersonalizedWorkoutHero,
+  shouldShowPreOnboardingHero,
+} from "@/lib/homePreOnboarding";
+import type { OnboardingPrimaryFocus } from "@/lib/onboardingFlow";
 import { sessionFromPlanDay, type ActiveWorkoutSession } from "@/lib/activeWorkout";
 import { resolvePlanDayForAthlete } from "@/lib/athletePlan";
 import { preferFormHubLive, setFormHubPreferLive } from "@/lib/formHubPref";
@@ -203,6 +209,8 @@ export function Dashboard({
   formMovementPick: controlledFormMovementPick = null,
   onFormMovementPick,
   onStartWorkout,
+  onOpenPlanBuilder,
+  onTrySampleWorkout,
   onLaunchBossFight,
   devResetRef,
 }: {
@@ -221,6 +229,8 @@ export function Dashboard({
   formMovementPick?: FormMovementId | null;
   onFormMovementPick?: (movement: FormMovementId) => void;
   onStartWorkout?: (session: ActiveWorkoutSession) => void;
+  onOpenPlanBuilder?: (primaryFocus?: OnboardingPrimaryFocus) => void;
+  onTrySampleWorkout?: () => void;
   onLaunchBossFight?: (launch: import("@/components/BossFight").BossFightLaunch) => void;
   devResetRef?: React.MutableRefObject<(() => void) | null>;
 } = {}) {
@@ -472,9 +482,12 @@ export function Dashboard({
     [journey?.todaySets],
   );
   const questSets = setsTodayCount;
-  const showDayOneHero =
-    Boolean(journey?.userProfile?.onboardingCompleted) &&
-    (journey?.completedDays?.length ?? 0) === 0;
+  const onboardingCompleted = journey?.userProfile?.onboardingCompleted ?? false;
+  const showPreOnboardingHero = shouldShowPreOnboardingHero(onboardingCompleted);
+  const showDayOneHero = shouldShowPersonalizedWorkoutHero(
+    onboardingCompleted,
+    journey?.completedDays?.length ?? 0,
+  );
   const dayOnePlan = useMemo(() => {
     if (!journey || !showDayOneHero) return null;
     const { goal, level } = journey.profile;
@@ -1465,20 +1478,24 @@ export function Dashboard({
           </p>
           <button
             type="button"
-            onClick={() => setShowQuickSetup(true)}
+            onClick={() =>
+              !onboardingCompleted
+                ? onOpenPlanBuilder?.()
+                : setShowQuickSetup(true)
+            }
             className={`flex min-h-[44px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-              !journey?.userProfile?.onboardingCompleted
+              !onboardingCompleted
                 ? "border border-[#ea580c] bg-[#ea580c]/15 text-[#fdba74]"
                 : "border border-[#ea580c]/40 text-[#ea580c]"
             }`}
           >
-            {!journey?.userProfile?.onboardingCompleted ? (
+            {!onboardingCompleted ? (
               <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-xl bg-[#ea580c] opacity-70" />
                 <span className="relative inline-flex h-2 w-2 rounded-xl bg-[#ea580c]" />
               </span>
             ) : null}
-            {!journey?.userProfile?.onboardingCompleted ? "Set 2027 Goal" : "Goal & Plan"}
+            {!onboardingCompleted ? "Build plan" : "Goal & Plan"}
           </button>
         </section>
         {profileToast ? (
@@ -1510,22 +1527,13 @@ export function Dashboard({
             ) : null}
           </div>
         ) : null}
-        {view === "dashboard" && !journey?.userProfile?.onboardingCompleted ? (
-          <section className="rq-card mb-3 rounded-2xl border border-[#ea580c]/35 bg-[#ea580c]/10 p-4">
-            <h2 className="text-lg font-semibold text-[#f5f4f0]">Set your 2027 goal</h2>
-            <p className="mt-1 text-sm text-[#9b9993]">
-              Choose your skill target and coach style so daily quests and voice cues match you.
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowQuickSetup(true)}
-              className="rq-btn-primary mt-3 min-h-[48px] w-full rounded-xl px-4 text-sm font-semibold sm:w-auto"
-            >
-              Set up now
-            </button>
-          </section>
+        {view === "dashboard" && showPreOnboardingHero ? (
+          <HomePreOnboardingHero
+            onOpenPlanBuilder={(focus) => onOpenPlanBuilder?.(focus)}
+            onTrySampleWorkout={() => onTrySampleWorkout?.()}
+          />
         ) : null}
-        {view === "dashboard" ? (
+        {view === "dashboard" && onboardingCompleted ? (
           <TodaysSessionCard
             questSets={questSets}
             unlockedSkillLabel={unlockedNextSkill}
@@ -1534,8 +1542,8 @@ export function Dashboard({
             beatLast={beatLastQuest}
             onQuickLog={(payload) => void persistManualSet(payload)}
             onOpenVoiceSpotter={openVoiceSpotter}
-            onboardingCompleted={journey?.userProfile?.onboardingCompleted ?? false}
-            showSecondaryGoalChip={journey?.userProfile?.onboardingCompleted ?? false}
+            onboardingCompleted={onboardingCompleted}
+            showSecondaryGoalChip={onboardingCompleted}
             onOpenGoalSetup={() => setShowQuickSetup(true)}
             languageCode={player.language}
             coachPersona={journey?.userProfile?.coachPersona ?? "encouraging"}

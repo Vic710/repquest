@@ -10,6 +10,7 @@ import type { LanguageCode } from "@/lib/types";
 import type { CoachPersona, EquipmentOption } from "@/lib/userProfile";
 import { ADAPTIVE_MODE_LABELS, ADAPTIVE_MODES } from "@/lib/adaptive";
 import { COACH_PERSONA_LABELS, EQUIPMENT_LABELS } from "@/lib/userProfile";
+import { MatchedPlanPreviewCard } from "@/components/onboarding/MatchedPlanPreviewCard";
 import {
   ONBOARDING_GREETING_SAMPLES,
   ONBOARDING_LANGUAGE_OPTIONS,
@@ -77,11 +78,13 @@ export function OnboardingFlow({
   onClose,
   onComplete,
   onStartDayOne,
+  initialPrimaryFocus,
 }: {
   open: boolean;
   onClose: () => void;
   onComplete: (state: AthleteSnapshot) => void;
   onStartDayOne: (session: ReturnType<typeof sessionFromPlanDay>) => void;
+  initialPrimaryFocus?: OnboardingPrimaryFocus | null;
 }) {
   const [step, setStep] = useState<StepId>("welcome");
   const [draft, setDraft] = useState<OnboardingDraft>(SKIP_ONBOARDING_DRAFT);
@@ -111,8 +114,17 @@ export function OnboardingFlow({
       setStep("welcome");
       setDraft(SKIP_ONBOARDING_DRAFT);
       setPayoffPhase("building");
+      return;
     }
-  }, [open]);
+    if (initialPrimaryFocus) {
+      setDraft((current) => ({ ...current, primaryFocus: initialPrimaryFocus }));
+      setStep("goal");
+    } else {
+      setStep("welcome");
+      setDraft(SKIP_ONBOARDING_DRAFT);
+    }
+    setPayoffPhase("building");
+  }, [open, initialPrimaryFocus]);
 
   useEffect(() => {
     if (step !== "payoff") return;
@@ -484,22 +496,7 @@ export function OnboardingFlow({
                   <p className="mt-2 text-center text-sm text-[#9b9993]">
                     {onboardingMatchedSummary(draft)}
                   </p>
-                  <div className="mt-6 rounded-2xl border border-white/[0.08] bg-[#191918] p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#ea580c]">
-                      Day 1 workout
-                    </p>
-                    <p className="mt-1 text-lg font-semibold text-[#f5f4f0]">{dayOne.focusTitle}</p>
-                    <ul className="mt-3 space-y-1 text-sm text-[#9b9993]">
-                      {dayOne.exercises.slice(0, 5).map((exercise) => (
-                        <li key={exercise.exerciseId}>
-                          {exercise.name} · {exercise.sets}×
-                          {exercise.targetHoldSeconds
-                            ? `${exercise.targetHoldSeconds}s`
-                            : exercise.targetReps}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  <MatchedPlanPreviewCard draft={draft} />
                   <button
                     type="button"
                     disabled={saving}
