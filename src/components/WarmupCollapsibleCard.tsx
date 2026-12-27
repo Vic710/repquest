@@ -15,7 +15,7 @@ export function WarmupCollapsibleCard({ languageCode }: { languageCode: Language
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
-        className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-2xl text-left focus-visible:ring-2 focus-visible:ring-emerald-400"
+        className="flex min-h-[44px] w-full items-center justify-between gap-3 overflow-visible rounded-lg text-left focus-visible:ring-2 focus-visible:ring-emerald-400"
       >
         <div className="min-w-0 flex-1">
           <p className="rq-eyebrow text-xs uppercase tracking-[0.24em] text-[#ea580c]">Before you train</p>

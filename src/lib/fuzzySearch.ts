@@ -178,12 +178,24 @@ function scoreTokenAgainstTextOnce(token: string, fieldText: string): number {
   const maxDist = maxEditDistance(compactT.length >= t.length ? compactT.length : t.length);
   if (maxDist > 0) {
     let bestFuzzy = 0;
-    for (const word of splitWords(field)) {
-      if (Math.abs(word.length - t.length) > maxDist) continue;
-      const dist = damerauLevenshtein(t, word, maxDist);
-      if (dist === null) continue;
-      const fuzzyScore = 46 - dist * 8;
-      bestFuzzy = Math.max(bestFuzzy, fuzzyScore);
+    const words = splitWords(field);
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i];
+      if (Math.abs(word.length - t.length) <= maxDist) {
+        const dist = damerauLevenshtein(t, word, maxDist);
+        if (dist !== null) {
+          bestFuzzy = Math.max(bestFuzzy, 46 - dist * 8);
+        }
+      }
+      if (i + 1 < words.length) {
+        const pair = word + words[i + 1];
+        if (Math.abs(pair.length - compactT.length) <= maxDist) {
+          const distPair = damerauLevenshtein(compactT, pair, maxDist);
+          if (distPair !== null) {
+            bestFuzzy = Math.max(bestFuzzy, 46 - distPair * 8);
+          }
+        }
+      }
     }
     if (compactT.length >= 5 && Math.abs(compactField.length - compactT.length) <= maxDist) {
       const distCompact = damerauLevenshtein(compactT, compactField, maxDist);
