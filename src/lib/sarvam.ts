@@ -1,3 +1,5 @@
+import { prepareTextForSpeech, resolveSpeakerForLanguage } from "@/lib/ttsVoices";
+
 const SARVAM_BASE = "https://api.sarvam.ai";
 
 export class SarvamConfigError extends Error {
@@ -122,15 +124,11 @@ export async function chatComplete(options: {
   return data.choices?.[0]?.message?.content?.trim() ?? "";
 }
 
-const PRIMARY_TTS = {
-  model: "bulbul:v4-flash",
-  speaker: "shubh_enhi_ads",
-} as const;
+const PRIMARY_TTS_MODEL = "bulbul:v4-flash" as const;
+const FALLBACK_TTS_MODEL = "bulbul:v3" as const;
+const FALLBACK_TTS_SPEAKER = "shubh";
 
-const FALLBACK_TTS = {
-  model: "bulbul:v3",
-  speaker: "shubh",
-} as const;
+export const TTS_OUTPUT_MIME = "audio/mpeg" as const;
 
 async function requestTts(payload: {
   text: string;
@@ -146,6 +144,11 @@ async function requestTts(payload: {
       language_code: payload.language_code,
       model: payload.model,
       speaker: payload.speaker,
+      pace: 1.0,
+      temperature: 0.65,
+      speech_sample_rate: 24000,
+      output_audio_codec: "mp3",
+      enable_preprocessing: true,
     }),
   });
 }
@@ -153,24 +156,28 @@ async function requestTts(payload: {
 export async function synthesizeSpeech(options: {
   text: string;
   languageCode: string;
-}): Promise<{ audioBase64: string; modelUsed: string }> {
-  const text = options.text.slice(0, 2400);
+  speaker?: string;
+}): Promise<{ audioBase64: string; modelUsed: string; mimeType: typeof TTS_OUTPUT_MIME }> {
+  const prepared = prepareTextForSpeech(options.text);
+  const text = prepared.slice(0, 2400);
+  const speaker = resolveSpeakerForLanguage(options.languageCode, options.speaker);
+
   let response = await requestTts({
     text,
     language_code: options.languageCode,
-    model: PRIMARY_TTS.model,
-    speaker: PRIMARY_TTS.speaker,
+    model: PRIMARY_TTS_MODEL,
+    speaker,
   });
-  let modelUsed: string = PRIMARY_TTS.model;
+  let modelUsed: string = PRIMARY_TTS_MODEL;
 
   if (response.status === 400) {
     response = await requestTts({
       text,
       language_code: options.languageCode,
-      model: FALLBACK_TTS.model,
-      speaker: FALLBACK_TTS.speaker,
+      model: FALLBACK_TTS_MODEL,
+      speaker: FALLBACK_TTS_SPEAKER,
     });
-    modelUsed = FALLBACK_TTS.model;
+    modelUsed = FALLBACK_TTS_MODEL;
   }
 
   if (!response.ok) {
@@ -183,7 +190,7 @@ export async function synthesizeSpeech(options: {
     throw new SarvamApiError(502, "Sarvam TTS returned no audio");
   }
 
-  return { audioBase64, modelUsed };
+  return { audioBase64, modelUsed, mimeType: TTS_OUTPUT_MIME };
 }
 
 async function requestTranslate(payload: {

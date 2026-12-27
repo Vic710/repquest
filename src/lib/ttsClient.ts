@@ -1,5 +1,6 @@
 import { activeClonedVoiceId } from "@/lib/clonedVoice";
 import type { LanguageCode, TtsResponse } from "@/lib/types";
+import { getPreferredCoachVoice } from "@/lib/ttsVoices";
 
 const TTS_CACHE_MAX = 64;
 
@@ -8,7 +9,8 @@ const ttsInflight = new Map<string, Promise<TtsResponse | null>>();
 
 export function ttsCacheKey(text: string, languageCode: LanguageCode): string {
   const clonedVoiceId = activeClonedVoiceId() ?? "";
-  return `${text.trim()}|${languageCode}|${clonedVoiceId}`;
+  const coachVoice = getPreferredCoachVoice() ?? "";
+  return `${text.trim()}|${languageCode}|${clonedVoiceId}|${coachVoice}`;
 }
 
 function rememberTts(key: string, value: TtsResponse): void {
@@ -37,6 +39,10 @@ export function buildTtsRequestBody(text: string, languageCode: LanguageCode): R
   const clonedVoiceId = activeClonedVoiceId();
   if (clonedVoiceId) {
     body.clonedVoiceId = clonedVoiceId;
+  }
+  const speaker = getPreferredCoachVoice();
+  if (speaker) {
+    body.speaker = speaker;
   }
   return body;
 }

@@ -3,6 +3,7 @@ import { isLanguageCode } from "@/lib/languages";
 import { enforceRateLimit, readLimitedBytes } from "@/lib/rate-limit";
 import { speakClonedVoice } from "@/lib/sarvamLab";
 import { isSarvamConfigured, jsonError, synthesizeSpeech } from "@/lib/sarvam";
+import { isValidCoachVoice, resolveSpeakerForLanguage } from "@/lib/ttsVoices";
 
 export async function POST(request: Request) {
   const started = Date.now();
@@ -22,6 +23,7 @@ export async function POST(request: Request) {
       text?: string;
       language_code?: string;
       clonedVoiceId?: string;
+      speaker?: string;
     };
     const text = body.text?.trim() ?? "";
     if (!text) {
@@ -60,14 +62,20 @@ export async function POST(request: Request) {
       }
     }
 
+    const speakerHint = body.speaker?.trim();
+    const speaker = isValidCoachVoice(speakerHint)
+      ? speakerHint
+      : resolveSpeakerForLanguage(languageCode ?? "en-IN", speakerHint);
+
     const result = await synthesizeSpeech({
       text,
       languageCode: languageCode ?? "en-IN",
+      speaker,
     });
 
     return Response.json({
       audioBase64: result.audioBase64,
-      mimeType: "audio/wav",
+      mimeType: result.mimeType,
       modelUsed: result.modelUsed,
       voiceMode: "bulbul",
       latencyMs: Date.now() - started,

@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearClonedVoicePrefs, saveClonedVoicePrefs } from "@/lib/clonedVoice";
-import { buildTtsRequestBody, requestTts, resetTtsClientCacheForTests } from "@/lib/ttsClient";
+import {
+  buildTtsRequestBody,
+  requestTts,
+  resetTtsClientCacheForTests,
+  ttsCacheKey,
+} from "@/lib/ttsClient";
+import { COACH_VOICE_STORAGE_KEY, DEFAULT_COACH_VOICE_ID } from "@/lib/ttsVoices";
 
 const memory = new Map<string, string>();
 
@@ -47,6 +53,19 @@ describe("buildTtsRequestBody", () => {
       language_code: "hi-IN",
       clonedVoiceId: "voice-abc",
     });
+  });
+
+  it("includes preferred coach speaker and varies cache key", () => {
+    memory.set(COACH_VOICE_STORAGE_KEY, DEFAULT_COACH_VOICE_ID);
+    expect(buildTtsRequestBody("Cue", "en-IN")).toEqual({
+      text: "Cue",
+      language_code: "en-IN",
+      speaker: DEFAULT_COACH_VOICE_ID,
+    });
+    const keyA = ttsCacheKey("Cue", "en-IN");
+    memory.set(COACH_VOICE_STORAGE_KEY, "dev_en_conversational");
+    const keyB = ttsCacheKey("Cue", "en-IN");
+    expect(keyA).not.toBe(keyB);
   });
 });
 
