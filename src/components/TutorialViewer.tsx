@@ -1,9 +1,10 @@
 "use client";
 
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Grid, OrbitControls } from "@react-three/drei";
-import { Component, useEffect, useRef, useState, type ReactNode } from "react";
-import type { Group, PerspectiveCamera } from "three";
+import { Canvas, useThree } from "@react-three/fiber";
+import { Grid, Html, OrbitControls } from "@react-three/drei";
+import { Component, Suspense, useEffect, useState, type ReactNode } from "react";
+import type { PerspectiveCamera } from "three";
+import { OpenGymAnimatedModel } from "@/components/OpenGymAnimatedModel";
 import type { LanguageCode } from "@/lib/types";
 import { speakWithPreferredVoice } from "@/lib/ttsClient";
 import {
@@ -14,6 +15,7 @@ import {
   TARGET_MUSCLES,
   formMovementIdFromTutorial,
   getVideoTutorialForMove,
+  has3DModelForMove,
   highlightForMove,
   jointAngleHudLines,
   movementPhaseLabel,
@@ -22,7 +24,6 @@ import {
   youtubeThumbnailUrl,
   type CameraPresetId,
   type TutorialMove,
-  type TutorialPose,
 } from "@/lib/tutorialMoves";
 
 export type { TutorialMove };
@@ -72,225 +73,13 @@ function CameraRig({ preset, move }: { preset: CameraPresetId; move: TutorialMov
   );
 }
 
-function JointRing({ position, active }: { position: [number, number, number]; active: boolean }) {
+function GltfLoadingFallback() {
   return (
-    <mesh position={position}>
-      <sphereGeometry args={[active ? 0.062 : 0.05, 16, 16]} />
-      <meshStandardMaterial
-        color={active ? "#C8F135" : "#F8FAFC"}
-        emissive={active ? "#C8F135" : "#94a3b8"}
-        emissiveIntensity={active ? 1.1 : 0.35}
-      />
-    </mesh>
-  );
-}
-
-const METAL_DARK = "#2a3140";
-
-function LimbSegment({
-  length,
-  radius,
-  active,
-  position,
-}: {
-  length: number;
-  radius: number;
-  active: boolean;
-  position: [number, number, number];
-}) {
-  const color = active ? "#C8F135" : "#CBD5E1";
-  return (
-    <mesh position={position}>
-      <capsuleGeometry args={[radius, length, 6, 12]} />
-      <meshStandardMaterial
-        color={color}
-        emissive={active ? "#C8F135" : "#374151"}
-        emissiveIntensity={active ? 0.55 : 0.12}
-        metalness={0.28}
-        roughness={0.42}
-      />
-    </mesh>
-  );
-}
-
-function SceneProps({ move }: { move: TutorialMove }) {
-  const prop = poseFor(move, 0).prop;
-  if (prop === "none") return null;
-  if (prop === "pullup-bar") {
-    return (
-      <group>
-        <mesh position={[-0.55, 1.88, 0]} castShadow>
-          <boxGeometry args={[0.06, 0.36, 0.06]} />
-          <meshStandardMaterial color={METAL_DARK} metalness={0.85} roughness={0.25} />
-        </mesh>
-        <mesh position={[0.55, 1.88, 0]} castShadow>
-          <boxGeometry args={[0.06, 0.36, 0.06]} />
-          <meshStandardMaterial color={METAL_DARK} metalness={0.85} roughness={0.25} />
-        </mesh>
-        <mesh position={[0, 2.04, 0]} castShadow>
-          <boxGeometry args={[1.35, 0.05, 0.05]} />
-          <meshStandardMaterial color={METAL_DARK} metalness={0.9} roughness={0.2} />
-        </mesh>
-      </group>
-    );
-  }
-  if (prop === "parallel-bars") {
-    const barY = move === "l-sit" ? 0.72 : 1.02;
-    return (
-      <group>
-        <mesh position={[-0.28, barY, 0]} castShadow>
-          <boxGeometry args={[0.05, 0.04, 0.45]} />
-          <meshStandardMaterial color={METAL_DARK} metalness={0.88} roughness={0.22} />
-        </mesh>
-        <mesh position={[0.28, barY, 0]} castShadow>
-          <boxGeometry args={[0.05, 0.04, 0.45]} />
-          <meshStandardMaterial color={METAL_DARK} metalness={0.88} roughness={0.22} />
-        </mesh>
-      </group>
-    );
-  }
-  return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 0]} receiveShadow>
-      <planeGeometry args={[2.4, 1.4]} />
-      <meshStandardMaterial color="#1a2233" metalness={0.15} roughness={0.75} />
-    </mesh>
-  );
-}
-
-function applyPoseToRig(
-  body: Group | null,
-  lUpper: Group | null,
-  lFore: Group | null,
-  rUpper: Group | null,
-  rFore: Group | null,
-  lThigh: Group | null,
-  lShin: Group | null,
-  rThigh: Group | null,
-  rShin: Group | null,
-  pose: TutorialPose,
-) {
-  if (body) {
-    body.position.set(0, pose.rootY, pose.bodyOffsetZ);
-    body.rotation.set(pose.bodyRotX, pose.bodyRotY, pose.bodyRotZ);
-  }
-  if (lUpper) lUpper.rotation.z = pose.upperArmL;
-  if (lFore) lFore.rotation.z = pose.forearmL;
-  if (rUpper) rUpper.rotation.z = pose.upperArmR;
-  if (rFore) rFore.rotation.z = pose.forearmR;
-  if (lThigh) lThigh.rotation.x = pose.thighL;
-  if (lShin) lShin.rotation.x = pose.shinL;
-  if (rThigh) rThigh.rotation.x = pose.thighR;
-  if (rShin) rShin.rotation.x = pose.shinR;
-}
-
-function Figure({ move, playing, speed, phase, highlight, onPhaseChange }: TutorialViewerProps) {
-  const body = useRef<Group>(null);
-  const lUpper = useRef<Group>(null);
-  const lFore = useRef<Group>(null);
-  const rUpper = useRef<Group>(null);
-  const rFore = useRef<Group>(null);
-  const lThigh = useRef<Group>(null);
-  const lShin = useRef<Group>(null);
-  const rThigh = useRef<Group>(null);
-  const rShin = useRef<Group>(null);
-  const clock = useRef(phase);
-  const lastPhaseEmitRef = useRef(0);
-  const lastPhaseLabelRef = useRef("");
-
-  useFrame((_, delta) => {
-    if (playing) {
-      const step = Math.min(delta, 0.05);
-      clock.current = (clock.current + step * speed * 0.38) % 1;
-      if (onPhaseChange) {
-        const label = movementPhaseLabel(move, clock.current);
-        const now = performance.now();
-        if (label !== lastPhaseLabelRef.current || now - lastPhaseEmitRef.current >= 100) {
-          lastPhaseLabelRef.current = label;
-          lastPhaseEmitRef.current = now;
-          onPhaseChange(clock.current);
-        }
-      }
-    } else {
-      clock.current = phase;
-    }
-    const pose = poseFor(move, clock.current);
-    applyPoseToRig(
-      body.current,
-      lUpper.current,
-      lFore.current,
-      rUpper.current,
-      rFore.current,
-      lThigh.current,
-      lShin.current,
-      rThigh.current,
-      rShin.current,
-      pose,
-    );
-  });
-
-  const initial = poseFor(move, phase);
-  const hipActive = highlight === "hip" || highlight === "knee";
-  const armActive = highlight === "elbow" || highlight === "shoulder";
-
-  return (
-    <>
-      <SceneProps move={move} />
-      <group
-        ref={body}
-        position={[0, initial.rootY, initial.bodyOffsetZ]}
-        rotation={[initial.bodyRotX, 0, 0]}
-        scale={1}
-      >
-        <mesh position={[0, 1.1, 0]}>
-          <capsuleGeometry args={[0.17, 0.42, 8, 16]} />
-          <meshStandardMaterial color="#3f4654" metalness={0.35} roughness={0.45} />
-        </mesh>
-        <mesh position={[0, 0.9, 0]}>
-          <capsuleGeometry args={[0.14, 0.08, 6, 12]} />
-          <meshStandardMaterial color="#4b5563" metalness={0.3} roughness={0.5} />
-        </mesh>
-        <mesh position={[0, 1.38, 0]}>
-          <sphereGeometry args={[0.12, 20, 20]} />
-          <meshStandardMaterial color="#e5e7eb" metalness={0.2} roughness={0.35} />
-        </mesh>
-
-        <group ref={lUpper} position={[-0.22, 1.14, 0]} rotation={[0, 0, initial.upperArmL]}>
-          <LimbSegment length={0.22} radius={0.055} active={armActive} position={[0, -0.14, 0]} />
-          <JointRing position={[0, 0, 0]} active={armActive} />
-          <group ref={lFore} position={[0, -0.28, 0]} rotation={[0, 0, initial.forearmL]}>
-            <LimbSegment length={0.2} radius={0.048} active={armActive} position={[0, -0.12, 0]} />
-            <JointRing position={[0, 0, 0]} active={armActive} />
-          </group>
-        </group>
-
-        <group ref={rUpper} position={[0.22, 1.14, 0]} rotation={[0, 0, initial.upperArmR]}>
-          <LimbSegment length={0.22} radius={0.055} active={armActive} position={[0, -0.14, 0]} />
-          <JointRing position={[0, 0, 0]} active={armActive} />
-          <group ref={rFore} position={[0, -0.28, 0]} rotation={[0, 0, initial.forearmR]}>
-            <LimbSegment length={0.2} radius={0.048} active={armActive} position={[0, -0.12, 0]} />
-            <JointRing position={[0, 0, 0]} active={armActive} />
-          </group>
-        </group>
-
-        <group ref={lThigh} position={[-0.1, 0.84, 0]} rotation={[initial.thighL, 0, 0]}>
-          <LimbSegment length={0.26} radius={0.062} active={hipActive} position={[0, -0.16, 0]} />
-          <JointRing position={[0, 0, 0]} active={hipActive} />
-          <group ref={lShin} position={[0, -0.32, 0]} rotation={[initial.shinL, 0, 0]}>
-            <LimbSegment length={0.24} radius={0.052} active={hipActive} position={[0, -0.14, 0]} />
-            <JointRing position={[0, 0, 0]} active={hipActive} />
-          </group>
-        </group>
-
-        <group ref={rThigh} position={[0.1, 0.84, 0]} rotation={[initial.thighR, 0, 0]}>
-          <LimbSegment length={0.26} radius={0.062} active={hipActive} position={[0, -0.16, 0]} />
-          <JointRing position={[0, 0, 0]} active={hipActive} />
-          <group ref={rShin} position={[0, -0.32, 0]} rotation={[initial.shinR, 0, 0]}>
-            <LimbSegment length={0.24} radius={0.052} active={hipActive} position={[0, -0.14, 0]} />
-            <JointRing position={[0, 0, 0]} active={hipActive} />
-          </group>
-        </group>
-      </group>
-    </>
+    <Html center>
+      <p className="rounded-lg border border-white/10 bg-black/70 px-3 py-2 text-xs font-semibold text-[#e2e8f0]">
+        Loading 3D model…
+      </p>
+    </Html>
   );
 }
 
@@ -331,6 +120,10 @@ export function TutorialViewer(props: TutorialViewerProps) {
   const [webglFailed, setWebglFailed] = useState(false);
   const pose = poseFor(props.move, props.phase);
   const hudLines = jointAngleHudLines(props.move, pose);
+
+  if (!has3DModelForMove(props.move)) {
+    return null;
+  }
 
   if (webglFailed) {
     return (
@@ -388,13 +181,21 @@ export function TutorialViewer(props: TutorialViewerProps) {
             canvas.addEventListener("webglcontextlost", onLost, { once: true });
           }}
         >
-          <color attach="background" args={["#070b12"]} />
-          <ambientLight intensity={0.52} />
-          <directionalLight position={[4, 6, 3]} intensity={2.35} />
-          <directionalLight position={[-3.5, 4, -2.5]} intensity={1.05} color="#93c5fd" />
-          <pointLight position={[0, 2.4, 2.2]} intensity={0.55} color="#C8F135" />
-          <pointLight position={[-2.5, 1.2, -2]} intensity={0.42} color="#f8fafc" />
-          <Figure {...props} />
+          <color attach="background" args={["#0A0B0F"]} />
+          <ambientLight intensity={0.38} />
+          <directionalLight position={[5, 7, 4]} intensity={2.6} castShadow />
+          <directionalLight position={[-4, 3, -3]} intensity={0.95} color="#93c5fd" />
+          <directionalLight position={[-2, 4, 5]} intensity={0.75} color="#fbbf24" />
+          <Suspense key={props.move} fallback={<GltfLoadingFallback />}>
+            <OpenGymAnimatedModel
+              move={props.move}
+              playing={props.playing}
+              speed={props.speed}
+              phase={props.phase}
+              highlight={props.highlight}
+              onPhaseChange={props.onPhaseChange}
+            />
+          </Suspense>
           <Grid
             args={[8, 8]}
             cellColor="#1e293b"
@@ -612,6 +413,7 @@ export function Exercise3DViewer({
   proxyReference = false,
   onOpenFormChecker,
 }: Exercise3DViewerProps) {
+  const show3dPreview = has3DModelForMove(move);
   const [viewMode, setViewMode] = useState<ViewMode>("video");
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(1);
@@ -620,6 +422,12 @@ export function Exercise3DViewer({
   const muscles = TARGET_MUSCLES[move];
   const phaseLabel = movementPhaseLabel(move, phase);
   const formId = formMovementIdFromTutorial(move);
+
+  useEffect(() => {
+    if (!has3DModelForMove(move)) {
+      setViewMode("video");
+    }
+  }, [move]);
 
   return (
     <div className="w-full max-w-full overflow-x-hidden">
@@ -635,36 +443,38 @@ export function Exercise3DViewer({
         </p>
       ) : null}
 
-      <div
-        className="mt-3 flex rounded-2xl border border-white/[0.08] bg-[#0A0B0E] p-1"
-        role="tablist"
-        aria-label="Tutorial view"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={viewMode === "video"}
-          onClick={() => setViewMode("video")}
-          className={`min-h-[44px] flex-1 rounded-xl px-3 text-xs font-bold ${
-            viewMode === "video" ? "bg-[#C8F135] text-[#0A0C10]" : "text-[#94A0B4]"
-          }`}
+      {show3dPreview ? (
+        <div
+          className="mt-3 flex rounded-2xl border border-white/[0.08] bg-[#0A0B0E] p-1"
+          role="tablist"
+          aria-label="Tutorial view"
         >
-          Coach Video
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={viewMode === "beta3d"}
-          onClick={() => setViewMode("beta3d")}
-          className={`min-h-[44px] flex-1 rounded-xl px-3 text-xs font-bold ${
-            viewMode === "beta3d" ? "bg-white/10 text-[#F4F6F8]" : "text-[#94A0B4]"
-          }`}
-        >
-          3D Angle Preview
-        </button>
-      </div>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "video"}
+            onClick={() => setViewMode("video")}
+            className={`min-h-[44px] flex-1 rounded-xl px-3 text-xs font-bold ${
+              viewMode === "video" ? "bg-[#C8F135] text-[#0A0C10]" : "text-[#94A0B4]"
+            }`}
+          >
+            Coach Video
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "beta3d"}
+            onClick={() => setViewMode("beta3d")}
+            className={`min-h-[44px] flex-1 rounded-xl px-3 text-xs font-bold ${
+              viewMode === "beta3d" ? "bg-white/10 text-[#F4F6F8]" : "text-[#94A0B4]"
+            }`}
+          >
+            3D Angle Preview
+          </button>
+        </div>
+      ) : null}
 
-      {viewMode === "video" ? (
+      {!show3dPreview || viewMode === "video" ? (
         <CoachVideoPanel move={move} languageCode={languageCode} />
       ) : (
         <div className="mt-3 space-y-4">

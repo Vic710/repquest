@@ -7,6 +7,8 @@ import {
   cameraLookTarget,
   cameraPresetForMove,
   getVideoTutorialForMove,
+  GLB_MODEL_BY_MOVE,
+  has3DModelForMove,
   horizontalBodyOffsetZ,
   jointAngleHudLines,
   poseFor,
@@ -16,6 +18,18 @@ import {
 const YT_ID = /^[\w-]{11}$/;
 
 describe("tutorialMoves", () => {
+  it("maps OpenGym GLBs for covered Form Guide moves only", () => {
+    expect(GLB_MODEL_BY_MOVE["push-up"]).toBe("/models/opengym3d/push_up.glb");
+    expect(GLB_MODEL_BY_MOVE.squat).toBe("/models/opengym3d/squat.glb");
+    expect(GLB_MODEL_BY_MOVE.plank).toBe("/models/opengym3d/plank.glb");
+    expect(GLB_MODEL_BY_MOVE.pistol).toBe("/models/opengym3d/pistol_squat.glb");
+    expect(has3DModelForMove("push-up")).toBe(true);
+    expect(has3DModelForMove("pull-up")).toBe(false);
+    expect(has3DModelForMove("dip")).toBe(false);
+    expect(has3DModelForMove("handstand")).toBe(false);
+    expect(has3DModelForMove("pike-push-up")).toBe(false);
+  });
+
   it("maps every tutorial move to a verified YouTube tutorial", () => {
     for (const move of ALL_TUTORIAL_MOVES) {
       const tutorial = getVideoTutorialForMove(move);
