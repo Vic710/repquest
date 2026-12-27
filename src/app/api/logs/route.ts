@@ -1,7 +1,16 @@
 import { getNode } from "@/data/calisthenics-kb";
+import { readJsonObjectBody } from "@/lib/apiJsonBody";
+import { guardAthleteWrite } from "@/lib/apiWriteGuard";
 import { buildAthleteSnapshot } from "@/lib/athlete-state";
-import { requireAthleteId } from "@/lib/caller";
 import { deleteSetLogForRequest } from "@/lib/deleteSetLogHandler";
+import {
+  capLogString,
+  clampLogHoldSeconds,
+  clampLogReps,
+  clampLogSets,
+  LOG_EXERCISE_NAME_MAX,
+  LOG_TEXT_FIELD_MAX,
+} from "@/lib/logInputValidation";
 import { QUEST_BONUS_XP, celebrationTriggers } from "@/lib/habit";
 import { rankForXp as rankFromXp } from "@/lib/retention";
 import {
@@ -31,24 +40,25 @@ import {
 } from "@/lib/videoVerify";
 
 export async function POST(request: Request) {
-  const userId = await requireAthleteId(request);
+  const userId = await guardAthleteWrite(request, "logs");
   if (userId instanceof Response) {
     return userId;
   }
 
-  const body = (await request.json()) as Record<string, unknown>;
-  const exerciseName = String(body.exerciseName ?? body.exercise ?? "").trim();
+  const body = await readJsonObjectBody(request, 8_192);
+  if (body instanceof Response) {
+    return body;
+  }
+
+  const exerciseName = capLogString(body.exerciseName ?? body.exercise, LOG_EXERCISE_NAME_MAX);
   if (!exerciseName) {
     return Response.json({ error: "exerciseName is required" }, { status: 400 });
   }
 
   const profile = ensureProfile(userId);
-  const reps = Math.max(0, Math.round(Number(body.reps ?? 0)));
-  const sets = Math.max(1, Math.round(Number(body.sets ?? 1)));
-  const holdSeconds =
-    body.holdSeconds == null || body.holdSeconds === ""
-      ? null
-      : Math.max(0, Math.round(Number(body.holdSeconds)));
+  const reps = clampLogReps(body.reps);
+  const sets = clampLogSets(body.sets);
+  const holdSeconds = clampLogHoldSeconds(body.holdSeconds);
   const matchedNodeId = String(body.exerciseId ?? body.matchedNodeId ?? exerciseName);
   const source = SET_SOURCES.includes(body.source as SetSource)
     ? (body.source as SetSource)
@@ -106,8 +116,8 @@ export async function POST(request: Request) {
     rpe: body.rpe == null ? null : Math.round(Number(body.rpe)),
     xpEarned,
     source,
-    transcript: String(body.transcript ?? ""),
-    coachCue: String(body.coachCue ?? ""),
+    transcript: capLogString(body.transcript, LOG_TEXT_FIELD_MAX),
+    coachCue: capLogString(body.coachCue, LOG_TEXT_FIELD_MAX),
     languageCode: String(body.languageCode ?? profile.preferredLanguage),
     isNewPr: isNewPR,
     verified: wantsVerified,

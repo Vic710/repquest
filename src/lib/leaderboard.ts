@@ -11,6 +11,29 @@ export interface LeaderboardEntry {
   updatedAt: string;
 }
 
+/** Shape returned from public leaderboard APIs (no internal userId). */
+export type PublicLeaderboardEntry = Omit<LeaderboardEntry, "userId"> & {
+  isCurrentUser: boolean;
+};
+
+export function toPublicLeaderboardEntry(
+  entry: LeaderboardEntry,
+  viewerUserId: string,
+): PublicLeaderboardEntry {
+  const { userId, ...rest } = entry;
+  return {
+    ...rest,
+    isCurrentUser: userId === viewerUserId,
+  };
+}
+
+export function mapPublicLeaderboardEntries(
+  entries: LeaderboardEntry[],
+  viewerUserId: string,
+): PublicLeaderboardEntry[] {
+  return entries.map((entry) => toPublicLeaderboardEntry(entry, viewerUserId));
+}
+
 const HANDLE_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,22}[a-zA-Z0-9]$|^[a-zA-Z0-9]{2}$/;
 
 export function normalizeLeaderboardHandle(raw: string): string | null {

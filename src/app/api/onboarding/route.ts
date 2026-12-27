@@ -1,17 +1,21 @@
+import { readJsonObjectBody } from "@/lib/apiJsonBody";
+import { guardAthleteWrite } from "@/lib/apiWriteGuard";
 import { buildAthleteSnapshot } from "@/lib/athlete-state";
-import { requireAthleteId } from "@/lib/caller";
 import { ensureProfile, insertUsageEvent, updateProfile } from "@/lib/db";
 import { isLanguageCode } from "@/lib/languages";
 import { GOALS, LEVELS, type AthleteGoal, type AthleteLevel } from "@/lib/retention";
 import type { LanguageCode } from "@/lib/types";
 
 export async function POST(request: Request) {
-  const userId = await requireAthleteId(request);
+  const userId = await guardAthleteWrite(request, "onboarding");
   if (userId instanceof Response) {
     return userId;
   }
 
-  const body = (await request.json()) as Record<string, unknown>;
+  const body = await readJsonObjectBody(request, 8_192);
+  if (body instanceof Response) {
+    return body;
+  }
   const current = ensureProfile(userId);
   const goal = GOALS.includes(body.goal as AthleteGoal)
     ? (body.goal as AthleteGoal)

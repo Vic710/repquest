@@ -64,6 +64,40 @@ describe("athlete persistence routes", () => {
     expect(logged.state.recentLogs[0]?.exerciseName).toBe("Clean Pull-Ups");
   });
 
+  it("returns 400 for malformed JSON", async () => {
+    const response = await postLog(
+      new Request("http://localhost/api/logs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{not-json",
+      }),
+    );
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { error: string };
+    expect(body.error).toBe("Invalid JSON body");
+  });
+
+  it("clamps inflated reps and sets on POST", async () => {
+    const response = await postLog(
+      new Request("http://localhost/api/logs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          exerciseName: "Push-Ups",
+          exerciseId: "push-standard",
+          reps: 9999,
+          sets: 99,
+          source: "manual",
+        }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    const data = (await response.json()) as { log: { reps: number; sets: number; xpEarned: number } };
+    expect(data.log.reps).toBe(500);
+    expect(data.log.sets).toBe(50);
+    expect(data.log.xpEarned).toBeLessThan(9999 * 50 * 10);
+  });
+
   it("saves onboarding choices", async () => {
     const response = await postOnboarding(
       new Request("http://localhost/api/onboarding", {

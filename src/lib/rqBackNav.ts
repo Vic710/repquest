@@ -4,6 +4,60 @@ import type { FormMovementId } from "@/lib/pose";
 
 export type AppView = "dashboard" | "form" | "tutorial" | "tree" | "plan" | "progress";
 
+const TAB_QUERY_PARAM = "tab";
+
+/** URL `?tab=` tokens (dashboard uses a clean `/` with no tab param). */
+const APP_VIEW_TAB_PARAM: Record<AppView, string | null> = {
+  dashboard: null,
+  tree: "skills",
+  form: "form",
+  tutorial: "tutorial",
+  plan: "plan",
+  progress: "progress",
+};
+
+export function appViewFromTabQuery(tab: string | null | undefined): AppView | null {
+  if (!tab) return null;
+  const normalized = tab.trim().toLowerCase();
+  switch (normalized) {
+    case "home":
+    case "dashboard":
+      return "dashboard";
+    case "skills":
+    case "tree":
+      return "tree";
+    case "form":
+      return "form";
+    case "tutorial":
+      return "tutorial";
+    case "plan":
+      return "plan";
+    case "progress":
+      return "progress";
+    default:
+      return null;
+  }
+}
+
+export function tabQueryForAppView(view: AppView): string | null {
+  return APP_VIEW_TAB_PARAM[view];
+}
+
+export function buildPathWithTabQuery(view: AppView, baseHref?: string): string {
+  if (!isBrowser()) {
+    const token = tabQueryForAppView(view);
+    return token ? `/?${TAB_QUERY_PARAM}=${encodeURIComponent(token)}` : "/";
+  }
+  const url = new URL(baseHref ?? window.location.href);
+  const token = tabQueryForAppView(view);
+  if (!token) {
+    url.searchParams.delete(TAB_QUERY_PARAM);
+  } else {
+    url.searchParams.set(TAB_QUERY_PARAM, token);
+  }
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 export interface RqHistoryState {
   rqSeq: number;
   rqTab: AppView;
@@ -66,11 +120,19 @@ function writeHistoryState(
   rqState: RqHistoryState & Record<string, unknown>,
 ): void {
   const merged = mergeNextHistoryState(rqState);
+  const url = buildPathWithTabQuery(rqState.rqTab as AppView);
+  lastWrittenHistoryUrl = url;
   if (method === "push") {
-    window.history.pushState(merged, "");
+    window.history.pushState(merged, "", url);
   } else {
-    window.history.replaceState(merged, "");
+    window.history.replaceState(merged, "", url);
   }
+}
+
+let lastWrittenHistoryUrl: string | null = null;
+
+export function getLastHistoryUrlForTests(): string | null {
+  return lastWrittenHistoryUrl;
 }
 
 function readPayload(raw: unknown): RqHistoryState | null {
@@ -300,6 +362,7 @@ export function resetRqBackNavForTests(): void {
   seq = 0;
   lastCommitted = { ...DEFAULT_SCREEN };
   lastPopStateStopped = false;
+  lastWrittenHistoryUrl = null;
   appListeners.clear();
   if (isBrowser() && listenersInstalled) {
     window.removeEventListener("popstate", onPopState, true);

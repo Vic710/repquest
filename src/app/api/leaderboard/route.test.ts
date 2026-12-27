@@ -35,10 +35,19 @@ describe("/api/leaderboard", () => {
     );
     expect(post.status).toBe(200);
 
-    const get = await GET(new Request("http://localhost/api/leaderboard"));
-    const body = (await get.json()) as { entries: { handle: string; xp: number }[] };
+    const get = await GET(
+      new Request("http://localhost/api/leaderboard", {
+        headers: { "x-repquest-user": "local-athlete" },
+      }),
+    );
+    expect(get.status).toBe(200);
+    const body = (await get.json()) as {
+      entries: { handle: string; xp: number; userId?: string; isCurrentUser: boolean }[];
+    };
     expect(body.entries[0]?.handle).toBe("JudgeOne");
     expect(body.entries[0]?.xp).toBe(1200);
+    expect(body.entries[0]?.userId).toBeUndefined();
+    expect(body.entries[0]?.isCurrentUser).toBe(true);
   });
 
   it("POST rejects spoofed short handle and bad proof URLs", async () => {
@@ -89,7 +98,9 @@ describe("/api/leaderboard", () => {
     );
 
     const filtered = await GET(
-      new Request("http://localhost/api/leaderboard?verifiedOnly=1"),
+      new Request("http://localhost/api/leaderboard?verifiedOnly=1", {
+        headers: { "x-repquest-user": "athlete-a" },
+      }),
     );
     const data = (await filtered.json()) as { entries: { handle: string }[] };
     expect(data.entries.some((entry) => entry.handle === "WithProof")).toBe(true);
