@@ -13,6 +13,7 @@ import type { SoreMuscleGroup } from "@/lib/recovery";
 
 export function TodaysSessionCard({
   questSets,
+  unlockedSkillLabel,
   questTarget,
   adaptiveQuest,
   beatLast,
@@ -34,6 +35,7 @@ export function TodaysSessionCard({
   isRecording,
 }: {
   questSets: number;
+  unlockedSkillLabel?: string | null;
   questTarget: number;
   adaptiveQuest: RescueMicroAction;
   beatLast: BeatLastSnapshot;
@@ -97,7 +99,14 @@ export function TodaysSessionCard({
 
   return (
     <section className="rq-card rounded-2xl p-4">
-      <h2 className="text-base font-semibold text-[#F4F6F8]">Today&apos;s quest</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-semibold text-[#F4F6F8]">Today&apos;s quest</h2>
+        {unlockedSkillLabel ? (
+          <span className="rounded-full border border-[#C8F135]/40 bg-[#C8F135]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#C8F135]">
+            Unlocked {unlockedSkillLabel}
+          </span>
+        ) : null}
+      </div>
       <p className="mt-1 tabular-nums text-sm text-[#94A0B4]">{setsLine}</p>
 
       <div className="mt-4 rounded-2xl border border-white/[0.08] bg-[#0A0B0E]/60 p-3">

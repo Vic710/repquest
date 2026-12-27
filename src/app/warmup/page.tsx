@@ -13,17 +13,16 @@ export default function WarmupPage() {
           ← Back to RepQuest
         </Link>
         <header className="rq-card rounded-[28px] p-4">
-          <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Preview</p>
+          <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Before you train</p>
           <h1 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none">
             Warm-up & habit
           </h1>
           <p className="mt-2 text-sm text-[#94A0B4]">
-            Standalone timer and calendar tools. These will land on the main tabs after merge.
+            Prime your joints, protect your streak, and block training time on your calendar.
           </p>
         </header>
         <WarmupTimer />
         <HabitSettingsCard />
-        <p className="px-1 text-xs text-[#94A0B4]">Direct link: /warmup</p>
       </div>
     </main>
   );

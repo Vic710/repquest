@@ -66,13 +66,13 @@ import {
   coachQuestionForSkillNode,
   type SkillRoadmapEntry,
 } from "@/lib/skillRoadmap";
+import { SKILL_WEB_NODES } from "@/lib/skillWeb";
 import type { ProgressLogSlice } from "@/lib/progress";
 import {
   adaptiveQuestFromNode,
   beatLastLabelForExercise,
   getComebackPrompt,
   goalToQuestTrack,
-  logMatchesQuestNode,
   type RescueMicroAction,
 } from "@/lib/reminders";
 import {
@@ -434,15 +434,11 @@ export function Dashboard({
     (): RescueMicroAction => adaptiveQuestFromNode(questNode),
     [questNode],
   );
-  const todayQuestLogs = useMemo(() => {
-    if (journey?.todaySets?.length) {
-      return journey.todaySets.filter((log) => logMatchesQuestNode(log, questNode));
-    }
-    return player.loggedSets
-      .filter((entry) => entry.at.slice(0, 10) === todayStamp())
-      .filter((entry) => logMatchesQuestNode({ exerciseId: entry.exercise, exerciseName: entry.exercise }, questNode));
-  }, [journey?.todaySets, player.loggedSets, questNode]);
-  const questSets = todayQuestLogs.reduce((sum, log) => sum + log.sets, 0);
+  const setsTodayCount = useMemo(
+    () => (journey?.todaySets ?? []).reduce((sum, log) => sum + log.sets, 0),
+    [journey?.todaySets],
+  );
+  const questSets = setsTodayCount;
   const beatLastQuest = useMemo(() => {
     const history = (journey?.progressLogs ?? journey?.recentLogs ?? []).map((log) => ({
       exerciseId: log.exerciseId,
@@ -1198,7 +1194,6 @@ export function Dashboard({
     setTranslatedCues(lines);
   }
 
-  const setsTodayCount = (journey?.todaySets ?? []).reduce((sum, log) => sum + log.sets, 0);
   const comebackPrompt = useMemo(
     () =>
       getComebackPrompt({
@@ -1219,6 +1214,16 @@ export function Dashboard({
   );
   const freezeCount = journey?.profile.streakFreezes ?? (player.streakFreeze ? 1 : 0);
   const rankProgress = nextRankProgress(player.xp);
+  const hasTrainingHistory =
+    player.streak > 0 ||
+    (journey?.journey.totalSessions ?? 0) > 0 ||
+    (journey?.recentLogs?.length ?? 0) > 0;
+  const showComebackBanner =
+    view === "dashboard" && comebackPrompt.kind !== "protected" && hasTrainingHistory;
+  const unlockedNextSkill =
+    questNode.nextNodeId && player.masteredNodeIds.includes(questNode.nextNodeId)
+      ? getNode(questNode.nextNodeId)?.name
+      : null;
 
   return (
     <div className="min-h-screen bg-[#0A0C10]">
@@ -1404,7 +1409,7 @@ export function Dashboard({
             {profileToast}
           </div>
         ) : null}
-        {view === "dashboard" && comebackPrompt.kind !== "protected" ? (
+        {showComebackBanner ? (
           <div className="rq-card rounded-2xl border border-[#C8F135]/25 bg-[#C8F135]/10 px-4 py-3">
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C8F135]">
               {comebackPrompt.title}
@@ -1446,6 +1451,7 @@ export function Dashboard({
         {view === "dashboard" ? (
           <TodaysSessionCard
             questSets={questSets}
+            unlockedSkillLabel={unlockedNextSkill}
             questTarget={questTarget}
             adaptiveQuest={adaptiveQuest}
             beatLast={beatLastQuest}
@@ -1763,7 +1769,9 @@ export function Dashboard({
             </form>
           </article>
 
-          <article className="rq-card rounded-[28px] p-4 md:p-3 lg:col-span-7">
+          <article
+            className={`rq-card rounded-[28px] p-4 md:p-3 lg:col-span-7 ${view === "dashboard" ? "hidden" : ""}`}
+          >
             <div className="mb-3 flex items-start justify-between gap-4 md:mb-2">
               <div>
                 <h1 className="font-[family-name:var(--font-bebas)] text-3xl leading-none">
@@ -1886,7 +1894,10 @@ export function Dashboard({
                     type="button"
                     onClick={() => {
                       setTrack(item.id);
-                      setSelectedNodeId(SKILL_TREE_CURRENT[item.id]);
+                      const nodeId = SKILL_TREE_CURRENT[item.id];
+                      setSelectedNodeId(nodeId);
+                      const web = SKILL_WEB_NODES.find((entry) => entry.skillId === nodeId);
+                      if (web) setSkillsWebNode(web.id);
                     }}
                     className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                       track === item.id

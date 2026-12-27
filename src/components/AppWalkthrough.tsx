@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   CalendarIcon,
   GitBranchIcon,
@@ -29,8 +29,8 @@ const STEPS: Step[] = [
   {
     id: "home",
     title: "Home & Voice Coach",
-    body: "Log sets hands-free in Hinglish or six Indic languages. Your coach parses reps, updates streaks, and speaks back instantly.",
-    sarvam: "Powered by Sarvam Saaras STT, Sarvam 105B coach, and Bulbul v4 Flash companion voice.",
+    body: "Log sets by voice or taps in your language. Your coach updates streaks, quests, and speaks cues back after each set.",
+    sarvam: "Voice logging and coach replies stay on RepQuest — no spreadsheets required.",
     Icon: HomeIcon,
     jumpTab: "dashboard",
     jumpLabel: "Open Home",
@@ -39,7 +39,7 @@ const STEPS: Step[] = [
     id: "plan",
     title: "30-Day Guided Plan",
     body: "Follow a structured daily progression with set logging, rest timer, and spoken cues between exercises.",
-    sarvam: "Workout copy and Bulbul cues keep each session moving without guesswork.",
+    sarvam: "Spoken rest cues and clear set targets keep each session moving without guesswork.",
     Icon: CalendarIcon,
     jumpTab: "plan",
     jumpLabel: "Open Plan",
@@ -48,7 +48,7 @@ const STEPS: Step[] = [
     id: "form",
     title: "Form Guide & Live AI Check",
     body: "Watch verified coach breakdowns in 3D, then switch to live pose checks or proof-of-rep video verification in one place.",
-    sarvam: "Browser pose tracking plus Sarvam vision for verified sets.",
+    sarvam: "Live camera checks help you spot angles to fix before they become bad habits.",
     Icon: TargetIcon,
     jumpTab: "tutorial",
     jumpLabel: "Open Form Guide",
@@ -57,7 +57,7 @@ const STEPS: Step[] = [
     id: "skills",
     title: "Skill Web & Progress",
     body: "Explore your calisthenics skill tree, personal records, and a weekly AI coach debrief on what to sharpen next.",
-    sarvam: "Sarvam 105B personalizes your weekly brief from real training data.",
+    sarvam: "Your weekly brief highlights streaks, PRs, and what to sharpen next.",
     Icon: GitBranchIcon,
     jumpTab: "tree",
     jumpLabel: "Open Skills",
@@ -66,7 +66,7 @@ const STEPS: Step[] = [
     id: "tools",
     title: "Tools & Voice Studio",
     body: "Swap natural coach voices, clone your own tone, scan whiteboard workouts, or replay this tour anytime.",
-    sarvam: "Sarvam Bulbul voices, voice clone studio, and Mayura vision scan.",
+    sarvam: "Swap coach voice, scan a whiteboard workout, or replay this tour anytime.",
     Icon: SlidersIcon,
     jumpLabel: "Open Tools",
   },
@@ -78,6 +78,15 @@ function markWalkthroughSeen(): void {
   } catch {
     /* ignore */
   }
+}
+
+/** Close overlay first, then navigate — avoids popstate undoing the tab change. */
+export function scheduleWalkthroughJump(actions: {
+  onClose: () => void;
+  navigate: () => void;
+}): void {
+  actions.onClose();
+  window.setTimeout(actions.navigate, 0);
 }
 
 export function hasSeenWalkthrough(): boolean {
@@ -103,6 +112,10 @@ export function AppWalkthrough({
   const [stepIndex, setStepIndex] = useState(0);
   const step = STEPS[stepIndex]!;
   const progress = ((stepIndex + 1) / STEPS.length) * 100;
+
+  useEffect(() => {
+    if (open) setStepIndex(0);
+  }, [open]);
 
   const dismiss = useCallback(() => {
     markWalkthroughSeen();
@@ -133,12 +146,15 @@ export function AppWalkthrough({
 
   function jump() {
     markWalkthroughSeen();
-    if (step.id === "tools") {
-      onOpenTools?.();
-    } else if (step.jumpTab) {
-      onJumpToTab?.(step.jumpTab);
-    }
-    onClose();
+    const tab = step.jumpTab;
+    const openTools = step.id === "tools";
+    scheduleWalkthroughJump({
+      onClose,
+      navigate: () => {
+        if (openTools) onOpenTools?.();
+        else if (tab) onJumpToTab?.(tab);
+      },
+    });
   }
 
   return (

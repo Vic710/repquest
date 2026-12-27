@@ -20,7 +20,12 @@ import {
   isResolutionGoal,
   type UserProfile,
 } from "@/lib/userProfile";
-import { nextStreak, rankForXp, dayStamp } from "@/lib/retention";
+import { type AthleteGoal, nextStreak, rankForXp, dayStamp } from "@/lib/retention";
+import { isAthleteLevel } from "@/lib/workoutPlans";
+import {
+  isOnboardingPrimaryFocus,
+  ONBOARDING_SESSION_MINUTES,
+} from "@/lib/onboardingFlow";
 
 function nowIso(): string {
   return new Date().toISOString();
@@ -38,8 +43,27 @@ function mapRow(row: Record<string, unknown>): UserProfile {
       row.daily_challenge_completed_date == null
         ? null
         : String(row.daily_challenge_completed_date),
+    sessionMinutes:
+      typeof row.session_minutes === "number"
+        ? row.session_minutes
+        : Number(row.session_minutes) || 30,
+    primaryFocus: String(row.primary_focus ?? "first_pullup"),
     updatedAt: String(row.updated_at),
   };
+}
+
+function parseSessionMinutes(value: unknown, fallback: number): number {
+  const n = typeof value === "number" ? value : Number(value);
+  if (ONBOARDING_SESSION_MINUTES.includes(n as (typeof ONBOARDING_SESSION_MINUTES)[number])) {
+    return n;
+  }
+  return fallback;
+}
+
+function parseWeeklyDaysTarget(value: unknown, fallback: number): number {
+  const n = typeof value === "number" ? Math.round(value) : Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(7, Math.max(2, n));
 }
 
 export function ensureUserProfile(userId: string): UserProfile {
@@ -51,8 +75,9 @@ export function ensureUserProfile(userId: string): UserProfile {
     .prepare(
       `INSERT INTO user_profile (
         user_id, goal, coach_persona, equipment, language,
-        onboarding_completed, daily_challenge_completed_date, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        onboarding_completed, daily_challenge_completed_date,
+        session_minutes, primary_focus, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       userId,
@@ -62,6 +87,8 @@ export function ensureUserProfile(userId: string): UserProfile {
       athlete.preferredLanguage,
       athlete.onboardingCompleted ? 1 : 0,
       null,
+      DEFAULT_USER_PROFILE.sessionMinutes,
+      DEFAULT_USER_PROFILE.primaryFocus,
       stamp,
     );
   return getUserProfile(userId)!;
@@ -85,6 +112,8 @@ export function saveUserProfile(
       | "language"
       | "onboardingCompleted"
       | "dailyChallengeCompletedDate"
+      | "sessionMinutes"
+      | "primaryFocus"
     >
   >,
 ): UserProfile {
@@ -98,7 +127,8 @@ export function saveUserProfile(
     .prepare(
       `UPDATE user_profile SET
         goal = ?, coach_persona = ?, equipment = ?, language = ?,
-        onboarding_completed = ?, daily_challenge_completed_date = ?, updated_at = ?
+        onboarding_completed = ?, daily_challenge_completed_date = ?,
+        session_minutes = ?, primary_focus = ?, updated_at = ?
       WHERE user_id = ?`,
     )
     .run(
@@ -108,6 +138,8 @@ export function saveUserProfile(
       next.language,
       next.onboardingCompleted ? 1 : 0,
       next.dailyChallengeCompletedDate,
+      next.sessionMinutes,
+      next.primaryFocus,
       next.updatedAt,
       userId,
     );
@@ -228,8 +260,11 @@ export function mergeUserProfilePatch(
   body: Record<string, unknown>,
 ): UserProfile {
   const current = ensureUserProfile(userId);
-  return saveUserProfile(userId, {
-    goal: isResolutionGoal(body.goal) ? body.goal : current.goal,
+  const athlete = ensureProfile(userId);
+  const nextGoal = isResolutionGoal(body.goal) ? body.goal : current.goal;
+
+  const saved = saveUserProfile(userId, {
+    goal: nextGoal,
     coachPersona: isCoachPersona(body.coachPersona) ? body.coachPersona : current.coachPersona,
     equipment: isEquipmentOption(body.equipment) ? body.equipment : current.equipment,
     language: parseUserLanguage(body.language ?? body.language_code, current.language),
@@ -243,5 +278,37 @@ export function mergeUserProfilePatch(
       typeof body.dailyChallengeCompletedDate === "string"
         ? body.dailyChallengeCompletedDate
         : current.dailyChallengeCompletedDate,
+    sessionMinutes: parseSessionMinutes(body.sessionMinutes, current.sessionMinutes),
+    primaryFocus: isOnboardingPrimaryFocus(body.primaryFocus)
+      ? body.primaryFocus
+      : typeof body.primaryFocus === "string" && body.primaryFocus.trim()
+        ? body.primaryFocus.trim()
+        : current.primaryFocus,
   });
+
+  const athleteGoals: AthleteGoal[] = [
+    "first_pullup",
+    "muscle_up",
+    "handstand",
+    "daily_consistency",
+  ];
+  const athleteGoal =
+    typeof body.athleteGoal === "string" && athleteGoals.includes(body.athleteGoal as AthleteGoal)
+      ? (body.athleteGoal as AthleteGoal)
+      : mapResolutionGoalToAthleteGoal(nextGoal);
+
+  updateProfile(userId, {
+    preferredLanguage: saved.language,
+    goal: athleteGoal,
+    onboardingCompleted: saved.onboardingCompleted,
+    level:
+      typeof body.level === "string" && isAthleteLevel(body.level) ? body.level : athlete.level,
+    weeklyDaysTarget: parseWeeklyDaysTarget(body.weeklyDaysTarget, athlete.weeklyDaysTarget),
+    dailyTargetSets:
+      typeof body.dailyTargetSets === "number" && body.dailyTargetSets >= 1
+        ? Math.min(12, Math.round(body.dailyTargetSets))
+        : athlete.dailyTargetSets,
+  });
+
+  return getUserProfile(userId)!;
 }

@@ -58,6 +58,8 @@ function snapshot(overrides: Partial<AthleteSnapshot> = {}): AthleteSnapshot {
       language: "hi-IN",
       onboardingCompleted: true,
       dailyChallengeCompletedDate: null,
+      sessionMinutes: 30,
+      primaryFocus: "first_pullup",
       updatedAt: "2026-12-26T00:00:00.000Z",
     },
     player: {

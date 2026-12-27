@@ -81,7 +81,16 @@ export function SarvamLabDrawer({
             onRefreshState={onRefreshState}
             onStartWorkout={onStartWorkout}
           />
-          {onResetDemo ? <ToolsDeveloperPanel onResetDemo={onResetDemo} /> : null}
+          {onResetDemo ? (
+            <details className="mt-4 rounded-2xl border border-white/[0.08] bg-black/20 px-3 py-2">
+              <summary className="cursor-pointer py-2 text-sm font-semibold text-[#94A0B4]">
+                About / Demo
+              </summary>
+              <div className="border-t border-white/[0.06] pt-2">
+                <ToolsDeveloperPanel onResetDemo={onResetDemo} />
+              </div>
+            </details>
+          ) : null}
         </div>
       </div>
     </div>

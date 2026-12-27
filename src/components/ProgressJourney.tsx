@@ -101,37 +101,34 @@ export function ProgressJourney({
     setExportStatus("Profile snapshot exported as JSON.");
   }
 
-  const todaySetCount = snapshot.todaySets.reduce((sum, log) => sum + log.sets, 0);
-  const maxSets = Math.max(1, ...snapshot.heatmap.map((day) => day.sets));
-  const xpPoints = snapshot.heatmap.map((day) => day.xp);
-  const formPoints = [...snapshot.formHistory].reverse().map((entry) => entry.formScore);
+  const todaySetCount = hydrated.todaySets.reduce((sum, log) => sum + log.sets, 0);
+  const maxSets = Math.max(1, ...hydrated.heatmap.map((day) => day.sets));
+  const xpPoints = hydrated.heatmap.map((day) => day.xp);
+  const formPoints = [...hydrated.formHistory].reverse().map((entry) => entry.formScore);
+
+  const hasLogs = hydrated.progressLogs.length > 0 || hydrated.todaySets.length > 0;
 
   return (
     <section className="space-y-3">
-      <ProgressAnalytics
-        snapshot={hydrated}
-        onDeleteLog={onDeleteLog}
-        onLogPatched={(state) => setPatchedSnapshot(state)}
-      />
-
       <Collapse
-        title="30-day consistency"
-        summary={`Streak ${snapshot.profile.currentStreak} · Longest ${snapshot.profile.longestStreak}`}
+        title="Streak & consistency"
+        summary={`Streak ${hydrated.profile.currentStreak} · Longest ${hydrated.profile.longestStreak}`}
+        defaultOpen
       >
         <div className="pt-2">
           <div className="mb-4 flex flex-wrap gap-2 text-xs">
             <span className="rounded-full bg-[#C8F135] px-3 py-1 font-bold text-[#0A0C10]">
-              Streak {snapshot.profile.currentStreak}
+              Streak {hydrated.profile.currentStreak}
             </span>
             <span className="rounded-full bg-white/10 px-3 py-1">
-              Longest {snapshot.profile.longestStreak}
+              Longest {hydrated.profile.longestStreak}
             </span>
             <span className="rounded-full bg-white/10 px-3 py-1">
-              Freezes {snapshot.profile.streakFreezes}
+              Freezes {hydrated.profile.streakFreezes}
             </span>
           </div>
           <div className="grid grid-cols-10 gap-1 sm:grid-cols-[repeat(15,minmax(0,1fr))]">
-            {snapshot.heatmap.map((day) => {
+            {hydrated.heatmap.map((day) => {
               const intensity = day.sets === 0 ? 0.08 : 0.25 + (day.sets / maxSets) * 0.75;
               return (
                 <div
@@ -145,6 +142,27 @@ export function ProgressJourney({
           </div>
         </div>
       </Collapse>
+
+      {hasLogs ? (
+        <ProgressAnalytics
+          snapshot={hydrated}
+          onDeleteLog={onDeleteLog}
+          onLogPatched={(state) => setPatchedSnapshot(state)}
+        />
+      ) : (
+        <section className="rq-card rounded-[28px] border border-[#C8F135]/25 bg-[#C8F135]/10 p-5 text-center">
+          <p className="text-sm font-semibold text-[#F4F6F8]">No training logged yet</p>
+          <p className="mt-2 text-sm text-[#94A0B4]">
+            Log your first set from Home to unlock PRs, charts, and your weekly coach brief.
+          </p>
+          <a
+            href="/"
+            className="mt-4 inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#C8F135] px-6 text-sm font-bold text-[#0A0C10]"
+          >
+            Log your first set
+          </a>
+        </section>
+      )}
 
       <Collapse
         title="Data & settings"

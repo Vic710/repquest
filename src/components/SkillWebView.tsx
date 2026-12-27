@@ -777,7 +777,7 @@ function SkillWebQuickLog({
           type="button"
           disabled={busy}
           onClick={() => void submit()}
-          className="ml-auto min-h-[44px] flex-1 rounded-xl bg-[#C8F135] px-4 text-sm font-semibold text-[#0A0B0E] disabled:opacity-50 sm:flex-none"
+          className="ml-auto min-h-[44px] basis-full w-full flex-1 rounded-xl bg-[#C8F135] px-4 text-sm font-semibold text-[#0A0B0E] disabled:opacity-50 sm:flex-none sm:basis-auto sm:w-auto"
         >
           {busy ? "Saving…" : "Log set"}
         </button>

@@ -1,0 +1,505 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { WALKTHROUGH_SEEN_KEY } from "@/components/AppWalkthrough";
+import { OverlayBackdrop, OverlayBackButton } from "@/components/OverlayChrome";
+import { fetchCoachTtsAudio, playBase64Wav } from "@/components/coachVoicePlayback";
+import type { AthleteSnapshot } from "@/lib/athlete-state";
+import { sessionFromPlanDay } from "@/lib/activeWorkout";
+import type { LanguageCode } from "@/lib/types";
+import type { CoachPersona, EquipmentOption } from "@/lib/userProfile";
+import { COACH_PERSONA_LABELS, EQUIPMENT_LABELS } from "@/lib/userProfile";
+import {
+  ONBOARDING_GREETING_SAMPLES,
+  ONBOARDING_LANGUAGE_OPTIONS,
+  ONBOARDING_PRIMARY_FOCUS,
+  ONBOARDING_SESSION_MINUTES,
+  ONBOARDING_STARTING_POINT,
+  ONBOARDING_WEEKLY_DAYS,
+  SKIP_ONBOARDING_DRAFT,
+  type OnboardingDraft,
+  type OnboardingPrimaryFocus,
+  type OnboardingSessionMinutes,
+  type OnboardingStartingPoint,
+  type OnboardingWeeklyDays,
+  dayOnePlanForDraft,
+  onboardingMatchedSummary,
+  profilePayloadFromOnboardingDraft,
+  showBarWithoutEquipmentNote,
+} from "@/lib/onboardingFlow";
+import { useOverlayBackNav } from "@/lib/useOverlayBackNav";
+
+const TOTAL_PROGRESS_STEPS = 5;
+
+const PRIMARY_FOCUS_LABELS: Record<OnboardingPrimaryFocus, string> = {
+  first_pullup: "Get my first pull-up",
+  pushup_strength: "Build push-up strength",
+  daily_consistency: "Stay consistent every day",
+  form_safety: "Fix my form & avoid injury",
+  skills_unlock: "Unlock skills (handstand, L-sit)",
+  muscle_up: "First muscle-up",
+};
+
+const STARTING_LABELS: Record<OnboardingStartingPoint, string> = {
+  new_to_training: "New to training",
+  pushups_5_15: "Can do 5–15 push-ups",
+  pushups_15_plus: "15+ push-ups and some pull-ups",
+  trains_skills: "I train skills already",
+};
+
+const VIBE_OPTIONS: { id: CoachPersona; label: string }[] = [
+  { id: "encouraging", label: "Supportive" },
+  { id: "drill_sergeant", label: "Strict" },
+  { id: "gym_bro", label: "Hinglish" },
+];
+
+function markWalkthroughSeen(): void {
+  try {
+    window.localStorage.setItem(WALKTHROUGH_SEEN_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+}
+
+type StepId = "welcome" | "goal" | "starting" | "equipment" | "language" | "payoff";
+
+const STEP_ORDER: StepId[] = ["welcome", "goal", "starting", "equipment", "language", "payoff"];
+
+function progressStepIndex(step: StepId): number {
+  const idx = STEP_ORDER.indexOf(step);
+  if (idx <= 0) return 0;
+  return idx;
+}
+
+export function OnboardingFlow({
+  open,
+  onClose,
+  onComplete,
+  onStartDayOne,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onComplete: (state: AthleteSnapshot) => void;
+  onStartDayOne: (session: ReturnType<typeof sessionFromPlanDay>) => void;
+}) {
+  const [step, setStep] = useState<StepId>("welcome");
+  const [draft, setDraft] = useState<OnboardingDraft>(SKIP_ONBOARDING_DRAFT);
+  const [payoffPhase, setPayoffPhase] = useState<"building" | "ready">("building");
+  const [saving, setSaving] = useState(false);
+  const [hearBusy, setHearBusy] = useState<LanguageCode | null>(null);
+
+  const progressStep = progressStepIndex(step);
+  const showProgress = step !== "welcome";
+
+  const dayOne = useMemo(() => dayOnePlanForDraft(draft), [draft]);
+
+  const goBack = useCallback(() => {
+    const idx = STEP_ORDER.indexOf(step);
+    if (idx > 0) setStep(STEP_ORDER[idx - 1]!);
+  }, [step]);
+
+  const dismiss = useCallback(() => {
+    onClose();
+  }, [onClose]);
+
+  useOverlayBackNav(open && step !== "welcome", goBack, "onboarding-flow");
+
+  useEffect(() => {
+    if (!open) {
+      setStep("welcome");
+      setDraft(SKIP_ONBOARDING_DRAFT);
+      setPayoffPhase("building");
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (step !== "payoff") return;
+    setPayoffPhase("building");
+    const timer = window.setTimeout(() => setPayoffPhase("ready"), 1000);
+    return () => window.clearTimeout(timer);
+  }, [step]);
+
+  async function persistProfile(
+    nextDraft: OnboardingDraft,
+    onboardingCompleted: boolean,
+  ): Promise<AthleteSnapshot | null> {
+    setSaving(true);
+    try {
+      const response = await fetch("/api/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(profilePayloadFromOnboardingDraft(nextDraft, onboardingCompleted)),
+      });
+      if (!response.ok) return null;
+      const data = (await response.json()) as { state: AthleteSnapshot };
+      markWalkthroughSeen();
+      onComplete(data.state);
+      return data.state;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function finishSkip() {
+    await persistProfile(SKIP_ONBOARDING_DRAFT, true);
+    dismiss();
+  }
+
+  async function finishGoHome() {
+    await persistProfile(draft, true);
+    dismiss();
+  }
+
+  async function finishStartDayOne() {
+    const state = await persistProfile(draft, true);
+    if (!state) return;
+    const language = draft.language;
+    onStartDayOne(sessionFromPlanDay(dayOne, language));
+    dismiss();
+  }
+
+  async function hearCoach(code: LanguageCode) {
+    setHearBusy(code);
+    try {
+      const sample = ONBOARDING_GREETING_SAMPLES[code];
+      const audio = await fetchCoachTtsAudio(sample, code);
+      if (audio) await playBase64Wav(audio);
+    } finally {
+      setHearBusy(null);
+    }
+  }
+
+  if (!open) return null;
+
+  function CardButton({
+    selected,
+    onClick,
+    children,
+  }: {
+    selected?: boolean;
+    onClick: () => void;
+    children: ReactNode;
+  }) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={`flex min-h-[56px] w-full items-center rounded-2xl border px-4 py-3 text-left text-sm font-semibold transition-colors ${
+          selected
+            ? "border-[#C8F135]/50 bg-[#C8F135]/15 text-[#eaffb0]"
+            : "border-white/[0.08] bg-[#0A0B0E]/80 text-[#F4F6F8]"
+        }`}
+      >
+        {children}
+      </button>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 z-[75] flex flex-col bg-[#0A0C10]">
+      <OverlayBackdrop onClose={dismiss} label="Close onboarding" />
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <header className="shrink-0 border-b border-white/[0.08] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+          <div className="flex items-center justify-between gap-2">
+            {step !== "welcome" ? (
+              <OverlayBackButton onClose={goBack} label="Back" />
+            ) : (
+              <span className="w-10" />
+            )}
+            <button
+              type="button"
+              onClick={() => void finishSkip()}
+              disabled={saving}
+              className="min-h-[44px] rounded-full px-3 text-sm font-semibold text-[#94A0B4]"
+            >
+              Skip
+            </button>
+          </div>
+          {showProgress ? (
+            <div className="mt-3">
+              <div className="mb-1 flex justify-between text-[10px] font-semibold uppercase tracking-wider text-[#94A0B4]">
+                <span>Your plan</span>
+                <span>
+                  {progressStep}/{TOTAL_PROGRESS_STEPS}
+                </span>
+              </div>
+              <div className="h-1 overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full bg-[#C8F135] transition-[width] duration-300"
+                  style={{ width: `${(progressStep / TOTAL_PROGRESS_STEPS) * 100}%` }}
+                />
+              </div>
+            </div>
+          ) : null}
+        </header>
+
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          {step === "welcome" ? (
+            <div className="mx-auto flex max-w-md flex-col justify-center py-8">
+              <h1 className="font-[family-name:var(--font-bebas)] text-4xl leading-tight text-[#F4F6F8]">
+                Your calisthenics coach, in your language.
+              </h1>
+              <p className="mt-4 text-base leading-relaxed text-[#94A0B4]">
+                Answer 4 quick questions and get a Day 1 workout built for you · about 45 seconds.
+              </p>
+              <button
+                type="button"
+                onClick={() => setStep("goal")}
+                className="rq-btn-primary mt-8 min-h-[56px] w-full rounded-2xl text-base font-bold"
+              >
+                Start
+              </button>
+              <button
+                type="button"
+                onClick={() => void finishSkip()}
+                className="mt-3 min-h-[48px] text-sm font-semibold text-[#94A0B4]"
+              >
+                Skip, just explore
+              </button>
+            </div>
+          ) : null}
+
+          {step === "goal" ? (
+            <MotionStep title="What do you want most right now?">
+              <div className="space-y-2">
+                {ONBOARDING_PRIMARY_FOCUS.map((focus) => (
+                  <CardButton
+                    key={focus}
+                    selected={draft.primaryFocus === focus}
+                    onClick={() => {
+                      setDraft((d) => ({ ...d, primaryFocus: focus }));
+                      setStep("starting");
+                    }}
+                  >
+                    {PRIMARY_FOCUS_LABELS[focus]}
+                  </CardButton>
+                ))}
+              </div>
+            </MotionStep>
+          ) : null}
+
+          {step === "starting" ? (
+            <MotionStep title="Where are you starting from?">
+              <p className="mb-4 text-sm text-[#94A0B4]">No judgment — pick what feels true today.</p>
+              <div className="space-y-2">
+                {ONBOARDING_STARTING_POINT.map((point) => (
+                  <CardButton
+                    key={point}
+                    selected={draft.startingPoint === point}
+                    onClick={() => {
+                      setDraft((d) => ({ ...d, startingPoint: point }));
+                      setStep("equipment");
+                    }}
+                  >
+                    {STARTING_LABELS[point]}
+                  </CardButton>
+                ))}
+              </div>
+            </MotionStep>
+          ) : null}
+
+          {step === "equipment" ? (
+            <MotionStep title="Equipment & schedule">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#94A0B4]">
+                Equipment
+              </p>
+              <div className="mb-4 space-y-2">
+                {(["none", "pullup_bar", "full_park"] as EquipmentOption[]).map((equipment) => (
+                  <CardButton
+                    key={equipment}
+                    selected={draft.equipment === equipment}
+                    onClick={() => setDraft((d) => ({ ...d, equipment }))}
+                  >
+                    {EQUIPMENT_LABELS[equipment]}
+                  </CardButton>
+                ))}
+              </div>
+              {showBarWithoutEquipmentNote(draft.primaryFocus, draft.equipment) ? (
+                <p className="mb-4 rounded-xl border border-[#C8F135]/25 bg-[#C8F135]/10 px-3 py-2 text-xs text-[#eaffb0]">
+                  We&apos;ll start with rows and floor progressions until you have a bar.
+                </p>
+              ) : null}
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#94A0B4]">
+                Days / week
+              </p>
+              <div className="mb-4 flex flex-wrap gap-2">
+                {ONBOARDING_WEEKLY_DAYS.map((days) => (
+                  <Chip
+                    key={days}
+                    selected={draft.weeklyDays === days}
+                    onClick={() => setDraft((d) => ({ ...d, weeklyDays: days as OnboardingWeeklyDays }))}
+                    label={days === 5 ? "5+" : String(days)}
+                  />
+                ))}
+              </div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#94A0B4]">
+                Session length
+              </p>
+              <div className="mb-6 flex flex-wrap gap-2">
+                {ONBOARDING_SESSION_MINUTES.map((minutes) => (
+                  <Chip
+                    key={minutes}
+                    selected={draft.sessionMinutes === minutes}
+                    onClick={() =>
+                      setDraft((d) => ({
+                        ...d,
+                        sessionMinutes: minutes as OnboardingSessionMinutes,
+                      }))
+                    }
+                    label={`${minutes} min`}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setStep("language")}
+                className="rq-btn-primary min-h-[56px] w-full rounded-2xl font-bold"
+              >
+                Continue
+              </button>
+            </MotionStep>
+          ) : null}
+
+          {step === "language" ? (
+            <MotionStep title="Coach language & vibe">
+              <div className="space-y-3">
+                {ONBOARDING_LANGUAGE_OPTIONS.map((option) => (
+                  <div
+                    key={option.code}
+                    className={`rounded-2xl border p-3 ${
+                      draft.language === option.code
+                        ? "border-[#C8F135]/50 bg-[#C8F135]/10"
+                        : "border-white/[0.08] bg-[#0A0B0E]/80"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left"
+                      onClick={() => setDraft((d) => ({ ...d, language: option.code }))}
+                    >
+                      <span className="text-base font-semibold text-[#F4F6F8]">
+                        {option.scriptLabel}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={hearBusy === option.code}
+                      onClick={() => void hearCoach(option.code)}
+                      className="mt-2 min-h-[40px] rounded-full border border-white/15 px-3 text-xs font-semibold text-[#C8F135]"
+                    >
+                      ▶ Hear coach
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <p className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wider text-[#94A0B4]">
+                Vibe
+              </p>
+              <div className="mb-6 flex flex-wrap gap-2">
+                {VIBE_OPTIONS.map((vibe) => (
+                  <Chip
+                    key={vibe.id}
+                    selected={draft.coachPersona === vibe.id}
+                    onClick={() => setDraft((d) => ({ ...d, coachPersona: vibe.id }))}
+                    label={vibe.label}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setStep("payoff")}
+                className="rq-btn-primary min-h-[56px] w-full rounded-2xl font-bold"
+              >
+                Build my Week 1
+              </button>
+            </MotionStep>
+          ) : null}
+
+          {step === "payoff" ? (
+            <div className="mx-auto max-w-md py-4">
+              {payoffPhase === "building" ? (
+                <p className="text-center text-lg font-semibold text-[#F4F6F8]">
+                  Building your Week 1 plan…
+                </p>
+              ) : (
+                <>
+                  <h2 className="text-center text-2xl font-bold text-[#F4F6F8]">
+                    Your Week 1 plan is ready
+                  </h2>
+                  <p className="mt-2 text-center text-sm text-[#94A0B4]">
+                    {onboardingMatchedSummary(draft)}
+                  </p>
+                  <div className="mt-6 rounded-2xl border border-white/[0.08] bg-[#12151C] p-4">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#C8F135]">
+                      Day 1 workout
+                    </p>
+                    <p className="mt-1 text-lg font-semibold text-[#F4F6F8]">{dayOne.focusTitle}</p>
+                    <ul className="mt-3 space-y-1 text-sm text-[#94A0B4]">
+                      {dayOne.exercises.slice(0, 5).map((exercise) => (
+                        <li key={exercise.exerciseId}>
+                          {exercise.name} · {exercise.sets}×
+                          {exercise.targetHoldSeconds
+                            ? `${exercise.targetHoldSeconds}s`
+                            : exercise.targetReps}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void finishStartDayOne()}
+                    className="rq-btn-primary mt-6 min-h-[56px] w-full rounded-2xl text-base font-bold"
+                  >
+                    Start Day 1
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void finishGoHome()}
+                    className="mt-3 min-h-[48px] w-full rounded-2xl border border-white/15 text-sm font-semibold text-[#F4F6F8]"
+                  >
+                    Go to Home
+                  </button>
+                </>
+              )}
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MotionStep({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="mx-auto max-w-md">
+      <h2 className="text-2xl font-bold text-[#F4F6F8]">{title}</h2>
+      <div className="mt-4">{children}</div>
+    </div>
+  );
+}
+
+function Chip({
+  selected,
+  onClick,
+  label,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`min-h-[44px] rounded-full border px-4 text-sm font-semibold ${
+        selected
+          ? "border-[#C8F135]/50 bg-[#C8F135]/15 text-[#eaffb0]"
+          : "border-white/[0.08] text-[#F4F6F8]"
+      }`}
+    >
+      {label}
+    </button>
+  );
+}

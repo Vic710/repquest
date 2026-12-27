@@ -49,7 +49,7 @@ export function ClonedVoiceToggle({
           !useClone ? "bg-[#C8F135] text-[#0A0B0E]" : "text-[#94A0B4]"
         }`}
       >
-        Bulbul
+        Coach voice
       </button>
       <button
         type="button"

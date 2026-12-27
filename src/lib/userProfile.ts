@@ -27,6 +27,8 @@ export interface UserProfile {
   language: LanguageCode;
   onboardingCompleted: boolean;
   dailyChallengeCompletedDate: string | null;
+  sessionMinutes: number;
+  primaryFocus: string;
   updatedAt: string;
 }
 
@@ -37,6 +39,8 @@ export const DEFAULT_USER_PROFILE: Omit<UserProfile, "userId" | "updatedAt"> = {
   language: "en-IN",
   onboardingCompleted: false,
   dailyChallengeCompletedDate: null,
+  sessionMinutes: 30,
+  primaryFocus: "first_pullup",
 };
 
 export function isResolutionGoal(value: unknown): value is ResolutionGoal {

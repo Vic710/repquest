@@ -120,7 +120,7 @@ export function WarmupTimer({
           }
         }
       } catch (caught) {
-        const message = caught instanceof Error ? caught.message : "Could not play Bulbul cue";
+        const message = caught instanceof Error ? caught.message : "Could not play coach cue";
         setError(message);
       }
     },
@@ -304,7 +304,7 @@ export function WarmupTimer({
           }}
           className="min-h-[44px] rounded-full border border-[#C8F135]/40 px-4 text-sm font-bold text-[#C8F135]"
         >
-          {voiceOn ? "Bulbul cues on" : "Speak cue"}
+          {voiceOn ? "Coach cues on" : "Speak cue"}
         </button>
       </div>
 

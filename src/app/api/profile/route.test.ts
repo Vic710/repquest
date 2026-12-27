@@ -30,9 +30,13 @@ describe("/api/profile", () => {
         equipment: string;
         onboardingCompleted: boolean;
         dailyChallengeCompletedDate: string | null;
+        sessionMinutes: number;
+        primaryFocus: string;
       };
     };
     expect(data.profile.goal).toBe("first-10-pullups");
+    expect(data.profile.sessionMinutes).toBe(30);
+    expect(data.profile.primaryFocus).toBe("first_pullup");
     expect(data.profile.coachPersona).toBe("encouraging");
     expect(data.profile.equipment).toBe("none");
     expect(data.profile.onboardingCompleted).toBe(false);
@@ -50,13 +54,26 @@ describe("/api/profile", () => {
           equipment: "pullup_bar",
           language: "hi-IN",
           onboardingCompleted: true,
+          sessionMinutes: 45,
+          primaryFocus: "muscle_up",
+          level: "intermediate",
+          weeklyDaysTarget: 4,
         }),
       }),
     );
     expect(response.status).toBe(200);
     const saved = (await response.json()) as {
-      profile: { goal: string; coachPersona: string; language: string; onboardingCompleted: boolean };
-      state: { profile: { goal: string; preferredLanguage: string } };
+      profile: {
+        goal: string;
+        coachPersona: string;
+        language: string;
+        onboardingCompleted: boolean;
+        sessionMinutes: number;
+        primaryFocus: string;
+      };
+      state: {
+        profile: { goal: string; preferredLanguage: string; level: string; weeklyDaysTarget: number };
+      };
     };
     expect(saved.profile.goal).toBe("50-pushups");
     expect(saved.profile.coachPersona).toBe("gym_bro");
@@ -64,6 +81,10 @@ describe("/api/profile", () => {
     expect(saved.profile.onboardingCompleted).toBe(true);
     expect(saved.state.profile.preferredLanguage).toBe("hi-IN");
     expect(saved.state.profile.goal).toBe("daily_consistency");
+    expect(saved.profile.sessionMinutes).toBe(45);
+    expect(saved.profile.primaryFocus).toBe("muscle_up");
+    expect(saved.state.profile.level).toBe("intermediate");
+    expect(saved.state.profile.weeklyDaysTarget).toBe(4);
 
     const hydrated = await GET(new Request("http://localhost/api/profile"));
     const again = (await hydrated.json()) as { profile: { coachPersona: string } };
