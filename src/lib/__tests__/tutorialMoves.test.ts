@@ -18,16 +18,14 @@ import {
 const YT_ID = /^[\w-]{11}$/;
 
 describe("tutorialMoves", () => {
-  it("maps OpenGym GLBs for covered Form Guide moves only", () => {
+  it("maps OpenGym GLBs and enables 3D for every tutorial move", () => {
     expect(GLB_MODEL_BY_MOVE["push-up"]).toBe("/models/opengym3d/push_up.glb");
     expect(GLB_MODEL_BY_MOVE.squat).toBe("/models/opengym3d/squat.glb");
     expect(GLB_MODEL_BY_MOVE.plank).toBe("/models/opengym3d/plank.glb");
     expect(GLB_MODEL_BY_MOVE.pistol).toBe("/models/opengym3d/pistol_squat.glb");
-    expect(has3DModelForMove("push-up")).toBe(true);
-    expect(has3DModelForMove("pull-up")).toBe(false);
-    expect(has3DModelForMove("dip")).toBe(false);
-    expect(has3DModelForMove("handstand")).toBe(false);
-    expect(has3DModelForMove("pike-push-up")).toBe(false);
+    for (const move of ALL_TUTORIAL_MOVES) {
+      expect(has3DModelForMove(move)).toBe(true);
+    }
   });
 
   it("maps every tutorial move to a verified YouTube tutorial", () => {
@@ -70,7 +68,10 @@ describe("tutorialMoves", () => {
     expect(cameraLookTarget("push-up")).toEqual([0, 0.35, 0]);
     expect(cameraLookTarget("plank")).toEqual([0, 0.35, 0]);
     expect(cameraLookTarget("pike-push-up")).toEqual([0, 0.35, 0]);
+    expect(cameraLookTarget("handstand")).toEqual([0, 0.35, 0]);
     expect(cameraLookTarget("pistol")).toEqual([0, 0.55, 0]);
+    expect(cameraLookTarget("l-sit")[1]).toBeCloseTo(0.55, 2);
+    expect(cameraLookTarget("pull-up")[1]).toBeCloseTo(1.05, 2);
     expect(cameraLookTarget("squat")[1]).toBeCloseTo(0.85, 2);
     for (const move of ["push-up", "plank", "pike-push-up"] as const) {
       const side = cameraPresetForMove("side", move);
