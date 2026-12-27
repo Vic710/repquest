@@ -83,6 +83,7 @@ flowchart LR
 
 ## Acknowledgements
 
+- [AssiamahS/opengym3d](https://github.com/AssiamahS/opengym3d) — MIT (project) + CC0 Mesh2Motion mocap; bundled rigged GLBs under `public/models/opengym3d/` for the Form Guide 3D Angle Preview
 - [Sm3th/Calisthenics_Skill_Tree](https://github.com/Sm3th/Calisthenics_Skill_Tree) — MIT
 - [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) — Unlicense
 - [montasim/repstate](https://github.com/montasim/repstate) — MIT

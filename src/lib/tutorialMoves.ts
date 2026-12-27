@@ -12,6 +12,22 @@ export type TutorialMove =
   | "handstand"
   | "pistol";
 
+/** Local OpenGym3D rigged animations (MIT + CC0 mocap). See README acknowledgements. */
+export const GLB_MODEL_BY_MOVE: Partial<Record<TutorialMove, string>> = {
+  "push-up": "/models/opengym3d/push_up.glb",
+  squat: "/models/opengym3d/squat.glb",
+  plank: "/models/opengym3d/plank.glb",
+  pistol: "/models/opengym3d/pistol_squat.glb",
+};
+
+export function has3DModelForMove(move: TutorialMove): boolean {
+  return GLB_MODEL_BY_MOVE[move] !== undefined;
+}
+
+export function glbModelUrlForMove(move: TutorialMove): string | undefined {
+  return GLB_MODEL_BY_MOVE[move];
+}
+
 export const ALL_TUTORIAL_MOVES: TutorialMove[] = [
   "push-up",
   "squat",
