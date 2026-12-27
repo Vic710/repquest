@@ -3,10 +3,8 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppTopBar } from "@/components/AppTopBar";
-import { AppWalkthrough } from "@/components/AppWalkthrough";
 import { OnboardingFlow } from "@/components/OnboardingFlow";
 import { CelebrationToast } from "@/components/CelebrationToast";
-import { Dashboard } from "@/components/Dashboard";
 import { fetchAthleteStateOnce } from "@/components/fetchAthleteState";
 import {
   BarChartIcon,
@@ -15,25 +13,20 @@ import {
   HomeIcon,
   TargetIcon,
 } from "@/components/Icons";
-import { LiveWorkoutSession, type PausedWorkoutBundle } from "@/components/LiveWorkoutSession";
+import type { PausedWorkoutBundle } from "@/components/LiveWorkoutSession";
 import {
   clearPausedWorkout,
   hydratePausedWorkoutBundle,
 } from "@/lib/workoutPersistence";
-import { SarvamLabDrawer } from "@/components/SarvamLabDrawer";
 import {
   sessionFromBuilderPlan,
   sessionFromPlanDay,
   type ActiveWorkoutSession,
 } from "@/lib/activeWorkout";
-import {
-  GuidedWorkoutMode,
-  type GuidedSetLog,
-} from "@/components/GuidedWorkoutMode";
+import type { GuidedSetLog } from "@/components/GuidedWorkoutMode";
 import { UndoToast, type UndoToastState } from "@/components/UndoToast";
 import type { BossFightLaunch } from "@/components/BossFight";
 import { WarmupCollapsibleCard } from "@/components/WarmupCollapsibleCard";
-import { ProgramsLibrary } from "@/components/ProgramsLibrary";
 import { WorkoutBuilderCard } from "@/components/WorkoutBuilderCard";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import { isLanguageCode } from "@/lib/languages";
@@ -48,6 +41,39 @@ import { useOverlayBackNav } from "@/lib/useOverlayBackNav";
 
 const BossFightLazy = dynamic(
   () => import("@/components/BossFight").then((mod) => ({ default: mod.BossFight })),
+  { ssr: false },
+);
+
+const DashboardLazy = dynamic(
+  () => import("@/components/Dashboard").then((mod) => ({ default: mod.Dashboard })),
+  { ssr: false, loading: () => (
+    <main className="mx-auto max-w-7xl px-4 py-8 text-sm text-[#94A0B4]">Loading…</main>
+  ) },
+);
+
+const GuidedWorkoutModeLazy = dynamic(
+  () => import("@/components/GuidedWorkoutMode").then((mod) => ({ default: mod.GuidedWorkoutMode })),
+  { ssr: false },
+);
+
+const ProgramsLibraryLazy = dynamic(
+  () => import("@/components/ProgramsLibrary").then((mod) => ({ default: mod.ProgramsLibrary })),
+  { ssr: false },
+);
+
+const LiveWorkoutSessionLazy = dynamic(
+  () =>
+    import("@/components/LiveWorkoutSession").then((mod) => ({ default: mod.LiveWorkoutSession })),
+  { ssr: false },
+);
+
+const SarvamLabDrawerLazy = dynamic(
+  () => import("@/components/SarvamLabDrawer").then((mod) => ({ default: mod.SarvamLabDrawer })),
+  { ssr: false },
+);
+
+const AppWalkthroughLazy = dynamic(
+  () => import("@/components/AppWalkthrough").then((mod) => ({ default: mod.AppWalkthrough })),
   { ssr: false },
 );
 
@@ -399,7 +425,7 @@ export function RepQuestApp() {
             onOpenSarvamLab={() => setSarvamLabOpen(true)}
           />
           <main className="mx-auto max-w-7xl overflow-x-hidden px-4 py-4">
-          <GuidedWorkoutMode
+          <GuidedWorkoutModeLazy
             key={`${goal ?? "first_pullup"}-${level ?? "beginner"}-${journey?.profile.preferredLanguage ?? "en-IN"}`}
             goal={goal && isResolutionGoal(goal) ? goal : "first_pullup"}
             level={level && isAthleteLevel(level) ? level : "beginner"}
@@ -429,7 +455,7 @@ export function RepQuestApp() {
             }}
             onRecoveryAnnounce={setAnnounce}
           />
-          <ProgramsLibrary
+          <ProgramsLibraryLazy
             languageCode={planLanguage}
             onStartDay={launchActiveWorkout}
           />
@@ -447,7 +473,7 @@ export function RepQuestApp() {
           </main>
         </>
       ) : (
-        <Dashboard
+        <DashboardLazy
           view={view}
           hideNav
           snapshot={journey}
@@ -473,7 +499,7 @@ export function RepQuestApp() {
         />
       ) : null}
 
-      <SarvamLabDrawer
+      <SarvamLabDrawerLazy
         open={sarvamLabOpen}
         languageCode={planLanguage}
         onClose={() => setSarvamLabOpen(false)}
@@ -495,11 +521,12 @@ export function RepQuestApp() {
         onComplete={(state) => {
           setJourney(state);
           setOnboardingOpen(false);
+          setOnboardingSessionDismissed(true);
         }}
         onStartDayOne={(session) => launchActiveWorkout(session)}
       />
 
-      <AppWalkthrough
+      <AppWalkthroughLazy
         open={walkthroughOpen}
         onClose={() => setWalkthroughOpen(false)}
         onJumpToTab={openView}
@@ -507,7 +534,7 @@ export function RepQuestApp() {
       />
 
       {activeSession ? (
-        <LiveWorkoutSession
+        <LiveWorkoutSessionLazy
           session={activeSession}
           initialWorkout={resumedWorkout}
           onPause={pauseLiveWorkout}

@@ -5,13 +5,19 @@ import { CheckCircleIcon, HeartPulseIcon, TargetIcon } from "@/components/Icons"
 import { RecoveryModeCard } from "@/components/RecoveryModeCard";
 import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
 import { formatActiveWorkoutTitle, sessionFromPlanDay } from "@/lib/activeWorkout";
-import type { PlanDay } from "@/lib/workoutPlans";
+import type { PlanDay, PrescribedExercise } from "@/lib/workoutPlans";
 import { dailyChallengeForDate, isDailyChallengeComplete, todayDateKey } from "@/lib/dailyChallenge";
 import type { LanguageCode } from "@/lib/types";
 import type { CoachPersona } from "@/lib/userProfile";
 import { pluralUnit } from "@/lib/plural";
 import type { BeatLastSnapshot, RescueMicroAction } from "@/lib/reminders";
 import type { SoreMuscleGroup } from "@/lib/recovery";
+
+function formatPrescription(exercise: PrescribedExercise): string {
+  return exercise.targetHoldSeconds
+    ? `${exercise.sets}×${exercise.targetHoldSeconds}s`
+    : `${exercise.sets}×${exercise.targetReps}`;
+}
 
 export function TodaysSessionCard({
   questSets,
@@ -32,12 +38,10 @@ export function TodaysSessionCard({
   onRecoveryQuickComplete,
   onAnnounce,
   onOpenExcuseDestroyer,
-  onSpeak,
-  speakBusy,
-  isRecording,
   dayOnePlan,
   showDayOneHero,
   onStartDayOne,
+  onSeeExerciseForm,
 }: {
   questSets: number;
   unlockedSkillLabel?: string | null;
@@ -62,12 +66,10 @@ export function TodaysSessionCard({
   onRecoveryQuickComplete?: (group: SoreMuscleGroup) => Promise<void>;
   onAnnounce?: (message: string) => void;
   onOpenExcuseDestroyer?: () => void;
-  onSpeak?: () => void;
-  speakBusy?: boolean;
-  isRecording?: boolean;
   dayOnePlan?: PlanDay | null;
   showDayOneHero?: boolean;
   onStartDayOne?: (session: ActiveWorkoutSession) => void;
+  onSeeExerciseForm?: (exercise: PrescribedExercise) => void;
 }) {
   const today = todayDateKey();
   const challenge = dailyChallengeForDate(today);
@@ -110,26 +112,18 @@ export function TodaysSessionCard({
       ? sessionFromPlanDay(dayOnePlan, languageCode)
       : null;
 
+  const previewExercises = dayOnePlan?.exercises.slice(0, 4) ?? [];
+
   return (
     <>
       {dayOneSession && onStartDayOne && dayOnePlan ? (
-        <section className="rq-card mb-3 rounded-2xl border border-[#C8F135]/30 bg-[#C8F135]/10 p-4">
+        <section className="rq-card rounded-2xl border border-[#C8F135]/30 bg-[#C8F135]/10 p-4">
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C8F135]">
             Week 1 · Day 1
           </p>
           <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-tight text-[#F4F6F8]">
             {formatActiveWorkoutTitle(dayOneSession.title)}
           </h2>
-          <ul className="mt-3 space-y-1 text-sm text-[#94A0B4]">
-            {dayOnePlan.exercises.slice(0, 5).map((exercise) => (
-              <li key={exercise.exerciseId}>
-                {exercise.name} · {exercise.sets}×
-                {exercise.targetHoldSeconds
-                  ? `${exercise.targetHoldSeconds}s`
-                  : exercise.targetReps}
-              </li>
-            ))}
-          </ul>
           <button
             type="button"
             onClick={() => onStartDayOne(dayOneSession)}
@@ -137,6 +131,37 @@ export function TodaysSessionCard({
           >
             Start Day 1
           </button>
+          {previewExercises.length > 0 ? (
+            <div className="mt-4 border-t border-white/[0.08] pt-3">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#94A0B4]">
+                Today&apos;s session
+              </p>
+              <ul className="mt-2 space-y-2">
+                {previewExercises.map((exercise) => (
+                  <li
+                    key={exercise.exerciseId}
+                    className="flex items-center justify-between gap-2 text-sm"
+                  >
+                    <span className="min-w-0 text-[#F4F6F8]">
+                      <span className="font-medium">{exercise.name}</span>
+                      <span className="ml-1.5 tabular-nums text-[#94A0B4]">
+                        {formatPrescription(exercise)}
+                      </span>
+                    </span>
+                    {onSeeExerciseForm ? (
+                      <button
+                        type="button"
+                        onClick={() => onSeeExerciseForm(exercise)}
+                        className="shrink-0 text-xs font-semibold text-[#C8F135] underline-offset-2 hover:underline"
+                      >
+                        See form
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </section>
       ) : null}
       {!showDayOneHero ? (

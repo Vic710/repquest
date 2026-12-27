@@ -1,4 +1,8 @@
 import { buildCoachTtsBody } from "@/components/coachVoice";
+import { playTtsResponse, speakWithPreferredVoice, stopAllTts } from "@/lib/ttsClient";
+import type { LanguageCode, TtsResponse } from "@/lib/types";
+
+export { stopAllTts };
 
 export async function fetchCoachTtsAudio(
   text: string,
@@ -16,24 +20,23 @@ export async function fetchCoachTtsAudio(
   return data.audioBase64 ?? null;
 }
 
+/** Single-channel coach preview (onboarding Hear coach, etc.). */
+export async function playCoachPreview(
+  text: string,
+  languageCode: string,
+): Promise<boolean> {
+  return speakWithPreferredVoice(text, languageCode as LanguageCode).then((r) => r.ok);
+}
+
 export async function playBase64Wav(audioBase64: string): Promise<boolean> {
-  const binary = atob(audioBase64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  const url = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
-  const audio = new Audio(url);
-  try {
-    await audio.play();
-    await new Promise<void>((resolve) => {
-      audio.onended = () => resolve();
-      audio.onerror = () => resolve();
-    });
-    return true;
-  } catch {
-    return false;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  const data: TtsResponse = {
+    audioBase64,
+    mimeType: "audio/wav",
+    voiceMode: "bulbul",
+    modelUsed: "bulbul:v4",
+    latencyMs: 0,
+  };
+  return playTtsResponse(data);
 }
 
 export type CoachVoicePlayResult =
@@ -45,13 +48,9 @@ export async function playCoachVoiceCue(
   languageCode: string,
 ): Promise<CoachVoicePlayResult> {
   try {
-    const audioBase64 = await fetchCoachTtsAudio(text, languageCode);
-    if (!audioBase64) {
+    const spoken = await speakWithPreferredVoice(text, languageCode as LanguageCode);
+    if (!spoken.ok) {
       return { ok: false, reason: "unavailable" };
-    }
-    const played = await playBase64Wav(audioBase64);
-    if (!played) {
-      return { ok: false, reason: "blocked", audioBase64 };
     }
     return { ok: true };
   } catch {
