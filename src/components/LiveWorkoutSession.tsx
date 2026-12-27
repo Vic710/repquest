@@ -8,6 +8,7 @@ import {
   VolumeIcon,
   VolumeOffIcon,
 } from "@/components/Icons";
+import { playCoachVoiceCue } from "@/components/coachVoicePlayback";
 import { ShareCardButton } from "@/components/ShareCardButton";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import {
@@ -43,7 +44,6 @@ import {
 } from "@/lib/workoutSession";
 import type { CoachSetResult } from "@/lib/types";
 import { beatLastLabelForExercise } from "@/lib/reminders";
-import { speakWithPreferredVoice } from "@/lib/ttsClient";
 
 const RPE_OPTIONS = [
   { label: "Easy", value: 6 },
@@ -110,14 +110,6 @@ function pickMimeType(): string {
     "audio/mp4",
   ];
   return candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? "";
-}
-
-function speakFallback(text: string, languageCode: string): void {
-  if (typeof window === "undefined" || !window.speechSynthesis) return;
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = languageCode;
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(utterance);
 }
 
 function RestCountdownRing({
@@ -211,6 +203,7 @@ export function LiveWorkoutSession({
   const [voiceOn, setVoiceOn] = useState(true);
   const [busy, setBusy] = useState(false);
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
+  const [tapCueText, setTapCueText] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
   const [lastSnapshot, setLastSnapshot] = useState<AthleteSnapshot | null>(null);
   const [lastRestTotal, setLastRestTotal] = useState(90);
@@ -274,15 +267,17 @@ export function LiveWorkoutSession({
         session.languageCode,
       );
       setVoiceNote("Coaching cue…");
-      try {
-        const spoken = await speakWithPreferredVoice(text, session.languageCode);
-        const label =
-          spoken.voiceMode === "cloned" ? "My voice cue" : spoken.ok ? "Bulbul cue" : "Tap speaker if blocked";
-        setVoiceNote(spoken.ok ? label : "Tap speaker if blocked");
-        if (!spoken.ok) speakFallback(text, session.languageCode);
-      } catch {
-        speakFallback(text, session.languageCode);
-        setVoiceNote("Voice fallback");
+      const spoken = await playCoachVoiceCue(text, session.languageCode);
+      if (spoken.ok) {
+        setTapCueText(null);
+        setVoiceNote("Bulbul cue");
+      } else {
+        setTapCueText(text);
+        setVoiceNote(
+          spoken.reason === "blocked"
+            ? "Tap speaker to play voice cue"
+            : "Voice unavailable",
+        );
       }
     },
     [flat, session.languageCode, voiceOn],
@@ -292,11 +287,14 @@ export function LiveWorkoutSession({
     async (xpEarned: number) => {
       if (!voiceOn) return;
       const text = buildSetCompleteCue(xpEarned, session.languageCode);
-      try {
-        const spoken = await speakWithPreferredVoice(text, session.languageCode);
-        if (!spoken.ok) speakFallback(text, session.languageCode);
-      } catch {
-        speakFallback(text, session.languageCode);
+      const spoken = await playCoachVoiceCue(text, session.languageCode);
+      if (!spoken.ok) {
+        setTapCueText(text);
+        setVoiceNote(
+          spoken.reason === "blocked"
+            ? "Tap speaker to play voice cue"
+            : "Voice unavailable",
+        );
       }
     },
     [session.languageCode, voiceOn],
@@ -314,11 +312,6 @@ export function LiveWorkoutSession({
       if (!restTicksSpoken.current.has(sec)) {
         restTicksSpoken.current.add(sec);
         playRestChime();
-        if (voiceOn) {
-          void speakWithPreferredVoice(String(sec), session.languageCode).catch(() => {
-            speakFallback(String(sec), session.languageCode);
-          });
-        }
       }
     }
     if (workout.restRemainingSec > 0) {
@@ -663,6 +656,22 @@ export function LiveWorkoutSession({
               Skip exercise
             </button>
             {voiceNote ? <p className="mt-2 text-xs text-[#94A0B4]">{voiceNote}</p> : null}
+            {tapCueText ? (
+              <button
+                type="button"
+                onClick={() => {
+                  void playCoachVoiceCue(tapCueText, session.languageCode).then((result) => {
+                    if (result.ok) {
+                      setTapCueText(null);
+                      setVoiceNote("Bulbul cue");
+                    }
+                  });
+                }}
+                className="mt-2 min-h-[44px] w-full rounded-full border border-[#C8F135]/40 text-sm font-bold text-[#C8F135]"
+              >
+                Tap speaker to play voice cue
+              </button>
+            ) : null}
           </div>
         ) : (
           <div className="rq-card rounded-[28px] border border-white/[0.08] bg-[#12151C] p-5 text-center">

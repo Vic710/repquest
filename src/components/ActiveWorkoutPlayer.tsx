@@ -24,35 +24,8 @@ import {
   type ActiveWorkoutMachineState,
 } from "@/lib/activeWorkout";
 import { ShareCardButton } from "@/components/ShareCardButton";
+import { playCoachVoiceCue } from "@/components/coachVoicePlayback";
 import type { SetSource } from "@/lib/retention";
-
-async function playBase64Wav(audioBase64: string): Promise<boolean> {
-  const binary = atob(audioBase64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  const url = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
-  const audio = new Audio(url);
-  try {
-    await audio.play();
-    await new Promise<void>((resolve) => {
-      audio.onended = () => resolve();
-      audio.onerror = () => resolve();
-    });
-    return true;
-  } catch {
-    return false;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-function speakFallback(text: string, languageCode: string): void {
-  if (typeof window === "undefined" || !window.speechSynthesis) return;
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = languageCode;
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(utterance);
-}
 
 export function ActiveWorkoutPlayer({
   session,
@@ -79,7 +52,7 @@ export function ActiveWorkoutPlayer({
   const [voiceCoaching, setVoiceCoaching] = useState(true);
   const [busy, setBusy] = useState(false);
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
-  const [playFallback, setPlayFallback] = useState(false);
+  const [pendingCueText, setPendingCueText] = useState<string | null>(null);
   const [lastSnapshot, setLastSnapshot] = useState<AthleteSnapshot | null>(null);
   const restEndHandled = useRef(false);
 
@@ -99,27 +72,17 @@ export function ActiveWorkoutPlayer({
       const reps = repsOverride ?? targetRepsForExercise(targetExercise);
       const text = buildHypeCue(targetExercise, reps, session.languageCode);
       setVoiceNote("Bulbul coaching…");
-      try {
-        const response = await fetch("/api/tts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, language_code: session.languageCode }),
-        });
-        if (!response.ok) throw new Error("tts failed");
-        const data = (await response.json()) as { audioBase64?: string };
-        if (!data.audioBase64) throw new Error("no audio");
-        const played = await playBase64Wav(data.audioBase64);
-        if (!played) {
-          setPlayFallback(true);
-          speakFallback(text, session.languageCode);
-          setVoiceNote("Tap play if audio was blocked");
-        } else {
-          setPlayFallback(false);
-          setVoiceNote("Sarvam Bulbul");
-        }
-      } catch {
-        speakFallback(text, session.languageCode);
-        setVoiceNote("Offline voice fallback");
+      const spoken = await playCoachVoiceCue(text, session.languageCode);
+      if (spoken.ok) {
+        setPendingCueText(null);
+        setVoiceNote("Sarvam Bulbul");
+      } else {
+        setPendingCueText(text);
+        setVoiceNote(
+          spoken.reason === "blocked"
+            ? "Tap speaker to play voice cue"
+            : "Voice unavailable",
+        );
       }
     },
     [exercise, session.languageCode, voiceCoaching],
@@ -380,16 +343,20 @@ export function ActiveWorkoutPlayer({
           />
         </label>
         {voiceNote ? <p className="mt-2 text-xs text-[#94A0B4]">{voiceNote}</p> : null}
-        {playFallback ? (
+        {pendingCueText ? (
           <button
             type="button"
             onClick={() => {
-              const upcoming = nextExerciseAfterRest(session, machine) ?? exercise;
-              if (upcoming) void playHype(upcoming);
+              void playCoachVoiceCue(pendingCueText, session.languageCode).then((result) => {
+                if (result.ok) {
+                  setPendingCueText(null);
+                  setVoiceNote("Sarvam Bulbul");
+                }
+              });
             }}
             className="mt-2 min-h-[44px] w-full rounded-full border border-[#C8F135]/40 text-sm font-bold text-[#C8F135]"
           >
-            Tap to play coaching
+            Tap speaker to play voice cue
           </button>
         ) : null}
       </MotionCard>

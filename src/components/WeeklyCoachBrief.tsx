@@ -17,7 +17,7 @@ import {
   type WeeklyRecapLog,
 } from "@/lib/weeklyRecap";
 import type { SkillTrack } from "@/lib/types";
-import { speakWithPreferredVoice } from "@/lib/ttsClient";
+import { playCoachVoiceCue } from "@/components/coachVoicePlayback";
 
 function toRecapLogs(logs: SetLogRecord[]): WeeklyRecapLog[] {
   return logs.map((log) => ({
@@ -41,14 +41,6 @@ async function readError(response: Response): Promise<string> {
   }
 }
 
-function speakFallback(text: string, languageCode: string): void {
-  if (typeof window === "undefined" || !window.speechSynthesis) return;
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = languageCode;
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(utterance);
-}
-
 function briefToSpeech(brief: WeeklyBrief): string {
   return `Win. ${brief.win} Balance. ${brief.balance} Next focus. ${brief.nextFocus}`;
 }
@@ -68,6 +60,7 @@ export function WeeklyCoachBrief({
   const [coachBusy, setCoachBusy] = useState(false);
   const [coachNote, setCoachNote] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -125,21 +118,22 @@ export function WeeklyCoachBrief({
   async function toggleListen() {
     if (playing) {
       audioRef.current?.pause();
-      window.speechSynthesis?.cancel();
       setPlaying(false);
       return;
     }
 
     const text = briefToSpeech(brief);
     setPlaying(true);
-    try {
-      const spoken = await speakWithPreferredVoice(text, language, audioRef);
-      if (!spoken.ok) speakFallback(text, language);
-    } catch {
-      speakFallback(text, language);
-    } finally {
-      setPlaying(false);
+    setVoiceNote(null);
+    const result = await playCoachVoiceCue(text, language);
+    if (!result.ok) {
+      setVoiceNote(
+        result.reason === "blocked"
+          ? "Tap speaker to play voice cue"
+          : "Voice unavailable",
+      );
     }
+    setPlaying(false);
   }
 
   return (
@@ -194,6 +188,11 @@ export function WeeklyCoachBrief({
           {playing ? "Stop" : "Listen"}
         </button>
       </div>
+      {voiceNote ? (
+        <p className="mt-2 text-xs text-[#94A0B4]" aria-live="polite">
+          {voiceNote}
+        </p>
+      ) : null}
       {coachNote ? (
         <p className="mt-2 pb-24 text-xs leading-snug text-[#94A0B4] md:pb-2">{coachNote}</p>
       ) : null}

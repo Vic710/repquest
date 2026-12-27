@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { playCoachVoiceCue } from "@/components/coachVoicePlayback";
 import { RecoveryModeCard } from "@/components/RecoveryModeCard";
 import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
 import type { LanguageCode } from "@/lib/types";
@@ -150,36 +151,6 @@ async function playChime(): Promise<void> {
   await context.close();
 }
 
-function speakFallback(text: string, languageCode: string): boolean {
-  if (typeof window === "undefined" || !window.speechSynthesis) return false;
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = languageCode;
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(utterance);
-  return true;
-}
-
-async function playBase64Wav(audioBase64: string, audioRef: { current: HTMLAudioElement | null }) {
-  const binary = atob(audioBase64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  const blob = new Blob([bytes], { type: "audio/wav" });
-  const url = URL.createObjectURL(blob);
-  const audio = new Audio(url);
-  audioRef.current = audio;
-  try {
-    await audio.play();
-    await new Promise<void>((resolve) => {
-      audio.onended = () => resolve();
-      audio.onerror = () => resolve();
-    });
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
 export function GuidedWorkoutMode({
   goal,
   level,
@@ -202,10 +173,9 @@ export function GuidedWorkoutMode({
   const [repeatingDay, setRepeatingDay] = useState<number | null>(null);
   const [rest, setRest] = useState<RestTimerState | null>(null);
   const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
+  const [tapToSpeakText, setTapToSpeakText] = useState<string | null>(null);
   const [busySet, setBusySet] = useState<string | null>(null);
   const [customizeOpen, setCustomizeOpen] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-
   useAppScreenHistoryRestore((state) => {
     if (state.rqPlanDay && state.rqPlanDay !== selectedDay) {
       setSelectedDay(state.rqPlanDay);
@@ -272,29 +242,18 @@ export function GuidedWorkoutMode({
   const playVoiceCue = useCallback(
     async (text: string) => {
       setVoiceStatus("Calling Sarvam Bulbul…");
-      try {
-        const response = await fetch("/api/tts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, language_code: selectedLanguage }),
-        });
-        if (!response.ok) {
-          throw new Error("TTS unavailable");
-        }
-        const data = (await response.json()) as { audioBase64?: string };
-        if (!data.audioBase64) {
-          throw new Error("Missing audio");
-        }
-        await playBase64Wav(data.audioBase64, audioRef);
+      const result = await playCoachVoiceCue(text, selectedLanguage);
+      if (result.ok) {
+        setTapToSpeakText(null);
         setVoiceStatus("Spoken by Sarvam Bulbul");
-      } catch {
-        const spoken = speakFallback(text, selectedLanguage);
-        if (!spoken) {
-          await playChime();
-          setVoiceStatus("Voice offline · played a rest chime");
-        } else {
-          setVoiceStatus("TTS offline · used device voice");
-        }
+        return;
+      }
+      setTapToSpeakText(text);
+      if (result.reason === "blocked") {
+        setVoiceStatus("Tap speaker to play voice cue");
+      } else {
+        await playChime();
+        setVoiceStatus("Voice unavailable · rest chime only");
       }
     },
     [selectedLanguage],
@@ -614,6 +573,15 @@ export function GuidedWorkoutMode({
                 : "Rest complete. Time for the next set."}
             </p>
             {voiceStatus ? <p className="mt-2 text-xs text-[#C8F135]">{voiceStatus}</p> : null}
+            {tapToSpeakText ? (
+              <button
+                type="button"
+                onClick={() => void playVoiceCue(tapToSpeakText)}
+                className="mt-2 min-h-[44px] w-full rounded-full border border-[#C8F135]/40 text-sm font-bold text-[#C8F135]"
+              >
+                Tap speaker to play voice cue
+              </button>
+            ) : null}
           </div>
           <div className="flex flex-wrap gap-2">
             <button
