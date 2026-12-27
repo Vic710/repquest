@@ -145,13 +145,91 @@ function PrCard({ record }: { record: ExercisePrSummary }) {
 function HistoryRow({
   log,
   onUndo,
+  onEdit,
   busy,
 }: {
   log: SetLogRecord;
   onUndo: (id: string) => void;
+  onEdit?: (id: string, values: { reps: number; holdSeconds: number | null; rpe: number | null }) => void;
   busy: string | null;
 }) {
+  const [editing, setEditing] = useState(false);
+  const [reps, setReps] = useState(log.reps);
+  const [holdSeconds, setHoldSeconds] = useState(log.holdSeconds ?? 0);
+  const [rpe, setRpe] = useState(log.rpe ?? 7);
+
   const detail = log.holdSeconds ? `${log.holdSeconds}s hold` : `${log.reps} reps × ${log.sets}`;
+
+  if (editing && onEdit) {
+    return (
+      <li className="rounded-2xl bg-white/5 px-3 py-3 text-sm">
+        <p className="font-medium">{log.exerciseName}</p>
+        <div className="mt-2 grid gap-2 sm:grid-cols-3">
+          {log.holdSeconds != null ? (
+            <label className="text-xs text-[#94A0B4]">
+              Hold (s)
+              <input
+                type="number"
+                min={0}
+                max={3600}
+                value={holdSeconds}
+                onChange={(event) => setHoldSeconds(Number(event.target.value))}
+                className="mt-1 w-full rounded-xl border border-white/15 bg-[#0A0C10] px-2 py-2 text-[#F4F6F8]"
+              />
+            </label>
+          ) : (
+            <label className="text-xs text-[#94A0B4]">
+              Reps
+              <input
+                type="number"
+                min={1}
+                max={500}
+                value={reps}
+                onChange={(event) => setReps(Number(event.target.value))}
+                className="mt-1 w-full rounded-xl border border-white/15 bg-[#0A0C10] px-2 py-2 text-[#F4F6F8]"
+              />
+            </label>
+          )}
+          <label className="text-xs text-[#94A0B4]">
+            RPE
+            <input
+              type="number"
+              min={1}
+              max={10}
+              value={rpe}
+              onChange={(event) => setRpe(Number(event.target.value))}
+              className="mt-1 w-full rounded-xl border border-white/15 bg-[#0A0C10] px-2 py-2 text-[#F4F6F8]"
+            />
+          </label>
+        </div>
+        <div className="mt-3 flex gap-2">
+          <button
+            type="button"
+            className="min-h-[44px] flex-1 rounded-full border border-white/15 text-xs font-semibold"
+            onClick={() => setEditing(false)}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={busy === log.id}
+            className="min-h-[44px] flex-1 rounded-full bg-[#C8F135] text-xs font-bold text-[#0A0C10] disabled:opacity-50"
+            onClick={() => {
+              onEdit(log.id, {
+                reps: log.holdSeconds != null ? 0 : reps,
+                holdSeconds: log.holdSeconds != null ? holdSeconds : null,
+                rpe,
+              });
+              setEditing(false);
+            }}
+          >
+            {busy === log.id ? "Saving…" : "Save"}
+          </button>
+        </div>
+      </li>
+    );
+  }
+
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/5 px-3 py-2.5 text-sm">
       <div className="min-w-0 flex-1">
@@ -166,6 +244,17 @@ function HistoryRow({
           <span className="rounded-full bg-[#C8F135] px-2 py-0.5 text-xs font-bold text-[#0A0C10]">
             PR
           </span>
+        ) : null}
+        {onEdit ? (
+          <button
+            type="button"
+            disabled={busy === log.id}
+            onClick={() => setEditing(true)}
+            className="min-h-[44px] min-w-[56px] rounded-full border border-white/15 px-3 text-xs font-semibold text-[#e2e8f0] disabled:opacity-50"
+            aria-label={`Edit ${log.exerciseName} set`}
+          >
+            Edit
+          </button>
         ) : null}
         <button
           type="button"
@@ -184,9 +273,11 @@ function HistoryRow({
 export function ProgressAnalytics({
   snapshot,
   onDeleteLog,
+  onLogPatched,
 }: {
   snapshot: AthleteSnapshot;
   onDeleteLog?: (logId: string) => void | Promise<void>;
+  onLogPatched?: (state: AthleteSnapshot) => void;
 }) {
   const logs = snapshot.progressLogs ?? snapshot.recentLogs;
   const slices = logs.map(toSlice);
@@ -200,6 +291,25 @@ export function ProgressAnalytics({
     setBusyId(id);
     try {
       await onDeleteLog(id);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleEdit(
+    id: string,
+    values: { reps: number; holdSeconds: number | null; rpe: number | null },
+  ) {
+    setBusyId(id);
+    try {
+      const response = await fetch(`/api/logs/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
+      });
+      if (!response.ok) return;
+      const body = (await response.json()) as { state: AthleteSnapshot };
+      onLogPatched?.(body.state);
     } finally {
       setBusyId(null);
     }
@@ -246,6 +356,7 @@ export function ProgressAnalytics({
                 log={log}
                 busy={busyId}
                 onUndo={(id) => void handleUndo(id)}
+                onEdit={(id, values) => void handleEdit(id, values)}
               />
             ))
           )}

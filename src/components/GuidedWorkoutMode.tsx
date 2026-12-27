@@ -26,6 +26,7 @@ import type { SoreMuscleGroup } from "@/lib/recovery";
 import { triggerHaptic } from "@/lib/haptics";
 import { commitAppScreen } from "@/lib/rqBackNav";
 import { useAppScreenHistoryRestore } from "@/lib/useAppScreenHistory";
+import { useScreenWakeLock } from "@/lib/useScreenWakeLock";
 
 const LANGUAGE_OPTIONS = [
   { code: "en-IN", label: "EN" },
@@ -64,7 +65,13 @@ interface RestTimerState {
   nextCue: string;
   totalSeconds: number;
   remainingSeconds: number;
+  endsAtMs: number;
   paused: boolean;
+}
+
+function restRemainingSeconds(rest: RestTimerState): number {
+  if (rest.paused) return rest.remainingSeconds;
+  return Math.max(0, Math.ceil((rest.endsAtMs - Date.now()) / 1000));
 }
 
 function sessionId(goal: ResolutionGoal, level: AthleteLevel, dayNumber: number): string {
@@ -223,29 +230,35 @@ export function GuidedWorkoutMode({
     repeatingDay === day.dayNumber,
   );
   const activeRest = rest?.sessionKey === currentSession ? rest : null;
+  const [, setRestClockTick] = useState(0);
+  const activeRestRemaining = activeRest ? restRemainingSeconds(activeRest) : 0;
 
-  const restActive = Boolean(activeRest && !activeRest.paused && activeRest.remainingSeconds > 0);
-  const restCueText =
-    activeRest && activeRest.remainingSeconds <= 0 ? activeRest.nextCue : null;
+  const restActive = Boolean(activeRest && !activeRest.paused && activeRestRemaining > 0);
+  const restCueText = activeRest && activeRestRemaining <= 0 ? activeRest.nextCue : null;
+
+  useScreenWakeLock(Boolean(activeRest && activeRestRemaining > 0));
 
   useEffect(() => {
-    if (!restActive) return;
-    const timer = window.setInterval(() => {
-      setRest((current) => {
-        if (!current || current.paused) return current;
-        return { ...current, remainingSeconds: Math.max(0, current.remainingSeconds - 1) };
-      });
-    }, 1000);
+    if (!activeRest || activeRest.paused) return;
+    const timer = window.setInterval(() => setRestClockTick((value) => value + 1), 250);
     return () => window.clearInterval(timer);
-  }, [restActive]);
+  }, [activeRest?.endsAtMs, activeRest?.paused]);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") setRestClockTick((value) => value + 1);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
 
   const playVoiceCue = useCallback(
     async (text: string) => {
-      setVoiceStatus("Calling Sarvam Bulbul…");
+      setVoiceStatus("Coach voice…");
       const result = await playCoachVoiceCue(text, selectedLanguage);
       if (result.ok) {
         setTapToSpeakText(null);
-        setVoiceStatus("Spoken by Sarvam Bulbul");
+        setVoiceStatus("Coach voice");
         return;
       }
       setTapToSpeakText(text);
@@ -311,6 +324,7 @@ export function GuidedWorkoutMode({
         nextCue: restCue(selectedLanguage, nextLabel),
         totalSeconds: exercise.restSeconds,
         remainingSeconds: exercise.restSeconds,
+        endsAtMs: Date.now() + exercise.restSeconds * 1000,
         paused: false,
       });
     } finally {
@@ -323,7 +337,7 @@ export function GuidedWorkoutMode({
       ? Math.min(
           100,
           Math.round(
-            ((activeRest.totalSeconds - activeRest.remainingSeconds) / activeRest.totalSeconds) * 100,
+            ((activeRest.totalSeconds - activeRestRemaining) / activeRest.totalSeconds) * 100,
           ),
         )
       : 0;
@@ -337,7 +351,7 @@ export function GuidedWorkoutMode({
             30-Day New Year Resolution
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-[#94A0B4]">
-            Pick a skill goal, follow today&apos;s sets, and let the rest timer plus Bulbul voice cue keep the
+            Pick a skill goal, follow today&apos;s sets, and let the rest timer plus coach voice cue keep the
             session moving.
           </p>
         </div>
@@ -558,7 +572,7 @@ export function GuidedWorkoutMode({
       {activeRest ? (
         <div className="mt-4 flex flex-col items-center gap-4 rounded-3xl border border-[#C8F135]/30 bg-[var(--accent-soft)] p-5 md:flex-row md:justify-between">
           <RestRing
-            remaining={activeRest.remainingSeconds}
+            remaining={activeRestRemaining}
             progress={restProgress}
             paused={activeRest.paused}
           />
@@ -566,7 +580,7 @@ export function GuidedWorkoutMode({
             <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Live rest timer</p>
             <p className="mt-1 text-lg font-semibold">After {activeRest.exerciseName}</p>
             <p className="mt-1 text-sm text-[#c5d0e0]">
-              {activeRest.remainingSeconds > 0
+              {activeRestRemaining > 0
                 ? activeRest.paused
                   ? "Paused. Resume when you are ready."
                   : "Breathe. The next cue plays when rest hits zero."
@@ -587,15 +601,17 @@ export function GuidedWorkoutMode({
             <button
               type="button"
               onClick={() =>
-                setRest((current) =>
-                  current
-                    ? {
-                        ...current,
-                        remainingSeconds: current.remainingSeconds + 15,
-                        totalSeconds: current.totalSeconds + 15,
-                      }
-                    : current,
-                )
+                setRest((current) => {
+                  if (!current) return current;
+                  const nextRemaining = restRemainingSeconds(current) + 15;
+                  return {
+                    ...current,
+                    remainingSeconds: nextRemaining,
+                    totalSeconds: current.totalSeconds + 15,
+                    endsAtMs: Date.now() + nextRemaining * 1000,
+                    paused: false,
+                  };
+                })
               }
               className="rounded-full border border-white/15 px-3 py-2 text-xs font-semibold"
             >
@@ -604,7 +620,18 @@ export function GuidedWorkoutMode({
             <button
               type="button"
               onClick={() =>
-                setRest((current) => (current ? { ...current, paused: !current.paused } : current))
+                setRest((current) => {
+                  if (!current) return current;
+                  if (!current.paused) {
+                    const remaining = restRemainingSeconds(current);
+                    return { ...current, paused: true, remainingSeconds: remaining };
+                  }
+                  return {
+                    ...current,
+                    paused: false,
+                    endsAtMs: Date.now() + current.remainingSeconds * 1000,
+                  };
+                })
               }
               className="rounded-full border border-white/15 px-3 py-2 text-xs font-semibold"
             >
@@ -613,7 +640,11 @@ export function GuidedWorkoutMode({
             <button
               type="button"
               onClick={() =>
-                setRest((current) => (current ? { ...current, remainingSeconds: 0, paused: false } : current))
+                setRest((current) =>
+                  current
+                    ? { ...current, remainingSeconds: 0, endsAtMs: Date.now(), paused: false }
+                    : current,
+                )
               }
               className="rounded-full border border-white/15 px-3 py-2 text-xs font-semibold"
             >

@@ -23,6 +23,15 @@ import { FORM_MOVEMENTS } from "@/lib/pose";
 import type { SetSource } from "@/lib/retention";
 import { useOverlayBackNav } from "@/lib/useOverlayBackNav";
 import { OverlayBackButton } from "@/components/OverlayChrome";
+import { enqueueOfflineLog } from "@/lib/offlineQueue";
+import {
+  buildPausedSnapshot,
+  clearPausedWorkout,
+  loadPausedWorkout,
+  savePausedWorkout,
+} from "@/lib/workoutPersistence";
+import { canEasierSwap, swapCurrentExerciseForEasier } from "@/lib/workoutRegression";
+import { useScreenWakeLock } from "@/lib/useScreenWakeLock";
 import {
   adjustEntryValue,
   setEntryValue,
@@ -34,11 +43,12 @@ import {
   getSessionProgress,
   progressHeader,
   nextUpLabel,
+  restSecondsRemaining,
   setRestDuration,
   skipRest,
   skipCurrentExercise,
   targetLabelForSet,
-  tickRestTimer,
+  withSyncedRest,
   type WorkoutExerciseInput,
   type WorkoutSession,
 } from "@/lib/workoutSession";
@@ -110,6 +120,25 @@ function pickMimeType(): string {
     "audio/mp4",
   ];
   return candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? "";
+}
+
+function SetProgressDots({
+  setNumber,
+  setsInExercise,
+}: {
+  setNumber: number;
+  setsInExercise: number;
+}) {
+  if (setsInExercise <= 1) return null;
+  return (
+    <p className="mt-2 text-center text-lg tracking-widest text-[#94A0B4]" aria-label={`Set ${setNumber} of ${setsInExercise}`}>
+      {Array.from({ length: setsInExercise }, (_, index) => (
+        <span key={index} className={index + 1 === setNumber ? "text-[#C8F135]" : "text-white/25"}>
+          {index + 1 === setNumber ? "●" : "○"}{" "}
+        </span>
+      ))}
+    </p>
+  );
 }
 
 function RestCountdownRing({
@@ -194,12 +223,40 @@ export function LiveWorkoutSession({
   onOpenForm?: (movement: FormMovementId) => void;
   onOpenVerify?: (movement: FormMovementId) => void;
 }) {
-  useOverlayBackNav(true, onEnd, "live-workout-session");
-  const [workout, setWorkout] = useState<WorkoutSession>(
-    () =>
-      initialWorkout ??
-      createWorkoutSession(exercisesFromActiveSession(session), session.exercises[0]?.restSec ?? 90),
-  );
+  const [workout, setWorkout] = useState<WorkoutSession>(() => {
+    if (initialWorkout) {
+      return withSyncedRest({
+        ...initialWorkout,
+        restEndsAtMs: initialWorkout.restEndsAtMs ?? null,
+      });
+    }
+    const saved = loadPausedWorkout(session);
+    if (saved?.workout) {
+      const restored: WorkoutSession = {
+        ...saved.workout,
+        restEndsAtMs: saved.restEndsAt ?? saved.workout.restEndsAtMs ?? null,
+      };
+      return withSyncedRest(restored);
+    }
+    return createWorkoutSession(
+      exercisesFromActiveSession(session),
+      session.exercises[0]?.restSec ?? 90,
+    );
+  });
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [hardSetCoach, setHardSetCoach] = useState(false);
+  const [holdPhase, setHoldPhase] = useState<"idle" | "countdown" | "holding">("idle");
+  const [holdCountdown, setHoldCountdown] = useState(3);
+  const holdStartedAtMs = useRef<number | null>(null);
+
+  const pauseAndSave = useCallback(() => {
+    const synced = withSyncedRest(workout);
+    savePausedWorkout(buildPausedSnapshot(session, synced));
+    onPause({ session, workout: synced });
+  }, [onPause, session, workout]);
+
+  useOverlayBackNav(true, pauseAndSave, "live-workout-session");
+  useScreenWakeLock(workout.phase !== "complete");
   const [voiceOn, setVoiceOn] = useState(true);
   const [busy, setBusy] = useState(false);
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
@@ -239,9 +296,11 @@ export function LiveWorkoutSession({
     };
   }, []);
 
-  const flat = currentFlatSet(workout);
-  const header = progressHeader(workout);
-  const progress = getSessionProgress(workout);
+  const syncedWorkout = withSyncedRest(workout);
+  const flat = currentFlatSet(syncedWorkout);
+  const header = progressHeader(syncedWorkout);
+  const progress = getSessionProgress(syncedWorkout);
+  const restRemaining = restSecondsRemaining(syncedWorkout);
   const elapsed = formatElapsed(Date.now() - workout.startedAtMs);
   const movement = flat ? movementForExercise(flat.exerciseName) : null;
 
@@ -250,6 +309,60 @@ export function LiveWorkoutSession({
     const id = window.setInterval(() => setTick((v) => v + 1), 1000);
     return () => window.clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    if (workout.phase === "complete") {
+      clearPausedWorkout();
+      return;
+    }
+    savePausedWorkout(buildPausedSnapshot(session, withSyncedRest(workout)));
+  }, [session, workout]);
+
+  useEffect(() => {
+    if (workout.phase !== "resting") return;
+    const id = window.setInterval(() => {
+      setWorkout((state) => {
+        const next = withSyncedRest(state);
+        return next.restRemainingSec !== state.restRemainingSec ? next : state;
+      });
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [workout.phase, workout.restEndsAtMs]);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState !== "visible") return;
+      setWorkout((state) => withSyncedRest(state));
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  useEffect(() => {
+    if (holdPhase !== "countdown") return;
+    if (holdCountdown <= 0) {
+      holdStartedAtMs.current = Date.now();
+      setHoldPhase("holding");
+      return;
+    }
+    const timer = window.setTimeout(() => setHoldCountdown((value) => value - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [holdPhase, holdCountdown]);
+
+  useEffect(() => {
+    if (holdPhase !== "holding" || holdStartedAtMs.current == null) return;
+    const id = window.setInterval(() => {
+      const elapsed = Math.max(1, Math.round((Date.now() - holdStartedAtMs.current!) / 1000));
+      setWorkout((state) => setEntryValue(state, elapsed));
+    }, 200);
+    return () => window.clearInterval(id);
+  }, [holdPhase]);
+
+  useEffect(() => {
+    setHoldPhase("idle");
+    setHoldCountdown(3);
+    holdStartedAtMs.current = null;
+  }, [workout.setIndex, workout.phase]);
 
   const playRestCue = useCallback(
     async (upcomingName: string, reps: number) => {
@@ -270,7 +383,7 @@ export function LiveWorkoutSession({
       const spoken = await playCoachVoiceCue(text, session.languageCode);
       if (spoken.ok) {
         setTapCueText(null);
-        setVoiceNote("Bulbul cue");
+        setVoiceNote("Coach voice");
       } else {
         setTapCueText(text);
         setVoiceNote(
@@ -301,27 +414,24 @@ export function LiveWorkoutSession({
   );
 
   useEffect(() => {
-    if (workout.phase !== "resting") {
+    if (syncedWorkout.phase !== "resting") {
       restCuePlayed.current = false;
       restTicksSpoken.current.clear();
       setRestXpBurst(null);
       return;
     }
-    if (workout.restRemainingSec <= 3 && workout.restRemainingSec >= 1) {
-      const sec = workout.restRemainingSec;
-      if (!restTicksSpoken.current.has(sec)) {
-        restTicksSpoken.current.add(sec);
+    if (restRemaining <= 3 && restRemaining >= 1) {
+      if (!restTicksSpoken.current.has(restRemaining)) {
+        restTicksSpoken.current.add(restRemaining);
         playRestChime();
       }
     }
-    if (workout.restRemainingSec > 0) {
-      const timer = window.setTimeout(() => setWorkout((state) => tickRestTimer(state)), 1000);
-      return () => window.clearTimeout(timer);
-    }
+    if (restRemaining > 0) return;
     if (restCuePlayed.current) return;
     restCuePlayed.current = true;
-    const upcoming = workout.flat[workout.setIndex];
+    const upcoming = syncedWorkout.flat[syncedWorkout.setIndex];
     void (async () => {
+      playRestChime();
       if (upcoming) {
         await playRestCue(
           upcoming.exerciseName,
@@ -330,7 +440,7 @@ export function LiveWorkoutSession({
       }
       setWorkout((state) => finishRest(state));
     })();
-  }, [playRestCue, session.languageCode, voiceOn, workout]);
+  }, [playRestCue, restRemaining, syncedWorkout]);
 
   async function completeSet() {
     if (workout.phase !== "active" || !flat || busy) return;
@@ -339,22 +449,29 @@ export function LiveWorkoutSession({
       const holdSeconds = flat.targetHoldSeconds ? workout.entryValue : null;
       const reps = flat.targetHoldSeconds ? 0 : workout.entryValue;
       const source: SetSource = session.logSource ?? "guided";
+      const logPayload = {
+        exerciseId: flat.exerciseId,
+        exerciseName: flat.exerciseName,
+        reps,
+        sets: 1,
+        holdSeconds,
+        source,
+        rpe: selectedRpe,
+        transcript: `Live session: ${session.title}`,
+        languageCode: session.languageCode,
+      };
       const response = await fetch("/api/logs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          exerciseId: flat.exerciseId,
-          exerciseName: flat.exerciseName,
-          reps,
-          sets: 1,
-          holdSeconds,
-          source,
-          rpe: selectedRpe,
-          transcript: `Live session: ${session.title}`,
-          languageCode: session.languageCode,
-        }),
+        body: JSON.stringify(logPayload),
       });
-      if (!response.ok) throw new Error("log failed");
+      if (!response.ok) {
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          enqueueOfflineLog(logPayload);
+          setVoiceNote("Offline — set queued to sync");
+        }
+        throw new Error("log failed");
+      }
       const saved = (await response.json()) as {
         isNewPR?: boolean;
         log: {
@@ -371,6 +488,7 @@ export function LiveWorkoutSession({
       setLastSnapshot(saved.state);
       setRestXpBurst(saved.log.xpEarned);
       void playSetCompleteCue(saved.log.xpEarned);
+      setHardSetCoach(selectedRpe >= 9);
       setWorkout((state) =>
         completeCurrentSet(state, workout.entryValue, {
           xpEarned: saved.log.xpEarned,
@@ -379,7 +497,13 @@ export function LiveWorkoutSession({
       );
       if (flat.restSec) setLastRestTotal(flat.restSec);
     } catch {
-      setVoiceNote("Could not save set — try again");
+      if (!navigator.onLine) {
+        setWorkout((state) =>
+          completeCurrentSet(state, workout.entryValue, { xpEarned: 0, isPr: false }),
+        );
+      } else {
+        setVoiceNote("Could not save set — try again");
+      }
     } finally {
       setBusy(false);
     }
@@ -510,7 +634,7 @@ export function LiveWorkoutSession({
             </button>
             <button
               type="button"
-              onClick={onEnd}
+              onClick={() => setConfirmEnd(true)}
               className="min-h-[44px] rounded-full border border-white/[0.08] px-3 text-xs font-bold text-[#94A0B4]"
             >
               End
@@ -534,9 +658,15 @@ export function LiveWorkoutSession({
             <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none text-[#F4F6F8]">
               {flat.exerciseName}
             </h2>
+            <SetProgressDots setNumber={header.setNumber} setsInExercise={header.setsInExercise} />
             <p className="mt-2 text-base text-[#94A0B4]">
               Target · {targetLabelForSet(flat)}
             </p>
+            {hardSetCoach ? (
+              <p className="mt-2 rounded-full border border-[#C8F135]/30 bg-[#C8F135]/10 px-3 py-1.5 text-xs font-medium text-[#C8F135]">
+                Tough set — try 1 rep fewer or tap Easier
+              </p>
+            ) : null}
             {(() => {
               const isHold = Boolean(flat.targetHoldSeconds);
               const beat = beatLastLabelForExercise(
@@ -564,7 +694,7 @@ export function LiveWorkoutSession({
                     }}
                     className="min-h-[44px] rounded-full border border-white/[0.08] px-3 font-semibold text-[#C8F135]"
                   >
-                    3D form
+                    See form
                   </button>
                 ) : null}
                 {onOpenVerify ? (
@@ -582,6 +712,39 @@ export function LiveWorkoutSession({
               </div>
             ) : null}
 
+            {flat.targetHoldSeconds ? (
+              <div className="mt-6 space-y-3">
+                {holdPhase === "idle" ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHoldCountdown(3);
+                      setHoldPhase("countdown");
+                    }}
+                    className="min-h-[48px] w-full rounded-full border border-[#C8F135]/50 bg-[#C8F135]/10 text-sm font-bold text-[#C8F135]"
+                  >
+                    Start hold
+                  </button>
+                ) : null}
+                {holdPhase === "countdown" ? (
+                  <p className="text-center font-[family-name:var(--font-bebas)] text-5xl tabular-nums text-[#C8F135]">
+                    {holdCountdown || "Go!"}
+                  </p>
+                ) : null}
+                {holdPhase === "holding" ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHoldPhase("idle");
+                      holdStartedAtMs.current = null;
+                    }}
+                    className="min-h-[44px] w-full rounded-full border border-white/15 text-sm font-semibold"
+                  >
+                    Stop hold
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
             <div className="mt-6 flex items-center justify-center gap-4">
               <button
                 type="button"
@@ -631,15 +794,6 @@ export function LiveWorkoutSession({
 
             <button
               type="button"
-              disabled={busy}
-              onClick={() => void completeSet()}
-              className="mt-6 min-h-[52px] w-full rounded-full bg-[#C8F135] px-4 text-base font-bold text-[#0A0C10] disabled:opacity-50"
-            >
-              {busy ? "Saving…" : "Complete set"}
-            </button>
-
-            <button
-              type="button"
               disabled={busy || recording}
               onClick={() => void voiceLogSet()}
               className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-white/[0.08] px-4 text-sm font-semibold text-[#F4F6F8]"
@@ -648,13 +802,24 @@ export function LiveWorkoutSession({
               {recording ? "Listening…" : "Voice log"}
             </button>
 
-            <button
-              type="button"
-              onClick={() => setWorkout((state) => skipCurrentExercise(state))}
-              className="mt-3 min-h-[44px] w-full text-sm font-semibold text-[#94A0B4]"
-            >
-              Skip exercise
-            </button>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setWorkout((state) => skipCurrentExercise(state))}
+                className="min-h-[44px] flex-1 text-sm font-semibold text-[#94A0B4]"
+              >
+                Skip exercise
+              </button>
+              {canEasierSwap(flat.exerciseId, flat.exerciseName) ? (
+                <button
+                  type="button"
+                  onClick={() => setWorkout((state) => swapCurrentExerciseForEasier(state))}
+                  className="min-h-[44px] flex-1 rounded-full border border-[#C8F135]/40 text-sm font-semibold text-[#C8F135]"
+                >
+                  Easier
+                </button>
+              ) : null}
+            </div>
             {voiceNote ? <p className="mt-2 text-xs text-[#94A0B4]">{voiceNote}</p> : null}
             {tapCueText ? (
               <button
@@ -663,7 +828,7 @@ export function LiveWorkoutSession({
                   void playCoachVoiceCue(tapCueText, session.languageCode).then((result) => {
                     if (result.ok) {
                       setTapCueText(null);
-                      setVoiceNote("Bulbul cue");
+                      setVoiceNote("Coach voice");
                     }
                   });
                 }}
@@ -687,8 +852,8 @@ export function LiveWorkoutSession({
               </p>
             ) : null}
             <RestCountdownRing
-              remaining={workout.restRemainingSec}
-              total={Math.max(lastRestTotal, workout.restRemainingSec)}
+              remaining={restRemaining}
+              total={Math.max(lastRestTotal, restRemaining)}
             />
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {[60, 90, 120].map((seconds) => (
@@ -700,7 +865,7 @@ export function LiveWorkoutSession({
                     setWorkout((state) => setRestDuration(state, seconds));
                   }}
                   className={`min-h-[44px] rounded-full px-4 text-sm font-semibold ${
-                    workout.restRemainingSec === seconds
+                    restRemaining === seconds
                       ? "bg-[#C8F135] text-[#0A0C10]"
                       : "border border-white/[0.08]"
                   }`}
@@ -732,6 +897,60 @@ export function LiveWorkoutSession({
           </div>
         )}
       </section>
+
+      {workout.phase === "active" ? (
+        <div className="sticky bottom-0 border-t border-white/[0.08] bg-[#0A0C10]/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void completeSet()}
+            className="min-h-[52px] w-full rounded-full bg-[#C8F135] px-4 text-base font-bold text-[#0A0C10] disabled:opacity-50"
+          >
+            {busy ? "Saving…" : "Complete set"}
+          </button>
+        </div>
+      ) : null}
+
+      {confirmEnd ? (
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-4 sm:items-center">
+          <div className="w-full max-w-sm rounded-[28px] border border-white/10 bg-[#12151C] p-5">
+            <p className="text-lg font-semibold">End workout?</p>
+            <p className="mt-1 text-sm text-[#94A0B4]">
+              Pause saves progress. End clears this session from your device.
+            </p>
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => setConfirmEnd(false)}
+                className="min-h-[48px] flex-1 rounded-full border border-white/15 text-sm font-semibold"
+              >
+                Keep going
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmEnd(false);
+                  pauseAndSave();
+                }}
+                className="min-h-[48px] flex-1 rounded-full bg-white/10 text-sm font-semibold"
+              >
+                Pause &amp; save
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  clearPausedWorkout();
+                  setConfirmEnd(false);
+                  onEnd();
+                }}
+                className="min-h-[48px] flex-1 rounded-full bg-red-500/20 text-sm font-semibold text-red-300"
+              >
+                End workout
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </SessionShell>
   );
 }
