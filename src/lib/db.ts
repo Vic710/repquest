@@ -178,6 +178,11 @@ function migrateUserProfileExtendedColumns(db: Database.Database): void {
       `ALTER TABLE user_profile ADD COLUMN primary_focus TEXT NOT NULL DEFAULT 'first_pullup'`,
     );
   }
+  if (!names.has("adaptive_mode")) {
+    db.exec(
+      `ALTER TABLE user_profile ADD COLUMN adaptive_mode TEXT NOT NULL DEFAULT 'none'`,
+    );
+  }
 }
 
 function migrateLeaderboardTable(db: Database.Database): void {

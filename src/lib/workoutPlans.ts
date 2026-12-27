@@ -34,6 +34,8 @@ export interface PrescribedExercise {
   targetHoldSeconds?: number;
   restSeconds: number;
   formCue: string;
+  /** True when swapped by adaptive training engine. */
+  adapted?: boolean;
 }
 
 export interface PlanDay {

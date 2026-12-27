@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { OverlayBackButton } from "@/components/OverlayChrome";
 import { useOverlayBackNav } from "@/lib/useOverlayBackNav";
+import { ADAPTIVE_MODE_LABELS, ADAPTIVE_MODES, type AdaptiveMode } from "@/lib/adaptive";
 import {
   COACH_PERSONA_LABELS,
   COACH_PERSONAS,
@@ -24,6 +25,7 @@ interface QuickSetupModalProps {
     coachPersona?: CoachPersona;
     equipment?: EquipmentOption;
     language?: LanguageCode;
+    adaptiveMode?: AdaptiveMode;
   };
   saving?: boolean;
   onSkip: () => void;
@@ -32,6 +34,7 @@ interface QuickSetupModalProps {
     coachPersona: CoachPersona;
     equipment: EquipmentOption;
     language: LanguageCode;
+    adaptiveMode: AdaptiveMode;
     onboardingCompleted: boolean;
   }) => void;
 }
@@ -49,6 +52,7 @@ export function QuickSetupModal({
   );
   const [equipment, setEquipment] = useState<EquipmentOption>(initial?.equipment ?? "none");
   const [lang, setLang] = useState<LanguageCode>(initial?.language ?? language);
+  const [adaptiveMode, setAdaptiveMode] = useState<AdaptiveMode>(initial?.adaptiveMode ?? "none");
 
   const dismiss = () => onSkip();
   useOverlayBackNav(true, dismiss, "quick-setup-modal");
@@ -147,6 +151,22 @@ export function QuickSetupModal({
             ))}
           </div>
 
+          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#C8F135]">
+            Adaptive / accessibility
+          </p>
+          <select
+            value={adaptiveMode}
+            onChange={(event) => setAdaptiveMode(event.target.value as AdaptiveMode)}
+            className="mt-2 min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0b1018] px-3 py-2 text-sm"
+            aria-label="Adaptive training mode"
+          >
+            {ADAPTIVE_MODES.map((mode) => (
+              <option key={mode} value={mode}>
+                {ADAPTIVE_MODE_LABELS[mode]}
+              </option>
+            ))}
+          </select>
+
           <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#94A0B4]">Coach language</p>
           <select
             value={lang}
@@ -172,6 +192,7 @@ export function QuickSetupModal({
                 coachPersona,
                 equipment,
                 language: lang,
+                adaptiveMode,
                 onboardingCompleted: true,
               })
             }

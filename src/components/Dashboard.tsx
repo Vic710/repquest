@@ -2098,6 +2098,7 @@ export function Dashboard({
             coachPersona: journey?.userProfile?.coachPersona,
             equipment: journey?.userProfile?.equipment,
             language: journey?.userProfile?.language ?? player.language,
+            adaptiveMode: journey?.userProfile?.adaptiveMode ?? "none",
           }}
           onSkip={() => setShowQuickSetup(false)}
           onSave={(input) => {

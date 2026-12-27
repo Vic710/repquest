@@ -1,4 +1,7 @@
-import { requireSignedInCaller, verifiedRateLimitCallerId } from "@/lib/caller";
+import { adaptiveCoachingPrompt } from "@/lib/adaptive";
+import { requireAthleteId, requireSignedInCaller, verifiedRateLimitCallerId } from "@/lib/caller";
+import { isAdaptiveProfileMode } from "@/lib/userProfile";
+import { ensureUserProfile } from "@/lib/userProfileDb";
 import {
   doubtContext,
   fallbackDoubtAnswer,
@@ -41,9 +44,17 @@ export async function POST(request: Request) {
       );
     }
 
+    const athleteId = await requireAthleteId(request);
+    if (athleteId instanceof Response) return athleteId;
+    const profile = ensureUserProfile(athleteId);
+    const adaptiveMode =
+      isAdaptiveProfileMode(profile.adaptiveMode) ? profile.adaptiveMode : "none";
+    const adaptiveBlock =
+      adaptiveMode === "none" ? "" : `\n${adaptiveCoachingPrompt(adaptiveMode)}`;
+
     const language: LanguageCode = isLanguageCode(body.language ?? body.language_code ?? "")
       ? ((body.language ?? body.language_code) as LanguageCode)
-      : "en-IN";
+      : (profile.language ?? "en-IN");
     const sources = retrieveDoubtSources(
       `${question} ${body.callerContext ?? ""}`.trim(),
       5,
@@ -68,6 +79,7 @@ export async function POST(request: Request) {
             "citations is an array of { id, name, category, reason } using ids from the context.",
             "answer is 2-5 sentences. spokenScript is a short spoken version.",
             languageInstruction(language),
+            adaptiveBlock,
             "Knowledge base context:",
             doubtContext(sources),
           ].join("\n"),
