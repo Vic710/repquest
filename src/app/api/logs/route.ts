@@ -1,6 +1,6 @@
 import { getNode } from "@/data/calisthenics-kb";
 import { readJsonObjectBody } from "@/lib/apiJsonBody";
-import { guardAthleteWrite } from "@/lib/apiWriteGuard";
+import { guardAthleteWrite, jsonResponse } from "@/lib/apiWriteGuard";
 import { buildAthleteSnapshot } from "@/lib/athlete-state";
 import { deleteSetLogForRequest } from "@/lib/deleteSetLogHandler";
 import {
@@ -163,7 +163,8 @@ export async function POST(request: Request) {
 
   const state = buildAthleteSnapshot(userId);
   const skillUnlocked = state.player.masteredNodeIds.some((id) => !previousSkills.has(id));
-  return Response.json(
+  return jsonResponse(
+    request,
     {
       log,
       isNewPR,

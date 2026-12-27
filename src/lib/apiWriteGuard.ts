@@ -1,4 +1,5 @@
 import {
+  attachGuestSessionIfNeeded,
   rateLimitKeyForVerifiedCaller,
   requireAthleteId,
   verifiedRateLimitCallerId,
@@ -9,6 +10,14 @@ import type { RateLimitTier } from "@/lib/rateLimit";
 /**
  * Auth + generous sliding rate limit for athlete write routes.
  */
+export function jsonResponse(
+  request: Request,
+  data: unknown,
+  init?: ResponseInit,
+): Response {
+  return attachGuestSessionIfNeeded(request, Response.json(data, init));
+}
+
 export async function guardAthleteWrite(
   request: Request,
   route: string,
@@ -16,7 +25,7 @@ export async function guardAthleteWrite(
 ): Promise<string | Response> {
   const userId = await requireAthleteId(request);
   if (userId instanceof Response) {
-    return userId;
+    return attachGuestSessionIfNeeded(request, userId);
   }
 
   const verifiedId = await verifiedRateLimitCallerId(request);

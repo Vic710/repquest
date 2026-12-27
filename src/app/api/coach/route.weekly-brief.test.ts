@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/coach/route";
 
 vi.mock("@/lib/caller", () => ({
+  attachGuestSessionIfNeeded: (_request: Request, response: Response) => response,
   requireAthleteId: vi.fn(async () => "athlete-test"),
   requireSignedInCaller: vi.fn(async () => null),
   verifiedRateLimitCallerId: vi.fn(async () => "rate-test"),

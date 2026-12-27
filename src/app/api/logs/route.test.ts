@@ -293,10 +293,13 @@ describe("athlete persistence routes", () => {
     expect(logResponse.status).toBe(400);
   });
 
-  it("returns 401 in production when the caller is not verified", async () => {
+  it("mints a guest profile in production without Cursor identity", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("CURSOR_APP_ID", "app_test");
+    vi.stubEnv("REPQUEST_SESSION_SECRET", "unit-test-session-secret");
     const response = await getState(new Request("http://localhost/api/state"));
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(200);
+    const state = (await response.json()) as { profile: { userId: string } };
+    expect(state.profile.userId).toMatch(/^guest:/);
   });
 });

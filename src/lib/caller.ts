@@ -1,40 +1,24 @@
-import { requireIdentity } from "../../cursor/identity";
+import { getIdentity, type IdentityFailureReason } from "../../cursor/identity";
+import { resolveGuestSession } from "@/lib/guestSession";
 
-export async function requireSignedInCaller(
-  request: Request,
-): Promise<Response | null> {
-  const identity = await requireIdentity(request);
-  if (identity instanceof Response) {
-    return identity;
-  }
+type CallerResolution =
+  | {
+      ok: true;
+      athleteId: string;
+      rateLimitId: string;
+      setCookieHeader?: string;
+    }
+  | { ok: false; response: Response };
 
-  if (process.env.NODE_ENV === "production" && identity.verified !== true) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+const pendingGuestCookies = new WeakMap<Request, string>();
+const resolutionCache = new WeakMap<Request, CallerResolution | Response>();
 
-  return null;
+function isGuestEligibleReason(reason: IdentityFailureReason): boolean {
+  return reason === "missing_header" || reason === "app_id_unset";
 }
 
-export async function requireAthleteId(
-  request: Request,
-): Promise<string | Response> {
-  const identity = await requireIdentity(request);
-  if (identity instanceof Response) {
-    if (process.env.NODE_ENV !== "production") {
-      return localAthleteId(request);
-    }
-    return identity;
-  }
-
-  if (process.env.NODE_ENV === "production" && identity.verified !== true) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (process.env.NODE_ENV !== "production") {
-    return localAthleteId(request);
-  }
-
-  return identity.sub;
+function unauthorizedResponse(reason: IdentityFailureReason): Response {
+  return Response.json({ error: "unauthorized", reason }, { status: 401 });
 }
 
 function localAthleteId(request: Request): string {
@@ -45,26 +29,130 @@ function localAthleteId(request: Request): string {
   return "local-athlete";
 }
 
+async function resolveCaller(request: Request): Promise<CallerResolution | Response> {
+  const cached = resolutionCache.get(request);
+  if (cached) {
+    return cached;
+  }
+
+  const identity = await getIdentity(request);
+  if (identity.verified === true) {
+    const result: CallerResolution = {
+      ok: true,
+      athleteId: identity.sub,
+      rateLimitId: identity.sub,
+    };
+    resolutionCache.set(request, result);
+    return result;
+  }
+
+  if (!isGuestEligibleReason(identity.reason)) {
+    const response = unauthorizedResponse(identity.reason);
+    resolutionCache.set(request, response);
+    return response;
+  }
+
+  const guest = resolveGuestSession(request);
+  const result: CallerResolution = {
+    ok: true,
+    athleteId: guest.athleteId,
+    rateLimitId: guest.athleteId,
+    setCookieHeader: guest.setCookieHeader,
+  };
+  if (guest.setCookieHeader) {
+    pendingGuestCookies.set(request, guest.setCookieHeader);
+  }
+  resolutionCache.set(request, result);
+  return result;
+}
+
+/** Attach a minted signed guest cookie when this request established a new session. */
+export function attachGuestSessionIfNeeded(
+  request: Request,
+  response: Response,
+): Response {
+  const setCookie = pendingGuestCookies.get(request);
+  if (!setCookie) {
+    return response;
+  }
+  pendingGuestCookies.delete(request);
+  const headers = new Headers(response.headers);
+  headers.append("Set-Cookie", setCookie);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+export function apiJson(
+  request: Request,
+  data: unknown,
+  init?: ResponseInit,
+): Response {
+  return attachGuestSessionIfNeeded(request, Response.json(data, init));
+}
+
+export async function requireSignedInCaller(
+  request: Request,
+): Promise<Response | null> {
+  const identity = await getIdentity(request);
+  if (identity.verified === true) {
+    return null;
+  }
+
+  if (!isGuestEligibleReason(identity.reason)) {
+    return unauthorizedResponse(identity.reason);
+  }
+
+  if (process.env.NODE_ENV !== "production") {
+    return null;
+  }
+
+  await resolveCaller(request);
+  return null;
+}
+
+export async function requireAthleteId(
+  request: Request,
+): Promise<string | Response> {
+  if (process.env.NODE_ENV !== "production") {
+    return localAthleteId(request);
+  }
+
+  const resolved = await resolveCaller(request);
+  if (resolved instanceof Response) {
+    return resolved;
+  }
+  if (!resolved.ok) {
+    return resolved.response;
+  }
+  return resolved.athleteId;
+}
+
 /**
- * Stable rate-limit identity from the verified (or local simulated) Cursor viewer.
+ * Stable rate-limit identity from verified Cursor viewer or signed guest session.
  * Never uses spoofable headers such as x-repquest-user or x-forwarded-for.
  */
 export async function verifiedRateLimitCallerId(
   request: Request,
 ): Promise<string | Response> {
-  const identity = await requireIdentity(request);
-  if (identity instanceof Response) {
-    if (process.env.NODE_ENV !== "production") {
-      return "local-dev-viewer";
+  if (process.env.NODE_ENV !== "production") {
+    const identity = await getIdentity(request);
+    if (identity.verified === true) {
+      return identity.sub;
     }
-    return identity;
+    return "local-dev-viewer";
   }
 
-  if (process.env.NODE_ENV === "production" && identity.verified !== true) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  const resolved = await resolveCaller(request);
+  if (resolved instanceof Response) {
+    return resolved;
   }
-
-  return identity.sub;
+  if (!resolved.ok) {
+    return resolved.response;
+  }
+  return resolved.rateLimitId;
 }
 
 export function rateLimitKeyForVerifiedCaller(callerId: string): string {
@@ -77,7 +165,7 @@ export async function requireVerifiedCaller(
   return requireSignedInCaller(request);
 }
 
-/** Enforce verified caller before SQLite writes or Sarvam calls. */
+/** Enforce verified or guest caller before SQLite writes or Sarvam calls. */
 export async function requireMutatingCaller(
   request: Request,
 ): Promise<string | Response> {
