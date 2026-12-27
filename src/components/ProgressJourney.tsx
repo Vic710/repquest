@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { CommunityLeaderboard } from "@/components/CommunityLeaderboard";
 import { HabitSettingsCard } from "@/components/HabitSettingsCard";
-import { ProgressAnalytics } from "@/components/ProgressAnalytics";
+import { AthleteProfileCard, ProgressAnalytics } from "@/components/ProgressAnalytics";
 import { WeeklyCoachAndFlex } from "@/components/WeeklyCoachAndFlex";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import {
@@ -49,11 +49,13 @@ export function ProgressJourney({
   language,
   onDeleteLog,
   onStartTodayWorkout,
+  onEditSetup,
 }: {
   snapshot: AthleteSnapshot | null;
   language?: LanguageCode;
   onDeleteLog?: (logId: string) => void;
   onStartTodayWorkout?: () => void;
+  onEditSetup?: () => void;
 }) {
   const [exportStatus, setExportStatus] = useState("");
   const [patchedSnapshot, setPatchedSnapshot] = useState<AthleteSnapshot | null>(null);
@@ -111,42 +113,35 @@ export function ProgressJourney({
   const hasLogs = hydrated.progressLogs.length > 0 || hydrated.todaySets.length > 0;
 
   return (
-    <section className="space-y-3">
-      <Collapse
-        title="Streak & consistency"
-        summary={`Streak ${hydrated.profile.currentStreak} · Longest ${hydrated.profile.longestStreak}`}
-        defaultOpen
-      >
-        <div className="pt-2">
-          <div className="mb-4 flex flex-wrap gap-2 text-xs">
-            <span className="rounded-full bg-[#C8F135] px-3 py-1 font-bold text-[#0A0C10]">
-              Streak {hydrated.profile.currentStreak}
-            </span>
-            <span className="rounded-full bg-white/10 px-3 py-1">
-              Longest {hydrated.profile.longestStreak}
-            </span>
-            <span className="rounded-full bg-white/10 px-3 py-1">
-              Freezes {hydrated.profile.streakFreezes}
-            </span>
-          </div>
-          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#94A0B4]">
-            Last 30 days
-          </p>
-          <div className="grid grid-cols-10 gap-1 sm:grid-cols-[repeat(15,minmax(0,1fr))]">
-            {hydrated.heatmap.map((day) => {
-              const intensity = day.sets === 0 ? 0.22 : 0.35 + (day.sets / maxSets) * 0.65;
-              return (
-                <div
-                  key={day.date}
-                  title={`${day.date}: ${day.sets} sets · ${day.xp} XP`}
-                  className={`aspect-square rounded-md ${day.sets === 0 ? "ring-1 ring-inset ring-white/10" : ""}`}
-                  style={{ background: `rgba(200, 241, 53, ${intensity})` }}
-                />
-              );
-            })}
-          </div>
+    <section className="space-y-5">
+      <AthleteProfileCard snapshot={hydrated} onEditSetup={onEditSetup} />
+
+      <article className="rq-card rounded-[28px] p-5">
+        <h3 className="font-[family-name:var(--font-bebas)] text-3xl leading-none text-[#F8FAFC]">
+          Activity & progress
+        </h3>
+        <p className="mt-1 text-sm text-[#94A0B4]">
+          Last 30 days · longest streak {hydrated.profile.longestStreak}d
+        </p>
+        <div className="mt-4 grid grid-cols-10 gap-1 sm:grid-cols-[repeat(15,minmax(0,1fr))]">
+          {hydrated.heatmap.map((day) => {
+            const intensity = day.sets === 0 ? 0.12 : 0.28 + (day.sets / maxSets) * 0.72;
+            return (
+              <div
+                key={day.date}
+                title={`${day.date}: ${day.sets} sets · ${day.xp} XP`}
+                className={`aspect-square rounded-md ${day.sets === 0 ? "ring-1 ring-inset ring-white/10" : "rq-glow-streak"}`}
+                style={{
+                  background:
+                    day.sets === 0
+                      ? "rgba(255,255,255,0.06)"
+                      : `rgba(255, 107, 44, ${intensity})`,
+                }}
+              />
+            );
+          })}
         </div>
-      </Collapse>
+      </article>
 
       {hasLogs ? (
         <ProgressAnalytics
@@ -216,10 +211,16 @@ export function ProgressJourney({
         </div>
       </Collapse>
 
-      <Collapse title="Weekly flex & community" summary="Boss check-in and leaderboard">
-        <div className="space-y-4 pt-2">
+      <article className="space-y-4">
+        <h3 className="font-[family-name:var(--font-bebas)] text-3xl leading-none text-[#F8FAFC]">
+          Leaderboard
+        </h3>
+        <CommunityLeaderboard />
+      </article>
+
+      <Collapse title="Weekly flex & boss check-in" summary="Community challenges" defaultOpen={false}>
+        <div className="pt-2">
           <WeeklyCoachAndFlex key={coachLanguage} languageCode={coachLanguage} embedded />
-          <CommunityLeaderboard />
         </div>
       </Collapse>
 

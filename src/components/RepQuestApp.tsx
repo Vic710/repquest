@@ -7,11 +7,11 @@ import { OnboardingFlow } from "@/components/OnboardingFlow";
 import { CelebrationToast } from "@/components/CelebrationToast";
 import { fetchAthleteStateOnce } from "@/components/fetchAthleteState";
 import {
-  BarChartIcon,
   CalendarIcon,
   GitBranchIcon,
   HomeIcon,
   TargetIcon,
+  UserIcon,
 } from "@/components/Icons";
 import type { PausedWorkoutBundle } from "@/components/LiveWorkoutSession";
 import {
@@ -84,7 +84,7 @@ const DESKTOP_NAV: { id: PrimaryTab; label: string }[] = [
   { id: "plan", label: "Plan" },
   { id: "form", label: "Form" },
   { id: "tree", label: "Skills" },
-  { id: "progress", label: "Progress" },
+  { id: "progress", label: "Profile" },
 ];
 
 function tabForNavHighlight(view: AppView): PrimaryTab {
@@ -327,7 +327,7 @@ export function RepQuestApp() {
     { id: "plan", label: "Plan", Icon: CalendarIcon },
     { id: "form", label: "Form", Icon: TargetIcon },
     { id: "tree", label: "Skills", Icon: GitBranchIcon },
-    { id: "progress", label: "Progress", Icon: BarChartIcon },
+    { id: "progress", label: "Profile", Icon: UserIcon },
   ];
 
   const planLanguage: LanguageCode = isLanguageCode(journey?.profile.preferredLanguage ?? "")

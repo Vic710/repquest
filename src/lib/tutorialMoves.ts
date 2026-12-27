@@ -280,29 +280,29 @@ export function poseFor(move: TutorialMove, phase: number): TutorialPose {
 
   switch (move) {
     case "pull-up": {
-      const elbow = rad(25 + w * 95);
+      const elbowFlex = rad(18 + w * 92);
       return idle({
-        rootY: 1.45,
-        upperArmL: -rad(155),
-        forearmL: -rad(155) + elbow,
-        upperArmR: rad(155),
-        forearmR: rad(155) - elbow,
-        thighL: rad(8),
-        shinL: rad(12),
-        thighR: -rad(8),
-        shinR: -rad(12),
+        rootY: 1.28 + w * 0.24,
+        upperArmL: -rad(162),
+        forearmL: -rad(162) + elbowFlex,
+        upperArmR: rad(162),
+        forearmR: rad(162) - elbowFlex,
+        thighL: rad(6 + w * 8),
+        shinL: rad(10),
+        thighR: -rad(6 + w * 8),
+        shinR: -rad(10),
         prop: "pullup-bar",
       });
     }
     case "push-up": {
-      const elbow = rad(15 + w * 75);
+      const elbowFlex = rad(12 + w * 73);
       return idle({
-        rootY: 0.38,
+        rootY: 0.4 - w * 0.06,
         bodyRotX: -rad(90),
-        upperArmL: -rad(70),
-        forearmL: -rad(70) + elbow,
-        upperArmR: rad(70),
-        forearmR: rad(70) - elbow,
+        upperArmL: -rad(82),
+        forearmL: -rad(82) + elbowFlex,
+        upperArmR: rad(82),
+        forearmR: rad(82) - elbowFlex,
         thighL: rad(178),
         shinL: rad(175),
         thighR: rad(178),
@@ -311,32 +311,32 @@ export function poseFor(move: TutorialMove, phase: number): TutorialPose {
       });
     }
     case "dip": {
-      const elbow = rad(20 + w * 85);
+      const elbowFlex = rad(16 + w * 88);
       return idle({
-        rootY: 0.92,
-        upperArmL: -rad(28),
-        forearmL: -rad(28) + elbow,
-        upperArmR: rad(28),
-        forearmR: rad(28) - elbow,
-        thighL: rad(4),
-        shinL: rad(6),
-        thighR: -rad(4),
-        shinR: -rad(6),
+        rootY: 0.98 - w * 0.22,
+        upperArmL: -rad(32),
+        forearmL: -rad(32) + elbowFlex,
+        upperArmR: rad(32),
+        forearmR: rad(32) - elbowFlex,
+        thighL: rad(8),
+        shinL: rad(10),
+        thighR: -rad(8),
+        shinR: -rad(10),
         prop: "parallel-bars",
       });
     }
     case "squat": {
-      const knee = rad(15 + w * 85);
+      const kneeFlex = rad(20 + w * 95);
       return idle({
-        rootY: 0.82 - w * 0.22,
-        upperArmL: -rad(55),
-        forearmL: -rad(35),
-        upperArmR: rad(55),
-        forearmR: rad(35),
-        thighL: rad(18 + w * 65),
-        shinL: -rad(100) + knee,
-        thighR: -rad(18 + w * 65),
-        shinR: rad(100) - knee,
+        rootY: 0.86 - w * 0.28,
+        upperArmL: -rad(58),
+        forearmL: -rad(38),
+        upperArmR: rad(58),
+        forearmR: rad(38),
+        thighL: rad(22 + w * 72),
+        shinL: -rad(108) + kneeFlex,
+        thighR: -rad(22 + w * 72),
+        shinR: rad(108) - kneeFlex,
         prop: "none",
       });
     }

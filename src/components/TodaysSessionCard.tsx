@@ -165,7 +165,7 @@ export function TodaysSessionCard({
         </section>
       ) : null}
       {!showDayOneHero ? (
-      <section className="rq-card rounded-2xl p-4">
+      <section className="rq-card rq-glow-hero rq-ambient-radial rounded-2xl p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-[#F4F6F8]">Today&apos;s quest</h2>
         {unlockedSkillLabel ? (

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { TrophyIcon } from "@/components/Icons";
+import { FlameIcon, TrophyIcon } from "@/components/Icons";
+import { nextRankProgress } from "@/lib/habit";
 import { pluralUnit } from "@/lib/plural";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import type { SetLogRecord } from "@/lib/db";
@@ -13,11 +14,21 @@ import {
   buildExercisePrBoard,
   formatExercisePrDetail,
   formatRecentWorkoutLogTime,
+  levelFromXp,
+  rankTitle,
   sevenDayConsistencyVolume,
+  xpIntoLevel,
   type ExercisePrSummary,
   type ProgressLogSlice,
   type SevenDayBar,
 } from "@/lib/progress";
+import {
+  COACH_PERSONA_LABELS,
+  EQUIPMENT_LABELS,
+  RESOLUTION_GOAL_LABELS,
+  type ResolutionGoal,
+} from "@/lib/userProfile";
+import { LANGUAGES } from "@/lib/languages";
 
 function toSlice(log: SetLogRecord): ProgressLogSlice {
   return {
@@ -125,6 +136,100 @@ function SevenDayChart({ bars }: { bars: SevenDayBar[] }) {
   );
 }
 
+export function AthleteProfileCard({
+  snapshot,
+  onEditSetup,
+}: {
+  snapshot: AthleteSnapshot;
+  onEditSetup?: () => void;
+}) {
+  const { profile, userProfile, player } = snapshot;
+  const level = levelFromXp(player.xp);
+  const rank = profile.rank || rankTitle(level);
+  const rankMeta = nextRankProgress(player.xp);
+  const xpBar = xpIntoLevel(player.xp);
+  const xpPct = Math.min(100, Math.round((xpBar.current / xpBar.needed) * 100));
+  const languageLabel =
+    LANGUAGES.find((lang) => lang.code === userProfile.language)?.label ?? userProfile.language;
+  const goalLabel =
+    userProfile.goal in RESOLUTION_GOAL_LABELS
+      ? RESOLUTION_GOAL_LABELS[userProfile.goal as ResolutionGoal]
+      : profile.goal;
+
+  return (
+    <article className="rq-card rq-glow-profile relative overflow-hidden rounded-[28px] p-5">
+      <div
+        className="pointer-events-none absolute inset-0 opacity-80"
+        aria-hidden
+        style={{
+          background:
+            "radial-gradient(ellipse 90% 70% at 20% 0%, rgba(168,85,247,0.18), transparent 55%), radial-gradient(ellipse 80% 60% at 90% 20%, rgba(250,204,21,0.14), transparent 50%)",
+        }}
+      />
+      <div className="relative flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#94A0B4]">
+            Athlete profile
+          </p>
+          <h2 className="mt-1 truncate text-2xl font-semibold text-[#F8FAFC]">
+            {profile.displayName || "Athlete"}
+          </h2>
+          <p className="text-sm text-[#94A0B4]">@{profile.displayName?.toLowerCase().replace(/\s+/g, "") || "repquest"}</p>
+        </div>
+        <span className="rq-badge-rank shrink-0 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide">
+          {rank}
+        </span>
+      </div>
+
+      <div className="relative mt-4">
+        <div className="flex justify-between text-xs text-[#94A0B4]">
+          <span>XP to next rank</span>
+          <span className="font-semibold text-[#F8FAFC]">{rankMeta.label}</span>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#FACC15] via-[#C8F135] to-[#A855F7]"
+            style={{ width: `${xpPct}%` }}
+          />
+        </div>
+      </div>
+
+      <div className="relative mt-4 inline-flex items-center gap-2 rounded-full border border-[#FF6B2C]/35 bg-[#FF6B2C]/10 px-3 py-1.5 rq-glow-streak">
+        <FlameIcon size={18} className="text-[#FF6B2C]" />
+        <span className="text-sm font-semibold text-[#F8FAFC]">
+          {profile.currentStreak} day streak
+        </span>
+      </div>
+
+      <div className="relative mt-4 flex flex-wrap gap-2 text-xs">
+        <span className="rounded-full bg-white/5 px-3 py-1.5 text-[#e2e8f0]">Goal · {goalLabel}</span>
+        <span className="rounded-full bg-white/5 px-3 py-1.5 text-[#e2e8f0]">
+          Gear · {EQUIPMENT_LABELS[userProfile.equipment]}
+        </span>
+        <span className="rounded-full bg-white/5 px-3 py-1.5 text-[#e2e8f0]">
+          Schedule · {profile.weeklyDaysTarget}d/wk
+        </span>
+        <span className="rounded-full bg-white/5 px-3 py-1.5 text-[#e2e8f0]">
+          Coach lang · {languageLabel}
+        </span>
+        <span className="rounded-full bg-white/5 px-3 py-1.5 text-[#e2e8f0]">
+          Vibe · {COACH_PERSONA_LABELS[userProfile.coachPersona]}
+        </span>
+      </div>
+
+      {onEditSetup ? (
+        <button
+          type="button"
+          onClick={onEditSetup}
+          className="relative mt-4 min-h-[44px] rounded-full border border-white/15 px-4 text-sm font-semibold text-[#e2e8f0]"
+        >
+          Edit setup
+        </button>
+      ) : null}
+    </article>
+  );
+}
+
 function PrCard({ record }: { record: ExercisePrSummary }) {
   const headline =
     record.bestHoldSeconds > 0
@@ -134,9 +239,9 @@ function PrCard({ record }: { record: ExercisePrSummary }) {
     <li className="rounded-2xl border border-white/10 bg-white/5 p-3">
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm font-semibold leading-snug">{record.exerciseName}</p>
-        <TrophyIcon size={18} className="shrink-0 text-[#C8F135]" aria-hidden />
+        <TrophyIcon size={18} className="shrink-0 text-[#FACC15]" aria-hidden />
       </div>
-      <p className="mt-1 text-xs text-[#C8F135]">{headline}</p>
+      <p className="mt-1 text-xs text-[#FACC15]">{headline}</p>
       <p className="mt-2 text-xs text-[#94A0B4]">{formatExercisePrDetail(record)}</p>
     </li>
   );
@@ -241,7 +346,7 @@ function HistoryRow({
       <div className="flex shrink-0 items-center gap-2">
         {log.verified ? <VerifiedSetPill formScore={log.formScore} compact /> : null}
         {log.isNewPr ? (
-          <span className="rounded-full bg-[#C8F135] px-2 py-0.5 text-xs font-bold text-[#0A0C10]">
+          <span className="rq-badge-pr rounded-full px-2 py-0.5 text-xs font-bold">
             PR
           </span>
         ) : null}
@@ -318,8 +423,10 @@ export function ProgressAnalytics({
   const weekSummary = `${weekBars.filter((b) => b.active).length} active days`;
 
   return (
-    <section className="space-y-3" aria-labelledby="progress-prs-heading">
-      <WeeklyCoachBrief logs={logs} languageCode={snapshot.profile.preferredLanguage} />
+    <section className="space-y-5" aria-labelledby="progress-prs-heading">
+      <Disclosure title="Coach brief" summary="Weekly voice recap" defaultOpen={false}>
+        <WeeklyCoachBrief logs={logs} languageCode={snapshot.profile.preferredLanguage} />
+      </Disclosure>
 
       <Disclosure title="Last 7 days" summary={weekSummary} defaultOpen>
         <h2
