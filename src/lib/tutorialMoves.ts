@@ -229,9 +229,25 @@ export const CAMERA_PRESETS: Record<
   threeQuarter: { position: [2.55, 1.2, 2.55], target: UPRIGHT_TARGET, fov: 42 },
 };
 
+function glbPreviewCameraDistanceScale(move: TutorialMove): number {
+  switch (move) {
+    case "push-up":
+    case "plank":
+      return 1.24;
+    case "squat":
+    case "pistol":
+      return 1.2;
+    default:
+      return has3DModelForMove(move) ? 1.12 : 1;
+  }
+}
+
 export function cameraLookTarget(move: TutorialMove): [number, number, number] {
   if (move === "push-up" || move === "plank" || move === "pike-push-up") {
     return FLOOR_TARGET;
+  }
+  if (move === "pistol") {
+    return [0, 0.55, 0];
   }
   return UPRIGHT_TARGET;
 }
@@ -243,10 +259,11 @@ export function cameraPresetForMove(
   const base = CAMERA_PRESETS[preset];
   const target = cameraLookTarget(move);
   const dy = target[1] - UPRIGHT_TARGET[1];
+  const distScale = glbPreviewCameraDistanceScale(move);
   return {
-    ...base,
-    position: [base.position[0], base.position[1] + dy, base.position[2]],
+    fov: base.fov,
     target,
+    position: [base.position[0] * distScale, base.position[1] + dy, base.position[2] * distScale],
   };
 }
 

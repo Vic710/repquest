@@ -4,6 +4,7 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { glbModelUrlForMove, type TutorialMove } from "@/lib/tutorialMoves";
 
 function centerModelOnFloor(object: THREE.Object3D, targetHeight = 1.65): void {
@@ -23,6 +24,10 @@ function centerModelOnFloor(object: THREE.Object3D, targetHeight = 1.65): void {
   object.position.y -= grounded.min.y;
 }
 
+function framingHeightForMove(move: TutorialMove): number {
+  return move === "push-up" || move === "plank" ? 1.55 : 1.5;
+}
+
 interface OpenGymAnimatedModelProps {
   move: TutorialMove;
   playing: boolean;
@@ -37,7 +42,6 @@ export function OpenGymAnimatedModel({
   playing,
   speed,
   phase,
-  highlight,
   onPhaseChange,
 }: OpenGymAnimatedModelProps) {
   const url = glbModelUrlForMove(move) ?? "/models/opengym3d/push_up.glb";
@@ -49,14 +53,13 @@ export function OpenGymAnimatedModel({
   const lastPhaseEmitRef = useRef(0);
 
   const model = useMemo(() => {
-    const clone = scene.clone(true);
+    const clone = cloneSkeleton(scene);
     clone.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         child.castShadow = true;
         child.receiveShadow = true;
       }
     });
-    centerModelOnFloor(clone);
     return clone;
   }, [scene]);
 
@@ -72,28 +75,22 @@ export function OpenGymAnimatedModel({
     action.setLoop(THREE.LoopRepeat, Infinity);
     action.play();
     action.paused = true;
+    const duration = action.getClip().duration || 1;
+    action.time = 0.5 * duration;
+    mixer.update(0);
+    centerModelOnFloor(model, framingHeightForMove(move));
+    action.time = phase * duration;
+    mixer.update(0);
     mixerRef.current = mixer;
     actionRef.current = action;
+    clock.current = phase;
+    invalidate();
     return () => {
       mixer.stopAllAction();
       mixerRef.current = null;
       actionRef.current = null;
     };
-  }, [model, animations]);
-
-  useEffect(() => {
-    const emissiveIntensity = highlight ? 0.42 : 0.08;
-    model.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) return;
-      const materials = Array.isArray(child.material) ? child.material : [child.material];
-      for (const material of materials) {
-        if (material instanceof THREE.MeshStandardMaterial) {
-          material.emissive.set(highlight ? "#f97316" : "#1a1a1a");
-          material.emissiveIntensity = emissiveIntensity;
-        }
-      }
-    });
-  }, [model, highlight]);
+  }, [model, animations, move, phase, invalidate]);
 
   useFrame((_, delta) => {
     const action = actionRef.current;
