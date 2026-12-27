@@ -446,6 +446,7 @@ export function RepQuestApp() {
               });
             }}
             completedDays={journey?.completedDays ?? []}
+            currentStreak={journey?.profile.currentStreak ?? 0}
             onCompleteSet={completeGuidedSet}
             onCompleteDay={(dayNumber) => {
               void completeGuidedDay(dayNumber);

@@ -158,16 +158,8 @@ export function AthleteProfileCard({
       : profile.goal;
 
   return (
-    <article className="rq-card rq-glow-profile relative overflow-hidden rounded-2xl p-5">
-      <div
-        className="pointer-events-none absolute inset-0 opacity-80"
-        aria-hidden
-        style={{
-          background:
-            "radial-gradient(ellipse 90% 70% at 20% 0%, rgba(168,85,247,0.18), transparent 55%), radial-gradient(ellipse 80% 60% at 90% 20%, rgba(250,204,21,0.14), transparent 50%)",
-        }}
-      />
-      <div className="relative flex flex-wrap items-start justify-between gap-3">
+    <article className="rq-card rq-glow-profile overflow-hidden rounded-2xl bg-[#191918] p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9b9993]">
             Athlete profile
@@ -182,7 +174,7 @@ export function AthleteProfileCard({
         </span>
       </div>
 
-      <div className="relative mt-4">
+      <div className="mt-4">
         <div className="flex justify-between text-xs text-[#9b9993]">
           <span>XP to next rank</span>
           <span className="font-semibold text-[#F8FAFC]">{rankMeta.label}</span>
@@ -195,14 +187,14 @@ export function AthleteProfileCard({
         </div>
       </div>
 
-      <div className="relative mt-4 inline-flex items-center gap-2 rounded-full border border-[#ea580c]/35 bg-[#ea580c]/10 px-3 py-1.5 rq-glow-streak">
+      <div className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#ea580c]/35 bg-[#ea580c]/10 px-3 py-1.5">
         <FlameIcon size={18} className="text-[#ea580c]" />
         <span className="text-sm font-semibold text-[#F8FAFC]">
           {profile.currentStreak} day streak
         </span>
       </div>
 
-      <div className="relative mt-4 flex flex-wrap gap-2 text-xs">
+      <div className="mt-4 flex flex-wrap gap-2 text-xs">
         <span className="rounded-full bg-white/5 px-3 py-1.5 text-[#e2e8f0]">Goal · {goalLabel}</span>
         <span className="rounded-full bg-white/5 px-3 py-1.5 text-[#e2e8f0]">
           Gear · {EQUIPMENT_LABELS[userProfile.equipment]}
@@ -227,7 +219,7 @@ export function AthleteProfileCard({
         <button
           type="button"
           onClick={onEditSetup}
-          className="relative mt-4 min-h-[44px] rounded-full border border-white/15 px-4 text-sm font-semibold text-[#e2e8f0]"
+          className="mt-4 min-h-[44px] rounded-xl border border-white/15 px-4 text-sm font-semibold text-[#e2e8f0]"
         >
           Edit setup
         </button>

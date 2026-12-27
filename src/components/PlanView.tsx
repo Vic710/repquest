@@ -10,6 +10,7 @@ import {
 } from "@/lib/adaptive";
 import { buildRecoverySession } from "@/lib/recovery";
 import type { LanguageCode } from "@/lib/types";
+import { displayStreak } from "@/lib/displayStreak";
 import {
   GOAL_LABELS,
   LEVEL_LABELS,
@@ -52,6 +53,8 @@ export interface PlanViewProps {
   adaptiveMode: AdaptiveMode;
   day: PlanDay;
   stats: PlanCompletionStats;
+  /** Workout streak from profile (same source as Home). */
+  athleteStreak?: number;
   completedDays: number[];
   selectedDay: number;
   customizeOpen: boolean;
@@ -80,6 +83,7 @@ export function PlanView({
   adaptiveMode,
   day,
   stats,
+  athleteStreak = 0,
   completedDays,
   selectedDay,
   customizeOpen,
@@ -117,6 +121,7 @@ export function PlanView({
   const subtitle = `${GOAL_LABELS[selectedGoal]} · ${LEVEL_LABELS[selectedLevel]}`;
   const exerciseCount = day.exercises.length;
   const progressPct = stats.completionPercent;
+  const streakDays = displayStreak(athleteStreak, stats.currentStreak);
   const adaptiveActive = adaptiveMode !== "none";
 
   return (
@@ -150,7 +155,7 @@ export function PlanView({
             <span className="text-[#9b9993]">
               {stats.completedCount}/30 days · {progressPct}%
             </span>
-            <span className="font-semibold text-[#ea580c]">{stats.currentStreak}d streak</span>
+            <span className="font-semibold text-[#ea580c]">{streakDays}d streak</span>
           </div>
         </div>
       </header>

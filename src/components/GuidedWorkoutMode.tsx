@@ -52,6 +52,8 @@ export interface GuidedWorkoutModeProps {
   level?: AthleteLevel;
   languageCode?: string;
   completedDays?: number[];
+  /** Profile workout streak — kept in sync with Home via PlanView.displayStreak */
+  currentStreak?: number;
   onCompleteSet?: (entry: GuidedSetLog) => void | Promise<void>;
   onCompleteDay?: (dayNumber: number) => void;
   onStartWorkout?: (day: PlanDay) => void;
@@ -178,6 +180,7 @@ export function GuidedWorkoutMode({
   equipment = "none",
   adaptiveMode = "none",
   onAdaptiveModeChange,
+  currentStreak = 0,
 }: GuidedWorkoutModeProps) {
   const [selectedGoal, setSelectedGoal] = useState<ResolutionGoal>(resolveGoal(goal));
   const [selectedLevel, setSelectedLevel] = useState<AthleteLevel>(resolveLevel(level));
@@ -362,6 +365,7 @@ export function GuidedWorkoutMode({
         adaptiveMode={isAdaptiveMode(adaptiveMode) ? adaptiveMode : "none"}
         day={day}
         stats={stats}
+        athleteStreak={currentStreak}
         completedDays={mergedCompletedDays}
         selectedDay={selectedDay}
         customizeOpen={customizeOpen}
