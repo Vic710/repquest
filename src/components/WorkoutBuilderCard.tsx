@@ -125,7 +125,7 @@ export function WorkoutBuilderCard({
   }
 
   return (
-    <section className="rq-card mb-4 overflow-x-hidden rounded-[28px] p-4">
+    <section className="rq-card mb-4 overflow-x-hidden rounded-2xl p-4">
       <button
         type="button"
         aria-expanded={sectionOpen}
@@ -133,12 +133,12 @@ export function WorkoutBuilderCard({
         className="flex min-h-[44px] w-full items-center justify-between gap-3 text-left"
       >
         <div>
-          <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">AI workout builder</p>
-          <h2 className="font-[family-name:var(--font-bebas)] text-3xl leading-none text-[#F4F6F8]">
+          <p className="text-xs uppercase tracking-[0.24em] text-[#ea580c]">AI workout builder</p>
+          <h2 className="font-[family-name:var(--font-bebas)] text-3xl leading-none text-[#f5f4f0]">
             Build a custom session
           </h2>
         </div>
-        <span className="text-xl font-bold text-[#94A0B4]" aria-hidden>
+        <span className="text-xl font-bold text-[#9b9993]" aria-hidden>
           {sectionOpen ? "−" : "+"}
         </span>
       </button>
@@ -175,7 +175,7 @@ export function WorkoutBuilderCard({
         type="button"
         disabled={busy}
         onClick={() => void generate()}
-        className="mt-3 min-h-[44px] w-full rounded-2xl bg-[#C8F135] px-4 py-2 text-sm font-bold text-[#0A0C10] disabled:opacity-50"
+        className="mt-3 min-h-[44px] w-full rounded-2xl bg-[#ea580c] px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
       >
         {busy ? "Building routine…" : "Generate workout"}
       </button>
@@ -188,12 +188,12 @@ export function WorkoutBuilderCard({
         <div className="mt-4 space-y-3">
           <h3 className="font-[family-name:var(--font-bebas)] text-2xl">{plan.title}</h3>
           <p className="text-sm text-[#d7e0ee]">{plan.coachIntro}</p>
-          <p className="text-xs text-[#94A0B4]">{plan.warmupNote}</p>
+          <p className="text-xs text-[#9b9993]">{plan.warmupNote}</p>
           {onStartWorkout ? (
             <button
               type="button"
               onClick={() => onStartWorkout(plan)}
-              className="min-h-[48px] w-full rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10]"
+              className="min-h-[48px] w-full rounded-xl bg-[#ea580c] px-4 text-sm font-bold text-white"
             >
               Start workout
             </button>
@@ -202,7 +202,7 @@ export function WorkoutBuilderCard({
             <div key={exercise.name} className="rounded-2xl border border-white/10 bg-white/5 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold">{exercise.name}</p>
-                <p className="text-xs text-[#94A0B4]">
+                <p className="text-xs text-[#9b9993]">
                   {exercise.sets} × {exercise.repsOrSeconds} · rest {exercise.restSec}s
                 </p>
               </div>
@@ -210,7 +210,7 @@ export function WorkoutBuilderCard({
               <button
                 type="button"
                 onClick={() => void logExercise(exercise)}
-                className="mt-2 min-h-[44px] rounded-full bg-[#C8F135] px-4 py-2 text-xs font-bold text-[#0A0C10]"
+                className="mt-2 min-h-[44px] rounded-xl bg-[#ea580c] px-4 py-2 text-xs font-bold text-white"
               >
                 {logged === exercise.name ? "Logged" : "Log set"}
               </button>
@@ -220,7 +220,7 @@ export function WorkoutBuilderCard({
       ) : null}
         </div>
       ) : (
-        <p className="mt-2 text-sm text-[#94A0B4]">
+        <p className="mt-2 text-sm text-[#9b9993]">
           Tap + to generate a custom session from your gear, time, and focus.
         </p>
       )}
@@ -241,7 +241,7 @@ function PillRow({
 }) {
   return (
     <div className="mt-3">
-      <p className="mb-1 text-xs uppercase tracking-wider text-[#94A0B4]">{label}</p>
+      <p className="mb-1 text-xs uppercase tracking-wider text-[#9b9993]">{label}</p>
       <div className="rq-pill-scroll">
         {options.map((option) => (
           <button
@@ -250,8 +250,8 @@ function PillRow({
             onClick={() => onSelect(option)}
             className={`min-h-[44px] shrink-0 rounded-full px-3 py-2 text-xs font-semibold ${
               selected === option
-                ? "bg-[#C8F135] text-[#0A0C10]"
-                : "border border-white/15 bg-white/5 text-[#eaffb0]"
+                ? "bg-[#ea580c] text-white"
+                : "border border-white/15 bg-white/5 text-[#fdba74]"
             }`}
           >
             {option}

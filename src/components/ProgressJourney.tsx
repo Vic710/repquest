@@ -28,15 +28,15 @@ function Collapse({
   return (
     <details
       open={defaultOpen}
-      className="rq-card group overflow-hidden rounded-[28px] border border-white/[0.06]"
+      className="rq-card group overflow-hidden rounded-2xl border border-white/[0.06]"
     >
       <summary className="cursor-pointer list-none px-5 py-4 marker:content-none">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">{title}</p>
-            <p className="mt-1 text-sm text-[#94A0B4]">{summary}</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-[#ea580c]">{title}</p>
+            <p className="mt-1 text-sm text-[#9b9993]">{summary}</p>
           </div>
-          <span className="shrink-0 text-xs text-[#C8F135] group-open:hidden">Open</span>
+          <span className="shrink-0 text-xs text-[#ea580c] group-open:hidden">Open</span>
         </div>
       </summary>
       <div className="border-t border-white/[0.06] px-5 pb-5">{children}</div>
@@ -62,8 +62,8 @@ export function ProgressJourney({
 
   if (!snapshot) {
     return (
-      <section className="rq-card rounded-[28px] p-5">
-        <p className="text-sm text-[#94A0B4]">Loading your training journey…</p>
+      <section className="rq-card rounded-2xl p-5">
+        <p className="text-sm text-[#9b9993]">Loading your training journey…</p>
       </section>
     );
   }
@@ -116,11 +116,11 @@ export function ProgressJourney({
     <section className="space-y-5">
       <AthleteProfileCard snapshot={hydrated} onEditSetup={onEditSetup} />
 
-      <article className="rq-card rounded-[28px] p-5">
+      <article className="rq-card rounded-2xl p-5">
         <h3 className="font-[family-name:var(--font-bebas)] text-3xl leading-none text-[#F8FAFC]">
           Activity & progress
         </h3>
-        <p className="mt-1 text-sm text-[#94A0B4]">
+        <p className="mt-1 text-sm text-[#9b9993]">
           Last 30 days · longest streak {hydrated.profile.longestStreak}d
         </p>
         <div className="mt-4 grid grid-cols-10 gap-1 sm:grid-cols-[repeat(15,minmax(0,1fr))]">
@@ -150,15 +150,15 @@ export function ProgressJourney({
           onLogPatched={(state) => setPatchedSnapshot(state)}
         />
       ) : (
-        <section className="rq-card rounded-[28px] border border-[#C8F135]/25 bg-[#C8F135]/10 p-5 text-center">
-          <p className="text-sm font-semibold text-[#F4F6F8]">No training logged yet</p>
-          <p className="mt-2 text-sm text-[#94A0B4]">
+        <section className="rq-card rounded-2xl border border-[#ea580c]/25 bg-[#ea580c]/10 p-5 text-center">
+          <p className="text-sm font-semibold text-[#f5f4f0]">No training logged yet</p>
+          <p className="mt-2 text-sm text-[#9b9993]">
             Log your first set from Home to unlock PRs, charts, and your weekly coach brief.
           </p>
           <button
             type="button"
             onClick={() => onStartTodayWorkout?.()}
-            className="mt-4 inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#C8F135] px-6 text-sm font-bold text-[#0A0C10]"
+            className="mt-4 inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#ea580c] px-6 text-sm font-bold text-white"
           >
             Start today&apos;s workout
           </button>
@@ -171,13 +171,13 @@ export function ProgressJourney({
       >
         <div className="space-y-4 pt-2">
           <div>
-            <p className="text-sm font-semibold text-[#F4F6F8]">Export your data</p>
-            <p className="mt-1 text-xs text-[#94A0B4]">CSV workout log or JSON profile snapshot</p>
+            <p className="text-sm font-semibold text-[#f5f4f0]">Export your data</p>
+            <p className="mt-1 text-xs text-[#9b9993]">CSV workout log or JSON profile snapshot</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => void exportCsv()}
-                className="min-h-[44px] rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10] focus-visible:ring-2 focus-visible:ring-emerald-400"
+                className="min-h-[44px] rounded-xl bg-[#ea580c] px-4 text-sm font-bold text-white focus-visible:ring-2 focus-visible:ring-emerald-400"
               >
                 Export CSV
               </button>
@@ -190,14 +190,14 @@ export function ProgressJourney({
               </button>
             </div>
             {exportStatus ? (
-              <p className="mt-2 text-sm text-[#94A0B4]" aria-live="polite">
+              <p className="mt-2 text-sm text-[#9b9993]" aria-live="polite">
                 {exportStatus}
               </p>
             ) : null}
           </div>
           <div className="border-t border-white/[0.06] pt-4">
-            <p className="text-sm font-semibold text-[#F4F6F8]">Calendar & reminders</p>
-            <p className="mt-1 text-xs text-[#94A0B4]">Block time on your calendar and optional browser nudges</p>
+            <p className="text-sm font-semibold text-[#f5f4f0]">Calendar & reminders</p>
+            <p className="mt-1 text-xs text-[#9b9993]">Block time on your calendar and optional browser nudges</p>
             <div className="mt-3">
               <HabitSettingsCard
                 streak={snapshot.profile.currentStreak}
@@ -227,14 +227,14 @@ export function ProgressJourney({
       <Collapse title="Journey stats & form" summary="Sessions, languages, recent form checks">
         <div className="grid gap-4 pt-2 lg:grid-cols-2">
           <article className="rounded-2xl border border-white/10 bg-white/5 p-4">
-            <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Training mix</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-[#ea580c]">Training mix</p>
             <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
               <Stat label="Sessions" value={snapshot.journey.totalSessions} />
               <Stat label="Voice logs" value={snapshot.journey.voiceLogs} />
               <Stat label="Form checks" value={snapshot.journey.formChecks} />
               <Stat label="Doubts solved" value={snapshot.journey.doubtsSolved} />
             </div>
-            <p className="mt-3 text-xs text-[#94A0B4]">
+            <p className="mt-3 text-xs text-[#9b9993]">
               Languages ·{" "}
               {snapshot.journey.languagesUsed.join(", ") || snapshot.profile.preferredLanguage}
             </p>
@@ -244,7 +244,7 @@ export function ProgressJourney({
 
           {snapshot.formHistory.length > 0 ? (
             <article className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Recent form checks</p>
+              <p className="text-xs uppercase tracking-[0.2em] text-[#ea580c]">Recent form checks</p>
               <ul className="mt-3 space-y-2">
                 {snapshot.formHistory.slice(0, 6).map((check) => (
                   <li
@@ -254,7 +254,7 @@ export function ProgressJourney({
                     <span>
                       {check.exerciseName} · score {check.formScore}
                     </span>
-                    <span className="text-xs text-[#94A0B4]">
+                    <span className="text-xs text-[#9b9993]">
                       {check.createdAt.slice(0, 16).replace("T", " ")}
                     </span>
                   </li>
@@ -271,7 +271,7 @@ export function ProgressJourney({
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-2xl bg-white/5 px-3 py-3">
-      <p className="text-xs text-[#94A0B4]">{label}</p>
+      <p className="text-xs text-[#9b9993]">{label}</p>
       <p className="text-2xl font-semibold">{value}</p>
     </div>
   );
@@ -291,9 +291,9 @@ function Sparkline({ label, values }: { label: string; values: number[] }) {
 
   return (
     <div className="mt-4">
-      <p className="mb-1 text-xs text-[#94A0B4]">{label}</p>
+      <p className="mb-1 text-xs text-[#9b9993]">{label}</p>
       <svg viewBox={`0 0 ${width} ${height}`} className="h-14 w-full">
-        <polyline fill="none" stroke="#C8F135" strokeWidth="2" points={points || "0,53"} />
+        <polyline fill="none" stroke="#ea580c" strokeWidth="2" points={points || "0,53"} />
       </svg>
     </div>
   );

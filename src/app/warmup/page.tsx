@@ -4,20 +4,20 @@ import { WarmupTimer } from "@/components/WarmupTimer";
 
 export default function WarmupPage() {
   return (
-    <main className="rq-grid min-h-screen overflow-x-hidden px-3 py-4 text-[#f4f7fb]">
+    <main className="rq-grid min-h-screen overflow-x-hidden px-3 py-4 text-[#f5f4f0]">
       <div className="mx-auto flex w-full max-w-[390px] flex-col gap-3 md:max-w-3xl">
         <Link
           href="/"
-          className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[#C8F135]"
+          className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[#ea580c]"
         >
           ← Back to RepQuest
         </Link>
-        <header className="rq-card rounded-[28px] p-4">
-          <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Before you train</p>
+        <header className="rq-card rounded-2xl p-4">
+          <p className="text-xs uppercase tracking-[0.24em] text-[#ea580c]">Before you train</p>
           <h1 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none">
             Warm-up & habit
           </h1>
-          <p className="mt-2 text-sm text-[#94A0B4]">
+          <p className="mt-2 text-sm text-[#9b9993]">
             Prime your joints, protect your streak, and block training time on your calendar.
           </p>
         </header>

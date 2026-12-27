@@ -206,8 +206,8 @@ export function OnboardingFlow({
         onClick={onClick}
         className={`flex min-h-[56px] w-full items-center rounded-2xl border px-4 py-3 text-left text-sm font-semibold transition-colors ${
           selected
-            ? "border-[#C8F135]/50 bg-[#C8F135]/15 text-[#eaffb0]"
-            : "border-white/[0.08] bg-[#0A0B0E]/80 text-[#F4F6F8]"
+            ? "border-[#ea580c]/50 bg-[#ea580c]/15 text-[#fdba74]"
+            : "border-white/[0.08] bg-[#111110]/80 text-[#f5f4f0]"
         }`}
       >
         {children}
@@ -216,7 +216,7 @@ export function OnboardingFlow({
   }
 
   return (
-    <div className="fixed inset-0 z-[75] flex flex-col bg-[#0A0C10]">
+    <div className="fixed inset-0 z-[75] flex flex-col bg-[#111110]">
       <OverlayBackdrop onClose={dismiss} label="Close onboarding" />
       <div className="relative flex min-h-0 flex-1 flex-col">
         <header className="shrink-0 border-b border-white/[0.08] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
@@ -231,7 +231,7 @@ export function OnboardingFlow({
                 type="button"
                 onClick={() => void finishSkip()}
                 disabled={saving}
-                className="min-h-[44px] rounded-full px-3 text-sm font-semibold text-[#94A0B4]"
+                className="min-h-[44px] rounded-full px-3 text-sm font-semibold text-[#9b9993]"
               >
                 Skip
               </button>
@@ -241,7 +241,7 @@ export function OnboardingFlow({
           </div>
           {showProgress ? (
             <div className="mt-3">
-              <div className="mb-1 flex justify-between text-[10px] font-semibold uppercase tracking-wider text-[#94A0B4]">
+              <div className="mb-1 flex justify-between text-[10px] font-semibold uppercase tracking-wider text-[#9b9993]">
                 <span>Your plan</span>
                 <span>
                   {progressStep}/{TOTAL_PROGRESS_STEPS}
@@ -249,7 +249,7 @@ export function OnboardingFlow({
               </div>
               <div className="h-1 overflow-hidden rounded-full bg-white/10">
                 <div
-                  className="h-full rounded-full bg-[#C8F135] transition-[width] duration-300"
+                  className="h-full rounded-xl bg-[#ea580c] transition-[width] duration-300"
                   style={{ width: `${(progressStep / TOTAL_PROGRESS_STEPS) * 100}%` }}
                 />
               </div>
@@ -266,10 +266,10 @@ export function OnboardingFlow({
         >
           {step === "welcome" ? (
             <div className="mx-auto flex max-w-md flex-col justify-center py-8">
-              <h1 className="font-[family-name:var(--font-bebas)] text-4xl leading-tight text-[#F4F6F8]">
+              <h1 className="font-[family-name:var(--font-bebas)] text-4xl leading-tight text-[#f5f4f0]">
                 Your calisthenics coach, in your language.
               </h1>
-              <p className="mt-4 text-base leading-relaxed text-[#94A0B4]">
+              <p className="mt-4 text-base leading-relaxed text-[#9b9993]">
                 Answer 4 quick questions and get a Day 1 workout built for you · about 45 seconds.
               </p>
               <button
@@ -282,7 +282,7 @@ export function OnboardingFlow({
               <button
                 type="button"
                 onClick={() => void finishSkip()}
-                className="mt-3 min-h-[48px] text-sm font-semibold text-[#94A0B4]"
+                className="mt-3 min-h-[48px] text-sm font-semibold text-[#9b9993]"
               >
                 Skip, just explore
               </button>
@@ -310,7 +310,7 @@ export function OnboardingFlow({
 
           {step === "starting" ? (
             <MotionStep title="Where are you starting from?">
-              <p className="mb-4 text-sm text-[#94A0B4]">No judgment — pick what feels true today.</p>
+              <p className="mb-4 text-sm text-[#9b9993]">No judgment — pick what feels true today.</p>
               <div className="space-y-2">
                 {ONBOARDING_STARTING_POINT.map((point) => (
                   <CardButton
@@ -330,7 +330,7 @@ export function OnboardingFlow({
 
           {step === "equipment" ? (
             <MotionStep title="Equipment & schedule">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#94A0B4]">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#9b9993]">
                 Equipment
               </p>
               <div className="mb-4 space-y-2">
@@ -345,11 +345,11 @@ export function OnboardingFlow({
                 ))}
               </div>
               {showBarWithoutEquipmentNote(draft.primaryFocus, draft.equipment) ? (
-                <p className="mb-4 rounded-xl border border-[#C8F135]/25 bg-[#C8F135]/10 px-3 py-2 text-xs text-[#eaffb0]">
+                <p className="mb-4 rounded-xl border border-[#ea580c]/25 bg-[#ea580c]/10 px-3 py-2 text-xs text-[#fdba74]">
                   We&apos;ll start with rows and floor progressions until you have a bar.
                 </p>
               ) : null}
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#94A0B4]">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#9b9993]">
                 Days / week
               </p>
               <div className="mb-4 flex flex-wrap gap-2">
@@ -362,7 +362,7 @@ export function OnboardingFlow({
                   />
                 ))}
               </div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#94A0B4]">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#9b9993]">
                 Any accessibility or joint needs?
               </p>
               <div className="mb-4 flex flex-wrap gap-2">
@@ -375,7 +375,7 @@ export function OnboardingFlow({
                   />
                 ))}
               </div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#94A0B4]">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#9b9993]">
                 Session length
               </p>
               <div className="mb-6 flex flex-wrap gap-2">
@@ -405,7 +405,7 @@ export function OnboardingFlow({
 
           {step === "language" ? (
             <div className="mx-auto flex min-h-0 max-w-md flex-1 flex-col">
-              <h2 className="shrink-0 text-2xl font-bold text-[#F4F6F8]">Coach language & vibe</h2>
+              <h2 className="shrink-0 text-2xl font-bold text-[#f5f4f0]">Coach language & vibe</h2>
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-4">
                 <div className="grid grid-cols-2 gap-2">
                   {ONBOARDING_LANGUAGE_OPTIONS.map((option) => (
@@ -413,8 +413,8 @@ export function OnboardingFlow({
                       key={option.code}
                       className={`rounded-xl border px-2.5 py-2 ${
                         draft.language === option.code
-                          ? "border-[#C8F135]/50 bg-[#C8F135]/10"
-                          : "border-white/[0.08] bg-[#0A0B0E]/80"
+                          ? "border-[#ea580c]/50 bg-[#ea580c]/10"
+                          : "border-white/[0.08] bg-[#111110]/80"
                       }`}
                     >
                       <button
@@ -422,7 +422,7 @@ export function OnboardingFlow({
                         className="flex min-h-[40px] w-full items-center text-left"
                         onClick={() => setDraft((d) => ({ ...d, language: option.code }))}
                       >
-                        <span className="font-indic-script line-clamp-2 text-sm font-semibold leading-snug text-[#F4F6F8]">
+                        <span className="font-indic-script line-clamp-2 text-sm font-semibold leading-snug text-[#f5f4f0]">
                           {option.scriptLabel}
                         </span>
                       </button>
@@ -431,8 +431,8 @@ export function OnboardingFlow({
                         onClick={() => void hearCoach(option.code)}
                         className={`mt-1.5 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border px-2 text-[10px] font-semibold ${
                           hearPlaying === option.code
-                            ? "border-[#C8F135] bg-[#C8F135]/20 text-[#eaffb0]"
-                            : "border-white/15 text-[#C8F135]"
+                            ? "border-[#ea580c] bg-[#ea580c]/20 text-[#fdba74]"
+                            : "border-white/15 text-[#ea580c]"
                         }`}
                       >
                         {hearLoading === option.code
@@ -444,7 +444,7 @@ export function OnboardingFlow({
                     </div>
                   ))}
                 </div>
-                <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wider text-[#94A0B4]">
+                <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wider text-[#9b9993]">
                   Vibe
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -458,7 +458,7 @@ export function OnboardingFlow({
                   ))}
                 </div>
               </div>
-              <div className="shrink-0 border-t border-white/[0.08] bg-[#0A0C10] px-0 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+              <div className="shrink-0 border-t border-white/[0.08] bg-[#111110] px-0 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
                 <button
                   type="button"
                   onClick={() => setStep("payoff")}
@@ -473,23 +473,23 @@ export function OnboardingFlow({
           {step === "payoff" ? (
             <div className="mx-auto max-w-md py-4">
               {payoffPhase === "building" ? (
-                <p className="text-center text-lg font-semibold text-[#F4F6F8]">
+                <p className="text-center text-lg font-semibold text-[#f5f4f0]">
                   Building your Week 1 plan…
                 </p>
               ) : (
                 <>
-                  <h2 className="text-center text-2xl font-bold text-[#F4F6F8]">
+                  <h2 className="text-center text-2xl font-bold text-[#f5f4f0]">
                     Your Week 1 plan is ready
                   </h2>
-                  <p className="mt-2 text-center text-sm text-[#94A0B4]">
+                  <p className="mt-2 text-center text-sm text-[#9b9993]">
                     {onboardingMatchedSummary(draft)}
                   </p>
-                  <div className="mt-6 rounded-2xl border border-white/[0.08] bg-[#12151C] p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#C8F135]">
+                  <div className="mt-6 rounded-2xl border border-white/[0.08] bg-[#191918] p-4">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#ea580c]">
                       Day 1 workout
                     </p>
-                    <p className="mt-1 text-lg font-semibold text-[#F4F6F8]">{dayOne.focusTitle}</p>
-                    <ul className="mt-3 space-y-1 text-sm text-[#94A0B4]">
+                    <p className="mt-1 text-lg font-semibold text-[#f5f4f0]">{dayOne.focusTitle}</p>
+                    <ul className="mt-3 space-y-1 text-sm text-[#9b9993]">
                       {dayOne.exercises.slice(0, 5).map((exercise) => (
                         <li key={exercise.exerciseId}>
                           {exercise.name} · {exercise.sets}×
@@ -512,7 +512,7 @@ export function OnboardingFlow({
                     type="button"
                     disabled={saving}
                     onClick={() => void finishGoHome()}
-                    className="mt-4 min-h-[44px] w-full text-sm font-semibold text-[#94A0B4] underline-offset-4 hover:text-[#F4F6F8] hover:underline"
+                    className="mt-4 min-h-[44px] w-full text-sm font-semibold text-[#9b9993] underline-offset-4 hover:text-[#f5f4f0] hover:underline"
                   >
                     Go to Home
                   </button>
@@ -529,7 +529,7 @@ export function OnboardingFlow({
 function MotionStep({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="mx-auto max-w-md">
-      <h2 className="text-2xl font-bold text-[#F4F6F8]">{title}</h2>
+      <h2 className="text-2xl font-bold text-[#f5f4f0]">{title}</h2>
       <div className="mt-4">{children}</div>
     </div>
   );
@@ -550,8 +550,8 @@ function Chip({
       onClick={onClick}
       className={`min-h-[44px] rounded-full border px-4 text-sm font-semibold ${
         selected
-          ? "border-[#C8F135]/50 bg-[#C8F135]/15 text-[#eaffb0]"
-          : "border-white/[0.08] text-[#F4F6F8]"
+          ? "border-[#ea580c]/50 bg-[#ea580c]/15 text-[#fdba74]"
+          : "border-white/[0.08] text-[#f5f4f0]"
       }`}
     >
       {label}

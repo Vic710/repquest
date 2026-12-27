@@ -120,50 +120,50 @@ export function PlanView({
   const adaptiveActive = adaptiveMode !== "none";
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5 text-[#f4f7fb]">
+    <div className="mx-auto w-full max-w-5xl space-y-5 text-[#f5f4f0]">
       <header className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="font-[family-name:var(--font-bebas)] text-3xl tracking-wide text-[#F4F6F8] md:text-4xl">
+            <h2 className="font-[family-name:var(--font-bebas)] text-3xl tracking-wide text-[#f5f4f0] md:text-4xl">
               30-Day Plan
             </h2>
-            <p className="mt-1 text-sm text-[#94A0B4]">{subtitle}</p>
+            <p className="mt-1 text-sm text-[#9b9993]">{subtitle}</p>
           </div>
           <button
             type="button"
             onClick={() => onToggleCustomize(!customizeOpen)}
-            className="flex min-h-[40px] shrink-0 items-center gap-2 rounded-full border border-white/15 bg-[#11131A] px-3 text-xs font-semibold text-[#e2e8f0]"
+            className="flex min-h-[40px] shrink-0 items-center gap-2 rounded-full border border-white/15 bg-[#191918] px-3 text-xs font-semibold text-[#e2e8f0]"
             aria-expanded={customizeOpen}
           >
-            <SlidersIcon size={16} className="text-[#94A0B4]" />
+            <SlidersIcon size={16} className="text-[#9b9993]" />
             Customize
           </button>
         </div>
         <div>
           <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
             <div
-              className="h-full rounded-full bg-[#10B981] transition-[width] duration-300"
+              className="h-full rounded-full bg-[#2e9e5b] transition-[width] duration-300"
               style={{ width: `${Math.min(100, progressPct)}%` }}
             />
           </div>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="text-[#94A0B4]">
+            <span className="text-[#9b9993]">
               {stats.completedCount}/30 days · {progressPct}%
             </span>
-            <span className="font-semibold text-[#FF6B2C]">{stats.currentStreak}d streak</span>
+            <span className="font-semibold text-[#ea580c]">{stats.currentStreak}d streak</span>
           </div>
         </div>
       </header>
 
       <section>
         <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#94A0B4]">{week.label}</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#9b9993]">{week.label}</p>
           <div className="flex gap-1">
             <button
               type="button"
               disabled={weekIndex <= 0}
               onClick={() => setWeekIndex((i) => Math.max(0, i - 1))}
-              className="min-h-[36px] min-w-[36px] rounded-full border border-white/10 bg-[#11131A] text-sm disabled:opacity-30"
+              className="min-h-[36px] min-w-[36px] rounded-full border border-white/10 bg-[#191918] text-sm disabled:opacity-30"
               aria-label="Previous week"
             >
               ‹
@@ -172,7 +172,7 @@ export function PlanView({
               type="button"
               disabled={weekIndex >= WEEK_BLOCKS.length - 1}
               onClick={() => setWeekIndex((i) => Math.min(WEEK_BLOCKS.length - 1, i + 1))}
-              className="min-h-[36px] min-w-[36px] rounded-full border border-white/10 bg-[#11131A] text-sm disabled:opacity-30"
+              className="min-h-[36px] min-w-[36px] rounded-full border border-white/10 bg-[#191918] text-sm disabled:opacity-30"
               aria-label="Next week"
             >
               ›
@@ -194,12 +194,12 @@ export function PlanView({
                 onClick={() => onPickDay(dayNum)}
                 className={`flex min-h-[56px] flex-col items-center justify-center rounded-xl border px-1 py-2 text-center transition-colors ${
                   active
-                    ? "border-[#D2FF28] bg-[#D2FF28] text-[#0A0B0F]"
+                    ? "border-[#ea580c] bg-[#ea580c] text-white"
                     : done
-                      ? "border-[#10B981]/40 bg-[#10B981]/15 text-[#6ee7b7]"
+                      ? "border-[#2e9e5b]/40 bg-[#2e9e5b]/15 text-[#86efac]"
                       : planDayRest
-                        ? "border-transparent bg-[#14161F] text-[#64748b]"
-                        : "border-white/10 bg-[#11131A] text-[#c5d0e0]"
+                        ? "border-transparent bg-[#232321] text-[#9b9993]"
+                        : "border-white/10 bg-[#191918] text-[#c5d0e0]"
                 }`}
                 aria-label={`Day ${dayNum}${done ? ", completed" : ""}${planDayRest ? ", rest" : ""}`}
               >
@@ -221,24 +221,24 @@ export function PlanView({
         </div>
       </section>
 
-      <article className="rq-glow-hero rounded-2xl border border-white/10 bg-[#11131A] p-5">
-        <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#94A0B4]">
+      <article className="rq-glow-hero rounded-2xl border border-white/10 bg-[#191918] p-5">
+        <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9b9993]">
           <span>
             Day {day.dayNumber} · {day.estimatedMinutes} min · {exerciseCount} exercises
           </span>
           {adaptiveActive ? (
-            <span className="rounded-full border border-violet-400/35 bg-violet-500/15 px-2 py-0.5 text-violet-200">
+            <span className="rounded-full border border-white/15 bg-[#232321] px-2 py-0.5 text-[#f5f4f0]">
               Adaptive: {ADAPTIVE_MODE_SHORT[adaptiveMode]}
             </span>
           ) : null}
         </div>
-        <h3 className="mt-2 text-xl font-semibold text-[#F4F6F8]">{day.focusTitle}</h3>
-        <p className="mt-1 text-sm leading-snug text-[#94A0B4]">{day.warmupCue}</p>
+        <h3 className="mt-2 text-xl font-semibold text-[#f5f4f0]">{day.focusTitle}</h3>
+        <p className="mt-1 text-sm leading-snug text-[#9b9993]">{day.warmupCue}</p>
         {onStartWorkout ? (
           <button
             type="button"
             onClick={() => onStartWorkout(day)}
-            className="mt-4 min-h-[52px] w-full rounded-full bg-[#D2FF28] px-4 text-base font-bold text-[#0A0B0F]"
+            className="mt-4 min-h-[52px] w-full rounded-xl bg-[#ea580c] px-4 text-base font-bold text-white"
           >
             Start Guided Session
           </button>
@@ -251,7 +251,7 @@ export function PlanView({
                 buildRecoverySession("upper_back", selectedLanguage as LanguageCode),
               )
             }
-            className="mt-3 w-full text-center text-sm font-semibold text-[#94A0B4] underline decoration-white/20 underline-offset-4 hover:text-[#e2e8f0]"
+            className="mt-3 w-full text-center text-sm font-semibold text-[#9b9993] underline decoration-white/20 underline-offset-4 hover:text-[#e2e8f0]"
           >
             Feeling sore? Switch to 5-min recovery
           </button>
@@ -260,7 +260,7 @@ export function PlanView({
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9b9993]">
             Today&apos;s exercises
           </p>
           <p className="text-[10px] text-[#64748b]">Tap a set to log</p>
@@ -268,20 +268,20 @@ export function PlanView({
         {day.exercises.map((exercise) => (
           <article
             key={exercise.exerciseId}
-            className="rounded-2xl border border-white/[0.06] bg-[#11131A] p-4"
+            className="rounded-2xl border border-white/[0.06] bg-[#191918] p-4"
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <h4 className="font-semibold text-[#F4F6F8]">
+              <h4 className="font-semibold text-[#f5f4f0]">
                 {exercise.name}
                 {exercise.adapted ? (
-                  <span className="ml-2 rounded-full bg-violet-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-violet-200">
+                  <span className="ml-2 rounded-lg bg-[#ea580c]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#fb923c] border border-[#ea580c]/30">
                     Adapted
                   </span>
                 ) : null}
               </h4>
-              <p className="text-xs text-[#94A0B4]">{exerciseTargetLabel(exercise)}</p>
+              <p className="text-xs text-[#9b9993]">{exerciseTargetLabel(exercise)}</p>
             </div>
-            <p className="mt-1 text-sm text-[#94A0B4]">{exercise.formCue}</p>
+            <p className="mt-1 text-sm text-[#9b9993]">{exercise.formCue}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {Array.from({ length: exercise.sets }, (_, index) => {
                 const setNumber = index + 1;
@@ -295,8 +295,8 @@ export function PlanView({
                     onClick={() => onLogSet(exercise, setNumber)}
                     className={`min-h-[40px] rounded-full px-4 text-xs font-semibold ${
                       done
-                        ? "border border-[#10B981]/50 bg-[#10B981]/20 text-[#6ee7b7]"
-                        : "border border-white/15 bg-white/[0.03] text-[#94A0B4] hover:border-white/25"
+                        ? "border border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
+                        : "border border-white/15 bg-white/[0.03] text-[#9b9993] hover:border-white/25"
                     }`}
                   >
                     {done ? `Set ${setNumber} ✓` : `Set ${setNumber}`}
@@ -309,12 +309,12 @@ export function PlanView({
       </section>
 
       {completedDays.includes(day.dayNumber) && dayLocked && onRepeatDay ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#10B981]/30 bg-[#10B981]/10 px-4 py-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#2e9e5b]/30 bg-[#2e9e5b]/10 px-4 py-3 text-sm">
           <p className="text-[#e2e8f0]">Day {day.dayNumber} complete — great work.</p>
           <button
             type="button"
             onClick={onRepeatDay}
-            className="rounded-full border border-[#10B981]/40 px-3 py-1 text-xs font-semibold text-[#6ee7b7]"
+            className="rounded-full border border-[#2e9e5b]/40 px-3 py-1 text-xs font-semibold text-[#86efac]"
           >
             Repeat day
           </button>
@@ -322,15 +322,15 @@ export function PlanView({
       ) : null}
 
       {customizeOpen ? (
-        <section className="rounded-2xl border border-white/10 bg-[#11131A] p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#94A0B4]">Customize plan</p>
+        <section className="rounded-2xl border border-white/10 bg-[#191918] p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#9b9993]">Customize plan</p>
           <div className="mt-3 grid gap-3 md:grid-cols-2">
-            <label className="text-xs uppercase tracking-wider text-[#94A0B4]">
+            <label className="text-xs uppercase tracking-wider text-[#9b9993]">
               Goal track
               <select
                 value={selectedGoal}
                 onChange={(event) => onGoalChange(event.target.value as ResolutionGoal)}
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#0A0B0F] px-3 py-2 text-sm text-white"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#111110] px-3 py-2 text-sm text-white"
               >
                 {resolutionGoals.map((item) => (
                   <option key={item} value={item}>
@@ -339,12 +339,12 @@ export function PlanView({
                 ))}
               </select>
             </label>
-            <label className="text-xs uppercase tracking-wider text-[#94A0B4]">
+            <label className="text-xs uppercase tracking-wider text-[#9b9993]">
               Difficulty
               <select
                 value={selectedLevel}
                 onChange={(event) => onLevelChange(event.target.value as AthleteLevel)}
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#0A0B0F] px-3 py-2 text-sm text-white"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#111110] px-3 py-2 text-sm text-white"
               >
                 {athleteLevels.map((item) => (
                   <option key={item} value={item}>
@@ -353,12 +353,12 @@ export function PlanView({
                 ))}
               </select>
             </label>
-            <label className="text-xs uppercase tracking-wider text-[#94A0B4]">
+            <label className="text-xs uppercase tracking-wider text-[#9b9993]">
               Language
               <select
                 value={selectedLanguage}
                 onChange={(event) => onLanguageChange(event.target.value)}
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#0A0B0F] px-3 py-2 text-sm text-white"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#111110] px-3 py-2 text-sm text-white"
               >
                 {LANGUAGE_OPTIONS.map((item) => (
                   <option key={item.code} value={item.code}>
@@ -367,12 +367,12 @@ export function PlanView({
                 ))}
               </select>
             </label>
-            <label className="text-xs uppercase tracking-wider text-[#94A0B4] md:col-span-2">
+            <label className="text-xs uppercase tracking-wider text-[#9b9993] md:col-span-2">
               Adaptive / accessibility
               <select
                 value={adaptiveMode}
                 onChange={(event) => onAdaptiveModeChange(event.target.value as AdaptiveMode)}
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#0A0B0F] px-3 py-2 text-sm text-white"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#111110] px-3 py-2 text-sm text-white"
               >
                 {ADAPTIVE_MODES.map((mode) => (
                   <option key={mode} value={mode}>

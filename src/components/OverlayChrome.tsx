@@ -31,7 +31,7 @@ export function OverlayBackButton({
       type="button"
       aria-label={label}
       onClick={onClose}
-      className="rq-overlay-back flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-white/[0.14] bg-white/[0.06] text-sm font-semibold text-[#F4F6F8]"
+      className="rq-overlay-back flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-white/[0.14] bg-white/[0.06] text-sm font-semibold text-[#f5f4f0]"
     >
       ←
     </button>
@@ -72,13 +72,13 @@ export function OverlayStickyHeader({
 }) {
   const dismiss = onBack ?? onClose;
   return (
-    <div className="sticky top-0 z-10 flex shrink-0 items-start gap-2 border-b border-white/[0.08] bg-[#0A0B0E]/95 px-3 py-3 backdrop-blur-md">
+    <div className="sticky top-0 z-10 flex shrink-0 items-start gap-2 border-b border-white/[0.08] bg-[#111110]/95 px-3 py-3 backdrop-blur-md">
       {dismiss ? <OverlayBackButton onClose={dismiss} /> : null}
       <div className="min-w-0 flex-1">
         {subtitle ? (
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C8F135]">{subtitle}</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ea580c]">{subtitle}</p>
         ) : null}
-        <div className="text-base font-semibold leading-snug text-[#F4F6F8]">{title}</div>
+        <div className="text-base font-semibold leading-snug text-[#f5f4f0]">{title}</div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {trailing}

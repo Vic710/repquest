@@ -9,7 +9,7 @@ export function VerifiedSetPill({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border border-[#C8F135]/35 bg-[#C8F135]/10 font-semibold text-[#C8F135] ${
+      className={`inline-flex items-center gap-1 rounded-full border border-[#ea580c]/35 bg-[#ea580c]/10 font-semibold text-[#ea580c] ${
         compact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-0.5 text-xs"
       }`}
     >

@@ -115,14 +115,14 @@ const Exercise3DViewerLazy = dynamic(
 const FormCheckerLazy = dynamic(
   () => import("@/components/FormChecker").then((mod) => ({ default: mod.FormChecker })),
   { ssr: false, loading: () => (
-    <section className="rq-card rounded-[28px] p-6 text-sm text-[#94A0B4]">Loading form check…</section>
+    <section className="rq-card rounded-2xl p-6 text-sm text-[#9b9993]">Loading form check…</section>
   ) },
 );
 
 const ProgressJourneyLazy = dynamic(
   () => import("@/components/ProgressJourney").then((mod) => ({ default: mod.ProgressJourney })),
   { ssr: false, loading: () => (
-    <section className="rq-card rounded-[28px] p-5 text-sm text-[#94A0B4]">Loading progress…</section>
+    <section className="rq-card rounded-2xl p-5 text-sm text-[#9b9993]">Loading progress…</section>
   ) },
 );
 
@@ -130,7 +130,7 @@ const SkillRoadmapPanelLazy = dynamic(
   () =>
     import("@/components/SkillRoadmapView").then((mod) => ({ default: mod.SkillRoadmapPanel })),
   { ssr: false, loading: () => (
-    <section className="rq-card rounded-[28px] p-6 text-sm text-[#94A0B4]">Loading skills…</section>
+    <section className="rq-card rounded-2xl p-6 text-sm text-[#9b9993]">Loading skills…</section>
   ) },
 );
 
@@ -185,7 +185,7 @@ const TRANSLITERATE_LANGUAGES: LanguageCode[] = [
 ];
 
 export const SARVAM_LAB_BUTTON_CLASS =
-  "rq-btn-secondary inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-[#C8F135]/50";
+  "rq-btn-secondary inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-[#ea580c]/50";
 
 export function Dashboard({
   view: controlledView,
@@ -1277,18 +1277,18 @@ export function Dashboard({
       : null;
 
   return (
-    <div className="min-h-screen bg-[#0A0C10]">
-      <header className="sticky top-0 z-20 border-b border-white/[0.08] bg-[#0A0C10]/90 backdrop-blur-md">
+    <div className="min-h-screen bg-[#111110]">
+      <header className="sticky top-0 z-20 border-b border-white/[0.08] bg-[#111110]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2">
           <div className="flex min-w-0 items-center gap-2">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#C8F135] text-xs font-black text-[#0A0C10]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#ea580c] text-xs font-black text-white">
               RQ
             </div>
             <div className="min-w-0">
-              <p className="truncate font-[family-name:var(--font-bebas)] text-xl leading-none tracking-wide text-[#F4F6F8]">
+              <p className="truncate font-[family-name:var(--font-bebas)] text-xl leading-none tracking-wide text-[#f5f4f0]">
                 RepQuest
               </p>
-              <p className="hidden text-[10px] uppercase tracking-[0.18em] text-[#94A0B4] md:block">
+              <p className="hidden text-[10px] uppercase tracking-[0.18em] text-[#9b9993] md:block">
                 Calisthenics training
               </p>
             </div>
@@ -1304,7 +1304,7 @@ export function Dashboard({
               aria-label="Language"
               value={player.language}
               onChange={(event) => updateLanguage(event.target.value as LanguageCode)}
-              className="min-h-[44px] max-w-[5.5rem] rounded-lg border border-white/10 bg-[#12151C] px-2 text-xs font-semibold text-[#F4F6F8] outline-none focus:border-[#C8F135]/60 focus-visible:ring-2 focus-visible:ring-[#C8F135]/40 md:max-w-none md:px-3 md:text-sm"
+              className="min-h-[44px] max-w-[5.5rem] rounded-lg border border-white/10 bg-[#191918] px-2 text-xs font-semibold text-[#f5f4f0] outline-none focus:border-[#ea580c]/60 focus-visible:ring-2 focus-visible:ring-[#ea580c]/40 md:max-w-none md:px-3 md:text-sm"
             >
               {LANGUAGES.map((language) => (
                 <option key={language.code} value={language.code}>
@@ -1317,37 +1317,37 @@ export function Dashboard({
         {view === "dashboard" ? (
           <div className="mx-auto grid max-w-7xl grid-cols-3 gap-2 border-t border-white/[0.08] px-4 py-2.5 tabular-nums">
             <OverviewStatTile
-              icon={<FlameIcon size={16} className="text-[#C8F135]" />}
+              icon={<FlameIcon size={16} className="text-[#ea580c]" />}
               label="Streak"
               value={`${player.streak}d`}
               hint={
-                <span className="inline-flex items-center gap-0.5 text-[10px] text-[#94A0B4]">
+                <span className="inline-flex items-center gap-0.5 text-[10px] text-[#9b9993]">
                   <ShieldIcon size={12} />
                   {freezeCount}
                 </span>
               }
             />
             <OverviewStatTile
-              icon={<CheckCircleIcon size={16} className="text-[#94A0B4]" />}
+              icon={<CheckCircleIcon size={16} className="text-[#9b9993]" />}
               label="Today"
               value={String(setsTodayCount)}
               hint={pluralUnit(setsTodayCount, "set")}
             />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <TrophyIcon size={16} className="shrink-0 text-[#C8F135]" />
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">
+                <TrophyIcon size={16} className="shrink-0 text-[#ea580c]" />
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-[#9b9993]">
                   Rank
                 </p>
               </div>
-              <p className="mt-0.5 text-sm font-semibold leading-snug text-[#F4F6F8]">{rankTitle(level)}</p>
+              <p className="mt-0.5 text-sm font-semibold leading-snug text-[#f5f4f0]">{rankTitle(level)}</p>
               <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/10">
                 <div
-                  className="h-full rounded-full bg-[#C8F135] transition-[width] duration-500"
+                  className="h-full rounded-xl bg-[#ea580c] transition-[width] duration-500"
                   style={{ width: `${(xpBar.current / xpBar.needed) * 100}%` }}
                 />
               </div>
-              <p className="mt-0.5 text-[10px] leading-snug text-[#94A0B4]">{rankProgress.label}</p>
+              <p className="mt-0.5 text-[10px] leading-snug text-[#9b9993]">{rankProgress.label}</p>
             </div>
           </div>
         ) : null}
@@ -1379,7 +1379,7 @@ export function Dashboard({
             }}
             className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold ${
               view === id || (id === "form" && view === "tutorial")
-                ? "bg-[#C8F135] text-[#0A0C10]"
+                ? "bg-[#ea580c] text-white"
                 : "border border-white/10 bg-white/5"
             }`}
           >
@@ -1395,7 +1395,7 @@ export function Dashboard({
               <span
                 key={rank}
                 className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase ${
-                  rankTitle(level) === rank ? "bg-[#C8F135] text-[#0A0C10]" : "bg-white/10 text-[#94A0B4]"
+                  rankTitle(level) === rank ? "bg-[#ea580c] text-white" : "bg-white/10 text-[#9b9993]"
                 }`}
               >
                 {rank}
@@ -1423,22 +1423,22 @@ export function Dashboard({
                   if (data) setJourney(data);
                 });
             }}
-            className="flex min-h-[44px] items-center gap-2 text-xs text-[#94A0B4]"
+            className="flex min-h-[44px] items-center gap-2 text-xs text-[#9b9993]"
           >
             <span
               className={`relative h-6 w-11 rounded-full transition ${
-                player.streakFreeze ? "bg-[#C8F135]" : "bg-white/15"
+                player.streakFreeze ? "bg-[#ea580c]" : "bg-white/15"
               }`}
             >
               <span
-                className={`absolute top-0.5 h-5 w-5 rounded-full bg-[#0A0C10] shadow transition ${
+                className={`absolute top-0.5 h-5 w-5 rounded-full bg-[#111110] shadow transition ${
                   player.streakFreeze ? "left-5" : "left-0.5"
                 }`}
               />
             </span>
             Streak freeze
           </button>
-          <p className="text-xs text-[#94A0B4]">
+          <p className="text-xs text-[#9b9993]">
             PR log · {player.loggedSets[0] ? `${player.loggedSets[0].exercise} ${player.loggedSets[0].reps || player.loggedSets[0].holdSeconds}` : "No sets yet"}
           </p>
           <button
@@ -1446,34 +1446,34 @@ export function Dashboard({
             onClick={() => setShowQuickSetup(true)}
             className={`flex min-h-[44px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
               !journey?.userProfile?.onboardingCompleted
-                ? "border border-[#C8F135] bg-[#C8F135]/15 text-[#eaffb0] shadow-[0_0_20px_rgba(184,255,44,0.2)]"
-                : "border border-[#C8F135]/40 text-[#C8F135]"
+                ? "border border-[#ea580c] bg-[#ea580c]/15 text-[#fdba74]"
+                : "border border-[#ea580c]/40 text-[#ea580c]"
             }`}
           >
             {!journey?.userProfile?.onboardingCompleted ? (
               <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#C8F135] opacity-70" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#C8F135]" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-xl bg-[#ea580c] opacity-70" />
+                <span className="relative inline-flex h-2 w-2 rounded-xl bg-[#ea580c]" />
               </span>
             ) : null}
             {!journey?.userProfile?.onboardingCompleted ? "Set 2027 Goal" : "Goal & Plan"}
           </button>
         </section>
         {profileToast ? (
-          <div className="mb-2 rounded-2xl border border-[#C8F135]/30 bg-[#C8F135]/10 px-4 py-2 text-sm text-[#eaffb0]">
+          <div className="mb-2 rounded-2xl border border-[#ea580c]/30 bg-[#ea580c]/10 px-4 py-2 text-sm text-[#fdba74]">
             {profileToast}
           </div>
         ) : null}
         {showComebackBanner ? (
-          <div className="rq-card rounded-2xl border border-[#C8F135]/25 bg-[#C8F135]/10 px-4 py-3">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C8F135]">
+          <div className="rq-card rounded-2xl border border-[#ea580c]/25 bg-[#ea580c]/10 px-4 py-3">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#ea580c]">
               {comebackPrompt.title}
             </p>
-            <p className="mt-1 text-sm leading-relaxed text-[#eaffb0]">{comebackPrompt.message}</p>
+            <p className="mt-1 text-sm leading-relaxed text-[#fdba74]">{comebackPrompt.message}</p>
             {comebackPrompt.rescueAction ? (
               <button
                 type="button"
-                className="mt-3 min-h-[44px] rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10]"
+                className="mt-3 min-h-[44px] rounded-xl bg-[#ea580c] px-4 text-sm font-bold text-white"
                 onClick={() =>
                   void persistManualSet({
                     exerciseId: comebackPrompt.rescueAction!.exerciseId,
@@ -1489,9 +1489,9 @@ export function Dashboard({
           </div>
         ) : null}
         {view === "dashboard" && !journey?.userProfile?.onboardingCompleted ? (
-          <section className="rq-card mb-3 rounded-2xl border border-[#C8F135]/35 bg-[#C8F135]/10 p-4">
-            <h2 className="text-lg font-semibold text-[#F4F6F8]">Set your 2027 goal</h2>
-            <p className="mt-1 text-sm text-[#94A0B4]">
+          <section className="rq-card mb-3 rounded-2xl border border-[#ea580c]/35 bg-[#ea580c]/10 p-4">
+            <h2 className="text-lg font-semibold text-[#f5f4f0]">Set your 2027 goal</h2>
+            <p className="mt-1 text-sm text-[#9b9993]">
               Choose your skill target and coach style so daily quests and voice cues match you.
             </p>
             <button
@@ -1565,7 +1565,7 @@ export function Dashboard({
           <section className="space-y-3">
             <FormHubSegment mode={formHubMode} onChange={switchFormHub} />
             {view === "tutorial" ? (
-          <div className="rq-card overflow-x-hidden rounded-[28px] p-4 md:p-5">
+          <div className="rq-card overflow-x-hidden rounded-2xl p-4 md:p-5">
             <h2 className="font-[family-name:var(--font-bebas)] text-4xl">
               {CORE_TUTORIAL_MOVES.find((item) => item.id === tutorialMove)?.label ?? selectedNode.name}
             </h2>
@@ -1577,8 +1577,8 @@ export function Dashboard({
                   onClick={() => setTutorialMovePick(item.id)}
                   className={`min-h-[44px] shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${
                     tutorialMove === item.id
-                      ? "bg-[#C8F135] text-[#0A0C10]"
-                      : "border border-white/15 bg-white/5 text-[#eaffb0]"
+                      ? "bg-[#ea580c] text-white"
+                      : "border border-white/15 bg-white/5 text-[#fdba74]"
                   }`}
                 >
                   {item.label}
@@ -1664,7 +1664,7 @@ export function Dashboard({
               <h1 className="font-[family-name:var(--font-bebas)] text-4xl leading-none text-[#F8FAFC]">
                 Profile
               </h1>
-              <p className="mt-1 text-sm text-[#94A0B4]">Your athlete card, progress, and leaderboard.</p>
+              <p className="mt-1 text-sm text-[#9b9993]">Your athlete card, progress, and leaderboard.</p>
             </header>
           <ProgressJourneyLazy
             snapshot={journey}
@@ -1690,18 +1690,18 @@ export function Dashboard({
           <article className="rq-card rounded-2xl p-4 md:p-3">
             <details className="group">
               <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-2 marker:content-none">
-                <span className="text-sm font-semibold text-[#F4F6F8]">Log another way</span>
-                <span className="text-xs font-medium text-[#C8F135] group-open:hidden">Show</span>
-                <span className="hidden text-xs font-medium text-[#94A0B4] group-open:inline">Hide</span>
+                <span className="text-sm font-semibold text-[#f5f4f0]">Log another way</span>
+                <span className="text-xs font-medium text-[#ea580c] group-open:hidden">Show</span>
+                <span className="hidden text-xs font-medium text-[#9b9993] group-open:inline">Hide</span>
               </summary>
               <div className="mt-3 border-t border-white/[0.06] pt-3">
             <div className="mb-3 flex flex-col gap-2 md:mb-2 md:flex-row md:flex-wrap md:items-end md:justify-between">
               <div className="min-w-0">
-                <p className="text-sm text-[#94A0B4]">Voice log, manual entry, or cloned coach voice</p>
+                <p className="text-sm text-[#9b9993]">Voice log, manual entry, or cloned coach voice</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-[#94A0B4]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#C8F135]" aria-hidden />
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-[#9b9993]">
+                  <span className="h-1.5 w-1.5 rounded-xl bg-[#ea580c]" aria-hidden />
                   Ready
                 </span>
                 <CoachPersonaPills
@@ -1717,12 +1717,12 @@ export function Dashboard({
               </div>
             </div>
 
-            <div className={`flex flex-col items-center gap-1 rounded-3xl border border-white/5 bg-black/20 px-4 ${coach ? "py-1" : "py-2"}`}>
+            <div className={`flex flex-col items-center gap-1 rounded-2xl border border-white/5 bg-black/20 px-4 ${coach ? "py-1" : "py-2"}`}>
               <button
                 type="button"
                 onClick={() => void toggleRecording()}
                 disabled={busy && !recording}
-                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-[#C8F135]/40 ${coach ? "h-12 w-12" : "h-14 w-14"} ${
+                className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-[#ea580c]/40 ${coach ? "h-12 w-12" : "h-14 w-14"} ${
                   recording
                     ? "rq-mic-live bg-red-500 text-white"
                     : "rq-btn-primary hover:scale-[1.02]"
@@ -1731,7 +1731,7 @@ export function Dashboard({
               >
                 {recording ? <StopIcon size={22} /> : <MicIcon size={coach ? 20 : 24} />}
               </button>
-              <p className="text-sm text-[#94A0B4]">
+              <p className="text-sm text-[#9b9993]">
                 {recording ? "Listening… tap to send the set" : "Tap to Speak"}
               </p>
             </div>
@@ -1750,7 +1750,7 @@ export function Dashboard({
                   type="button"
                   disabled={busy}
                   onClick={() => void runCoachLoop(chip, { skipStt: true, mode: "set" })}
-                  className="rounded-full border border-[#C8F135]/25 bg-[#C8F135]/10 px-3 py-2 text-left text-xs text-[#eaffb0] transition hover:bg-[#C8F135]/20 disabled:opacity-50"
+                  className="rounded-full border border-[#ea580c]/25 bg-[#ea580c]/10 px-3 py-2 text-left text-xs text-[#fdba74] transition hover:bg-[#ea580c]/20 disabled:opacity-50"
                 >
                   {chip}
                 </button>
@@ -1763,7 +1763,7 @@ export function Dashboard({
                   <select
                     value={manualExercise}
                     onChange={(event) => setManualExercise(event.target.value)}
-                    className="min-h-[44px] rounded-xl border border-white/10 bg-[#0b1018] px-2 py-1 text-xs"
+                    className="min-h-[44px] rounded-xl border border-white/10 bg-[#191918] px-2 py-1 text-xs"
                     aria-label="Manual exercise"
                   >
                     {MANUAL_EXERCISES.map((exercise) => (
@@ -1801,7 +1801,7 @@ export function Dashboard({
                         holdSeconds: exercise.hold ? manualReps : null,
                       });
                     }}
-                    className="min-h-[44px] rounded-full bg-[#C8F135] px-3 py-1 text-xs font-bold text-[#0A0C10] focus-visible:ring-2 focus-visible:ring-emerald-400"
+                    className="min-h-[44px] rounded-xl bg-[#ea580c] px-3 py-1 text-xs font-bold text-white focus-visible:ring-2 focus-visible:ring-emerald-400"
                   >
                     Log
                   </button>
@@ -1827,20 +1827,20 @@ export function Dashboard({
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   placeholder='Type a set: "aaj 8 pull ups kiye…"'
-                  className="min-h-[44px] flex-1 rounded-2xl border border-white/10 bg-[#0b1018] px-4 py-2 text-base outline-none focus:border-[#C8F135]"
+                  className="min-h-[44px] flex-1 rounded-2xl border border-white/10 bg-[#191918] px-4 py-2 text-base outline-none focus:border-[#ea580c]"
                 />
                 <button
                   type="button"
                   disabled={lidBusy}
                   onClick={() => void autoDetectLanguage()}
-                  className="min-h-[44px] shrink-0 rounded-full border border-[#C8F135]/40 bg-[#C8F135]/10 px-3 text-xs font-bold text-[#eaffb0] focus-visible:ring-2 focus-visible:ring-[#C8F135]/50 disabled:opacity-50"
+                  className="min-h-[44px] shrink-0 rounded-full border border-[#ea580c]/40 bg-[#ea580c]/10 px-3 text-xs font-bold text-[#fdba74] focus-visible:ring-2 focus-visible:ring-[#ea580c]/50 disabled:opacity-50"
                 >
                   {lidBusy ? "Detecting…" : "Auto-Detect"}
                 </button>
                 <button
                   type="submit"
                   disabled={busy || !draft.trim()}
-                  className="min-h-[44px] w-full whitespace-nowrap rounded-2xl bg-[#C8F135] px-4 py-2 text-sm font-bold text-[#0A0C10] focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-50 sm:w-auto"
+                  className="min-h-[44px] w-full whitespace-nowrap rounded-2xl bg-[#ea580c] px-4 py-2 text-sm font-bold text-white focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-50 sm:w-auto"
                 >
                   Log set
                 </button>
@@ -1854,8 +1854,8 @@ export function Dashboard({
               </p>
             ) : null}
             {coach ? (
-              <div className="mt-3 rounded-2xl border border-white/10 bg-[#12151C] px-4 py-2 text-sm leading-6 text-[#F4F6F8]">
-                <p className="text-[10px] uppercase tracking-[0.2em] text-[#C8F135]">Coach reply</p>
+              <div className="mt-3 rounded-2xl border border-white/10 bg-[#191918] px-4 py-2 text-sm leading-6 text-[#f5f4f0]">
+                <p className="text-[10px] uppercase tracking-[0.2em] text-[#ea580c]">Coach reply</p>
                 <p className="mt-1">{coachReplyText ?? (doubtResult?.answer ?? coach.coachCue)}</p>
               </div>
             ) : null}
@@ -1864,13 +1864,13 @@ export function Dashboard({
         ) : null}
 
         {view === "tree" ? (
-        <section className="rq-card rounded-[28px] p-5 md:p-6">
+        <section className="rq-card rounded-2xl p-5 md:p-6">
           <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <h2 className="font-[family-name:var(--font-bebas)] text-4xl leading-none text-[#F8FAFC]">
                 Skills
               </h2>
-              <p className="mt-1 text-sm text-[#94A0B4]">Tap a node to practice, verify, or log sets.</p>
+              <p className="mt-1 text-sm text-[#9b9993]">Tap a node to practice, verify, or log sets.</p>
             </div>
             {roadmapSubView === "list" ? (
               <div className="flex flex-wrap gap-2">
@@ -1887,7 +1887,7 @@ export function Dashboard({
                     }}
                     className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                       track === item.id
-                        ? "bg-[#C8F135] text-[#0A0C10]"
+                        ? "bg-[#ea580c] text-white"
                         : "border border-white/10 bg-white/5 text-[#c5d0e0]"
                     }`}
                   >
@@ -1942,8 +1942,8 @@ export function Dashboard({
               onBossSet={handleRoadmapBossSet}
             />
 
-            <div className="mt-5 rounded-3xl border border-white/8 bg-black/20 p-4">
-              <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Exercise Library</p>
+            <div className="mt-5 rounded-2xl border border-white/8 bg-black/20 p-4">
+              <p className="text-xs uppercase tracking-[0.2em] text-[#ea580c]">Exercise Library</p>
               <div className="mt-3 grid gap-2 md:grid-cols-3">
                 <input
                   value={libraryQuery}
@@ -1953,7 +1953,7 @@ export function Dashboard({
                   }}
                   aria-label="Search exercise name or muscle"
                   placeholder="Search name or muscle"
-                  className="min-h-[44px] rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm"
+                  className="min-h-[44px] rounded-2xl border border-white/10 bg-[#191918] px-3 py-2 text-sm"
                 />
                 <input
                   value={libraryMuscle}
@@ -1963,12 +1963,12 @@ export function Dashboard({
                   }}
                   aria-label="Filter by muscle group"
                   placeholder="Muscle, e.g. abdominals"
-                  className="min-h-[44px] rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm"
+                  className="min-h-[44px] rounded-2xl border border-white/10 bg-[#191918] px-3 py-2 text-sm"
                 />
                 <select
                   value={libraryLevel}
                   onChange={(event) => setLibraryLevel(event.target.value)}
-                  className="rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm"
+                  className="rounded-2xl border border-white/10 bg-[#191918] px-3 py-2 text-sm"
                 >
                   <option value="">Any level</option>
                   <option value="beginner">Beginner</option>
@@ -1985,7 +1985,7 @@ export function Dashboard({
                     className="rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-left text-sm"
                   >
                     <span className="font-semibold">{exercise.name}</span>
-                    <span className="block text-xs text-[#94A0B4]">
+                    <span className="block text-xs text-[#9b9993]">
                       {exercise.level} · {exercise.primaryMuscles.join(", ")}
                     </span>
                   </button>
@@ -1998,7 +1998,7 @@ export function Dashboard({
                 <button
                   type="button"
                   onClick={() => setLibraryShowAll(true)}
-                  className="mt-2 min-h-[44px] rounded-full border border-white/15 px-4 text-xs font-semibold text-[#C8F135]"
+                  className="mt-2 min-h-[44px] rounded-full border border-white/15 px-4 text-xs font-semibold text-[#ea580c]"
                 >
                   Show all ({libraryHits.length})
                 </button>
@@ -2010,7 +2010,7 @@ export function Dashboard({
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button
                       type="button"
-                      className="rounded-full border border-[#C8F135]/40 px-3 py-1 text-xs text-[#C8F135]"
+                      className="rounded-full border border-[#ea580c]/40 px-3 py-1 text-xs text-[#ea580c]"
                       onClick={() => {
                         setSelectedNodeId(selectedNode.id);
                         void fetch("/api/translate", {
@@ -2029,7 +2029,7 @@ export function Dashboard({
                     </button>
                     <button
                       type="button"
-                      className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#0A0C10]"
+                      className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#111110]"
                       onClick={() =>
                         void runCoachLoop(
                           `Give a regression and form fix for ${libraryPick.name}. ${libraryPick.instructions[0] ?? ""}`,
@@ -2042,7 +2042,7 @@ export function Dashboard({
                     {libraryExerciseTutorial ? (
                       <button
                         type="button"
-                        className="rounded-full bg-[#C8F135] px-3 py-1 text-xs font-bold text-[#0A0B0E]"
+                        className="rounded-xl bg-[#ea580c] px-3 py-1 text-xs font-bold text-white"
                         onClick={() => setLibraryTutorialOpen(libraryExerciseTutorial)}
                       >
                         Watch tutorial
@@ -2123,7 +2123,7 @@ function QuestRing({ progress }: { progress: number }) {
         cx="44"
         cy="44"
         r={radius}
-        stroke="#C8F135"
+        stroke="#ea580c"
         strokeWidth="8"
         fill="none"
         strokeDasharray={circumference}
@@ -2131,7 +2131,7 @@ function QuestRing({ progress }: { progress: number }) {
         strokeLinecap="round"
         transform="rotate(-90 44 44)"
       />
-      <text x="44" y="49" textAnchor="middle" fill="#f4f7fb" fontSize="16" fontWeight="700">
+      <text x="44" y="49" textAnchor="middle" fill="#f5f4f0" fontSize="16" fontWeight="700">
         {progress}%
       </text>
     </svg>
@@ -2141,7 +2141,7 @@ function QuestRing({ progress }: { progress: number }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl bg-white/5 px-3 py-3">
-      <p className="text-xs text-[#94A0B4]">{label}</p>
+      <p className="text-xs text-[#9b9993]">{label}</p>
       <p className="mt-1 text-lg font-semibold">{value}</p>
     </div>
   );
@@ -2167,19 +2167,19 @@ function NodeDetail({
   onAsk: () => void;
 }) {
   return (
-    <aside className="rounded-3xl border border-white/8 bg-black/20 p-5">
-      <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">{node.track}</p>
+    <aside className="rounded-2xl border border-white/8 bg-black/20 p-5">
+      <p className="text-xs uppercase tracking-[0.2em] text-[#ea580c]">{node.track}</p>
       <h3 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl">{node.name}</h3>
       <p className="mt-2 text-sm text-[#c5d0e0]">{node.unlockBenchmark}</p>
       <div className="mt-4 space-y-3 text-sm">
         <DetailList title="Form cues" items={node.formCues} />
         <DetailList title="Common mistakes" items={node.commonMistakes} />
         <p>
-          <span className="text-[#94A0B4]">Regression · </span>
+          <span className="text-[#9b9993]">Regression · </span>
           {node.regression}
         </p>
         <p>
-          <span className="text-[#94A0B4]">Mobility prep · </span>
+          <span className="text-[#9b9993]">Mobility prep · </span>
           {mobilityFor(node)}
         </p>
       </div>
@@ -2190,7 +2190,7 @@ function NodeDetail({
           onAsk();
         }}
       >
-        <label htmlFor="skill-node-doubt" className="text-xs text-[#94A0B4]">
+        <label htmlFor="skill-node-doubt" className="text-xs text-[#9b9993]">
           Ask RepQuest Coach
         </label>
         <textarea
@@ -2199,19 +2199,19 @@ function NodeDetail({
           onChange={(event) => onDoubtChange(event.target.value)}
           rows={3}
           placeholder="Why do my last pull-up reps turn into kips?"
-          className="w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm outline-none focus:border-[#C8F135]"
+          className="w-full rounded-2xl border border-white/10 bg-[#191918] px-3 py-2 text-sm outline-none focus:border-[#ea580c]"
         />
         <button
           type="submit"
           disabled={busy || !doubt.trim()}
-          className="w-full rounded-2xl bg-white px-4 py-2 text-sm font-bold text-[#0A0C10] disabled:opacity-50"
+          className="w-full rounded-2xl bg-white px-4 py-2 text-sm font-bold text-[#111110] disabled:opacity-50"
         >
           Ask AI Coach
         </button>
         <button
           type="button"
           onClick={onTranslate}
-          className="w-full rounded-2xl border border-[#C8F135]/40 px-4 py-2 text-sm font-semibold text-[#C8F135]"
+          className="w-full rounded-2xl border border-[#ea580c]/40 px-4 py-2 text-sm font-semibold text-[#ea580c]"
         >
           Translate cues
         </button>
@@ -2223,7 +2223,7 @@ function NodeDetail({
           </ul>
         ) : null}
         {ragNodeIds.length ? (
-          <p className="text-xs text-[#94A0B4]">
+          <p className="text-xs text-[#9b9993]">
             Retrieved nodes · {formatRagSourceLabels(ragNodeIds).join(", ")}
           </p>
         ) : null}
@@ -2247,12 +2247,12 @@ function OverviewStatTile({
     <div className="min-w-0">
       <div className="flex items-center gap-1.5">
         {icon}
-        <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">
+        <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-[#9b9993]">
           {label}
         </p>
       </div>
       <div className="mt-0.5 flex items-baseline gap-1">
-        <p className="text-lg font-semibold text-[#F4F6F8]">{value}</p>
+        <p className="text-lg font-semibold text-[#f5f4f0]">{value}</p>
         {hint ? hint : null}
       </div>
     </div>
@@ -2275,7 +2275,7 @@ function CoachPersonaPills({
           onClick={() => onChange(id)}
           className={`min-h-[36px] shrink-0 rounded-full px-3 py-1.5 text-[10px] font-semibold ${
             persona === id
-              ? "bg-[#C8F135] text-[#0A0C10]"
+              ? "bg-[#ea580c] text-white"
               : "rq-btn-secondary border-0"
           }`}
         >
@@ -2289,7 +2289,7 @@ function CoachPersonaPills({
 function DetailList({ title, items }: { title: string; items: string[] }) {
   return (
     <div>
-      <p className="mb-1 text-[#94A0B4]">{title}</p>
+      <p className="mb-1 text-[#9b9993]">{title}</p>
       <ul className="list-disc space-y-1 pl-5">
         {items.map((item) => (
           <li key={item}>{item}</li>

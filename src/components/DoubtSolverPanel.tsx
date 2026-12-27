@@ -160,8 +160,8 @@ export function DoubtSolverPanel({
   }
 
   return (
-    <section className="rq-card mb-5 overflow-x-hidden rounded-[28px] p-4">
-      <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Ask Coach / Doubt Solver</p>
+    <section className="rq-card mb-5 overflow-x-hidden rounded-2xl p-4">
+      <p className="text-xs uppercase tracking-[0.24em] text-[#ea580c]">Ask Coach / Doubt Solver</p>
       <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl">Grounded calisthenics answers</h2>
       <div className="rq-pill-scroll mt-3">
         {POPULAR_DOUBTS.map((doubt) => (
@@ -169,7 +169,7 @@ export function DoubtSolverPanel({
             key={doubt}
             type="button"
             onClick={() => void ask(doubt)}
-            className="min-h-[44px] shrink-0 rounded-full border border-[#C8F135]/25 bg-[#C8F135]/10 px-3 py-2 text-xs text-[#eaffb0]"
+            className="min-h-[44px] shrink-0 rounded-full border border-[#ea580c]/25 bg-[#ea580c]/10 px-3 py-2 text-xs text-[#fdba74]"
           >
             {doubt}
           </button>
@@ -187,7 +187,7 @@ export function DoubtSolverPanel({
           onChange={(event) => setQuestion(event.target.value)}
           aria-label="Ask a form or progression doubt"
           placeholder="Ask a form or progression doubt"
-          className="min-h-[44px] flex-1 rounded-2xl border border-white/10 bg-[#0b1018] px-4 py-2 text-base outline-none focus:border-[#C8F135]"
+          className="min-h-[44px] flex-1 rounded-2xl border border-white/10 bg-[#191918] px-4 py-2 text-base outline-none focus:border-[#ea580c]"
         />
         <button
           type="button"
@@ -200,7 +200,7 @@ export function DoubtSolverPanel({
         <button
           type="submit"
           disabled={busy || !question.trim()}
-          className="min-h-[44px] rounded-2xl bg-[#C8F135] px-4 py-2 text-sm font-bold text-[#0A0C10] disabled:opacity-50"
+          className="min-h-[44px] rounded-2xl bg-[#ea580c] px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
         >
           Ask Coach
         </button>
@@ -215,7 +215,7 @@ export function DoubtSolverPanel({
           <p className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-3 text-sm leading-6 text-emerald-50">
             {result.answer}
           </p>
-          <p className="text-xs text-[#94A0B4]">Suggested drill · {result.suggestedDrill}</p>
+          <p className="text-xs text-[#9b9993]">Suggested drill · {result.suggestedDrill}</p>
           <div className="rq-pill-scroll">
             {result.citations.map((citation) => (
               <button
@@ -223,7 +223,7 @@ export function DoubtSolverPanel({
                 type="button"
                 title={citation.reason}
                 onClick={() => setQuestion(`${citation.name}: ${citation.reason}`)}
-                className="min-h-[44px] shrink-0 rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs text-[#eaffb0]"
+                className="min-h-[44px] shrink-0 rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs text-[#fdba74]"
               >
                 {citation.name}
               </button>
@@ -233,7 +233,7 @@ export function DoubtSolverPanel({
             type="button"
             disabled={busy}
             onClick={() => void hearAnswer()}
-            className="min-h-[44px] rounded-full border border-[#C8F135]/40 px-4 py-2 text-sm font-semibold text-[#C8F135] disabled:opacity-50"
+            className="min-h-[44px] rounded-full border border-[#ea580c]/40 px-4 py-2 text-sm font-semibold text-[#ea580c] disabled:opacity-50"
           >
             {playing ? "Playing answer" : "Hear answer"}
           </button>

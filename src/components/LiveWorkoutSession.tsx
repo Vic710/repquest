@@ -138,9 +138,9 @@ function SetProgressDots({
 }) {
   if (setsInExercise <= 1) return null;
   return (
-    <p className="mt-2 text-center text-lg tracking-widest text-[#94A0B4]" aria-label={`Set ${setNumber} of ${setsInExercise}`}>
+    <p className="mt-2 text-center text-lg tracking-widest text-[#9b9993]" aria-label={`Set ${setNumber} of ${setsInExercise}`}>
       {Array.from({ length: setsInExercise }, (_, index) => (
-        <span key={index} className={index + 1 === setNumber ? "text-[#C8F135]" : "text-white/25"}>
+        <span key={index} className={index + 1 === setNumber ? "text-[#ea580c]" : "text-white/25"}>
           {index + 1 === setNumber ? "●" : "○"}{" "}
         </span>
       ))}
@@ -178,7 +178,7 @@ function RestCountdownRing({
         cx="70"
         cy="70"
         r={radius}
-        stroke="#C8F135"
+        stroke="#ea580c"
         strokeWidth="8"
         fill="none"
         strokeLinecap="round"
@@ -190,7 +190,7 @@ function RestCountdownRing({
         x="70"
         y="76"
         textAnchor="middle"
-        fill="#F4F6F8"
+        fill="#f5f4f0"
         fontSize="22"
         fontWeight="700"
         className="tabular-nums"
@@ -577,11 +577,11 @@ export function LiveWorkoutSession({
   if (workout.phase === "complete") {
     return (
       <SessionShell title={formatActiveWorkoutTitle(session.title)} onBack={onEnd}>
-        <section className="rq-card rounded-[28px] border border-white/[0.08] bg-[#12151C] p-5">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C8F135]">
+        <section className="rq-card rounded-2xl border border-white/[0.08] bg-[#191918] p-5">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ea580c]">
             Workout complete
           </p>
-          <h2 className="mt-2 font-[family-name:var(--font-bebas)] text-4xl leading-none text-[#F4F6F8]">
+          <h2 className="mt-2 font-[family-name:var(--font-bebas)] text-4xl leading-none text-[#f5f4f0]">
             Strong session
           </h2>
           <dl className="mt-6 grid grid-cols-2 gap-3 text-sm">
@@ -609,7 +609,7 @@ export function LiveWorkoutSession({
               else void fetch("/api/state").then((r) => r.ok && r.json()).then((s) => s && onComplete(s as AthleteSnapshot));
               onEnd();
             }}
-            className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#C8F135] px-4 text-base font-bold text-[#0A0C10]"
+            className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#ea580c] px-4 text-base font-bold text-white"
           >
             <ShareIcon size={18} />
             Done
@@ -624,11 +624,11 @@ export function LiveWorkoutSession({
       <header className="shrink-0 border-b border-white/[0.08] px-4 py-3">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-[#F4F6F8]">
+            <p className="truncate text-sm font-semibold text-[#f5f4f0]">
               Exercise {header.exerciseIndex} of {header.exerciseCount} · Set {header.setNumber}{" "}
               of {header.setsInExercise}
             </p>
-            <p className="text-xs tabular-nums text-[#94A0B4]">{elapsed} elapsed</p>
+            <p className="text-xs tabular-nums text-[#9b9993]">{elapsed} elapsed</p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <button
@@ -642,7 +642,7 @@ export function LiveWorkoutSession({
             <button
               type="button"
               onClick={() => setConfirmEnd(true)}
-              className="min-h-[44px] rounded-full border border-white/[0.08] px-3 text-xs font-bold text-[#94A0B4]"
+              className="min-h-[44px] rounded-full border border-white/[0.08] px-3 text-xs font-bold text-[#9b9993]"
             >
               End
             </button>
@@ -650,7 +650,7 @@ export function LiveWorkoutSession({
         </div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
           <div
-            className="h-full rounded-full bg-[#C8F135] transition-[width]"
+            className="h-full rounded-xl bg-[#ea580c] transition-[width]"
             style={{ width: `${progress.pct}%` }}
           />
         </div>
@@ -658,19 +658,19 @@ export function LiveWorkoutSession({
 
       <section className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-4">
         {workout.phase === "active" && flat ? (
-          <div className="rq-card rounded-[28px] border border-white/[0.08] bg-[#12151C] p-5">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
+          <div className="rq-card rounded-2xl border border-white/[0.08] bg-[#191918] p-5">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9b9993]">
               Current exercise
             </p>
-            <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none text-[#F4F6F8]">
+            <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none text-[#f5f4f0]">
               {flat.exerciseName}
             </h2>
             <SetProgressDots setNumber={header.setNumber} setsInExercise={header.setsInExercise} />
-            <p className="mt-2 text-base text-[#94A0B4]">
+            <p className="mt-2 text-base text-[#9b9993]">
               Target · {targetLabelForSet(flat)}
             </p>
             {hardSetCoach ? (
-              <p className="mt-2 rounded-full border border-[#C8F135]/30 bg-[#C8F135]/10 px-3 py-1.5 text-xs font-medium text-[#C8F135]">
+              <p className="mt-2 rounded-full border border-[#ea580c]/30 bg-[#ea580c]/10 px-3 py-1.5 text-xs font-medium text-[#ea580c]">
                 Tough set — try 1 rep fewer or tap Easier
               </p>
             ) : null}
@@ -683,11 +683,11 @@ export function LiveWorkoutSession({
                 isHold,
               );
               return beat.kind !== "first" ? (
-                <p className="mt-2 inline-flex rounded-full border border-[#C8F135]/40 bg-[#C8F135]/10 px-3 py-1 text-xs font-semibold text-[#C8F135]">
+                <p className="mt-2 inline-flex rounded-full border border-[#ea580c]/40 bg-[#ea580c]/10 px-3 py-1 text-xs font-semibold text-[#ea580c]">
                   {beat.label}
                 </p>
               ) : (
-                <p className="mt-2 text-xs text-[#94A0B4]">{beat.label}</p>
+                <p className="mt-2 text-xs text-[#9b9993]">{beat.label}</p>
               );
             })()}
             {movement ? (
@@ -699,7 +699,7 @@ export function LiveWorkoutSession({
                       pauseAndSave();
                       onOpenForm(movement);
                     }}
-                    className="min-h-[44px] rounded-full border border-white/[0.08] px-3 font-semibold text-[#C8F135]"
+                    className="min-h-[44px] rounded-full border border-white/[0.08] px-3 font-semibold text-[#ea580c]"
                   >
                     See form
                   </button>
@@ -711,7 +711,7 @@ export function LiveWorkoutSession({
                       pauseAndSave();
                       onOpenVerify(movement);
                     }}
-                    className="min-h-[44px] rounded-full border border-white/[0.08] px-3 font-semibold text-[#C8F135]"
+                    className="min-h-[44px] rounded-full border border-white/[0.08] px-3 font-semibold text-[#ea580c]"
                   >
                     Verify video
                   </button>
@@ -728,17 +728,17 @@ export function LiveWorkoutSession({
                       setHoldCountdown(3);
                       setHoldPhase("countdown");
                     }}
-                    className="min-h-[48px] w-full rounded-full border border-white/15 bg-transparent text-sm font-bold text-[#F4F6F8]"
+                    className="min-h-[48px] w-full rounded-full border border-white/15 bg-transparent text-sm font-bold text-[#f5f4f0]"
                   >
                     Start hold
                   </button>
                 ) : null}
                 {holdPhase === "countdown" ? (
                   <div className="text-center">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9b9993]">
                       Get ready
                     </p>
-                    <p className="mt-1 font-[family-name:var(--font-bebas)] text-5xl tabular-nums text-[#C8F135]">
+                    <p className="mt-1 font-[family-name:var(--font-bebas)] text-5xl tabular-nums text-[#ea580c]">
                       {holdCountdown || "Go!"}
                     </p>
                   </div>
@@ -778,12 +778,12 @@ export function LiveWorkoutSession({
                 +
               </button>
             </div>
-            <p className="mt-2 text-center text-sm text-[#94A0B4]">
+            <p className="mt-2 text-center text-sm text-[#9b9993]">
               {flat.targetHoldSeconds ? "Seconds on hold" : "Reps this set"}
             </p>
 
             <div className="mt-4">
-              <p className="mb-2 text-center text-[10px] font-semibold uppercase tracking-[0.16em] text-[#94A0B4]">
+              <p className="mb-2 text-center text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9b9993]">
                 Effort (RPE)
               </p>
               <div className="flex flex-wrap justify-center gap-2">
@@ -794,8 +794,8 @@ export function LiveWorkoutSession({
                     onClick={() => setSelectedRpe(option.value)}
                     className={`min-h-[44px] rounded-full px-3 text-xs font-semibold ${
                       selectedRpe === option.value
-                        ? "bg-[#C8F135] text-[#0A0C10]"
-                        : "border border-white/[0.08] text-[#94A0B4]"
+                        ? "bg-[#ea580c] text-white"
+                        : "border border-white/[0.08] text-[#9b9993]"
                     }`}
                   >
                     {option.label}
@@ -808,7 +808,7 @@ export function LiveWorkoutSession({
               type="button"
               disabled={busy || recording}
               onClick={() => void voiceLogSet()}
-              className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-white/[0.08] px-4 text-sm font-semibold text-[#F4F6F8]"
+              className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-white/[0.08] px-4 text-sm font-semibold text-[#f5f4f0]"
             >
               <MicIcon size={16} />
               {recording ? "Listening…" : "Voice log"}
@@ -818,7 +818,7 @@ export function LiveWorkoutSession({
               <button
                 type="button"
                 onClick={() => setWorkout((state) => skipCurrentExercise(state))}
-                className="min-h-[44px] flex-1 text-sm font-semibold text-[#94A0B4]"
+                className="min-h-[44px] flex-1 text-sm font-semibold text-[#9b9993]"
               >
                 Skip exercise
               </button>
@@ -826,13 +826,13 @@ export function LiveWorkoutSession({
                 <button
                   type="button"
                   onClick={() => setWorkout((state) => swapCurrentExerciseForEasier(state))}
-                  className="min-h-[44px] flex-1 rounded-full border border-[#C8F135]/40 text-sm font-semibold text-[#C8F135]"
+                  className="min-h-[44px] flex-1 rounded-full border border-[#ea580c]/40 text-sm font-semibold text-[#ea580c]"
                 >
                   Easier
                 </button>
               ) : null}
             </div>
-            {voiceNote ? <p className="mt-2 text-xs text-[#94A0B4]">{voiceNote}</p> : null}
+            {voiceNote ? <p className="mt-2 text-xs text-[#9b9993]">{voiceNote}</p> : null}
             {tapCueText ? (
               <button
                 type="button"
@@ -844,20 +844,20 @@ export function LiveWorkoutSession({
                     }
                   });
                 }}
-                className="mt-2 min-h-[44px] w-full rounded-full border border-[#C8F135]/40 text-sm font-bold text-[#C8F135]"
+                className="mt-2 min-h-[44px] w-full rounded-full border border-[#ea580c]/40 text-sm font-bold text-[#ea580c]"
               >
                 Tap speaker to play voice cue
               </button>
             ) : null}
           </div>
         ) : (
-          <div className="rq-card rounded-[28px] border border-white/[0.08] bg-[#12151C] p-5 text-center">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
+          <div className="rq-card rounded-2xl border border-white/[0.08] bg-[#191918] p-5 text-center">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9b9993]">
               Rest
             </p>
             {restXpBurst != null ? (
               <p
-                className="mt-2 inline-flex animate-pulse rounded-full bg-[#C8F135] px-4 py-1.5 text-sm font-bold tabular-nums text-[#0A0C10]"
+                className="mt-2 inline-flex animate-pulse rounded-xl bg-[#ea580c] px-4 py-1.5 text-sm font-bold tabular-nums text-white"
                 role="status"
               >
                 +{restXpBurst} XP
@@ -878,7 +878,7 @@ export function LiveWorkoutSession({
                   }}
                   className={`min-h-[44px] rounded-full px-4 text-sm font-semibold ${
                     restRemaining === seconds
-                      ? "bg-[#C8F135] text-[#0A0C10]"
+                      ? "bg-[#ea580c] text-white"
                       : "border border-white/[0.08]"
                   }`}
                 >
@@ -897,13 +897,13 @@ export function LiveWorkoutSession({
               <button
                 type="button"
                 onClick={() => setWorkout((state) => skipRest(state))}
-                className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full border border-[#C8F135]/40 text-sm font-bold text-[#C8F135]"
+                className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full border border-[#ea580c]/40 text-sm font-bold text-[#ea580c]"
               >
                 <SkipForwardIcon size={16} />
                 Skip rest
               </button>
             </div>
-            <p className="mt-4 text-sm text-[#94A0B4]">
+            <p className="mt-4 text-sm text-[#9b9993]">
               Up next: {nextUpLabel(workout) ?? "Final stretch"}
             </p>
           </div>
@@ -911,12 +911,12 @@ export function LiveWorkoutSession({
       </section>
 
       {workout.phase === "active" ? (
-        <div className="sticky bottom-0 border-t border-white/[0.08] bg-[#0A0C10]/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md">
+        <div className="sticky bottom-0 border-t border-white/[0.08] bg-[#111110]/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md">
           <button
             type="button"
             disabled={busy}
             onClick={() => void completeSet()}
-            className="min-h-[52px] w-full rounded-full bg-[#C8F135] px-4 text-base font-bold text-[#0A0C10] disabled:opacity-50"
+            className="min-h-[52px] w-full rounded-xl bg-[#ea580c] px-4 text-base font-bold text-white disabled:opacity-50"
           >
             {busy ? "Saving…" : "Complete set"}
           </button>
@@ -925,9 +925,9 @@ export function LiveWorkoutSession({
 
       {confirmEnd ? (
         <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-4 sm:items-center">
-          <div className="w-full max-w-sm rounded-[28px] border border-white/10 bg-[#12151C] p-5">
+          <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#191918] p-5">
             <p className="text-lg font-semibold">End workout?</p>
-            <p className="mt-1 text-sm text-[#94A0B4]">
+            <p className="mt-1 text-sm text-[#9b9993]">
               Pause saves progress. End clears this session from your device.
             </p>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row">
@@ -978,14 +978,14 @@ function SessionShell({
 }) {
   return (
     <div
-      className="fixed inset-0 z-[75] flex max-w-full flex-col overflow-x-hidden bg-[#0A0C10]"
+      className="fixed inset-0 z-[75] flex max-w-full flex-col overflow-x-hidden bg-[#111110]"
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
-      <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-white/[0.08] bg-[#0A0C10]/95 px-3 py-2 backdrop-blur-md">
+      <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-white/[0.08] bg-[#111110]/95 px-3 py-2 backdrop-blur-md">
         {onBack ? <OverlayBackButton onClose={onBack} label="Leave workout" /> : null}
-        <p className="min-w-0 flex-1 truncate text-sm font-semibold text-[#F4F6F8]">{title}</p>
+        <p className="min-w-0 flex-1 truncate text-sm font-semibold text-[#f5f4f0]">{title}</p>
       </div>
       {children}
     </div>
@@ -995,8 +995,8 @@ function SessionShell({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] px-3 py-2">
-      <dt className="text-[10px] uppercase tracking-wider text-[#94A0B4]">{label}</dt>
-      <dd className="text-lg font-semibold tabular-nums text-[#F4F6F8]">{value}</dd>
+      <dt className="text-[10px] uppercase tracking-wider text-[#9b9993]">{label}</dt>
+      <dd className="text-lg font-semibold tabular-nums text-[#f5f4f0]">{value}</dd>
     </div>
   );
 }

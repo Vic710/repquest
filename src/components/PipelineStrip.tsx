@@ -23,10 +23,10 @@ export function PipelineStrip({ pipeline }: { pipeline: CoachPipelineState }) {
             stage.state === "done"
               ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-200"
               : stage.state === "active"
-                ? "border-[#C8F135]/50 bg-[#C8F135]/10 text-[#eaffb0]"
+                ? "border-[#ea580c]/50 bg-[#ea580c]/10 text-[#fdba74]"
                 : stage.state === "error"
                   ? "border-red-400/40 bg-red-500/10 text-red-200"
-                  : "border-white/10 bg-white/5 text-[#94A0B4]"
+                  : "border-white/10 bg-white/5 text-[#9b9993]"
           }`}
         >
           <p className="font-semibold">{stage.label}</p>
@@ -51,9 +51,9 @@ export function ToolsDeveloperPanel({
 }) {
   const pipeline = useCoachPipelineSubscription();
   return (
-    <div className="mt-4 rounded-2xl border border-white/[0.08] bg-[#0A0C10]/60 p-3">
-      <p className="text-sm font-semibold text-[#F4F6F8]">About</p>
-      <p className="mt-1 text-xs text-[#94A0B4]">
+    <div className="mt-4 rounded-2xl border border-white/[0.08] bg-[#111110]/60 p-3">
+      <p className="text-sm font-semibold text-[#f5f4f0]">About</p>
+      <p className="mt-1 text-xs text-[#9b9993]">
         RepQuest uses Sarvam AI for voice, coaching, and translation while you train.
       </p>
       <p className="mt-1 text-[10px] text-[#64748b]">
@@ -65,7 +65,7 @@ export function ToolsDeveloperPanel({
       <button
         type="button"
         onClick={onResetDemo}
-        className="mt-3 min-h-[44px] w-full rounded-full border border-white/10 px-4 text-xs font-semibold text-[#F4F6F8] hover:border-[#C8F135]"
+        className="mt-3 min-h-[44px] w-full rounded-full border border-white/10 px-4 text-xs font-semibold text-[#f5f4f0] hover:border-[#ea580c]"
       >
         Reset demo state
       </button>

@@ -26,8 +26,8 @@ const WASM_ROOT = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wa
 const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 
-const SURFACE = "#12151C";
-const ACCENT = "#C8F135";
+const SURFACE = "#191918";
+const ACCENT = "#ea580c";
 
 const CONNECTIONS: [number, number][] = [
   [11, 12],
@@ -325,17 +325,17 @@ export function VideoVerifyPanel({
     FORM_MOVEMENTS.find((item) => item.id === movement)?.label ?? exercise;
 
   return (
-    <article className="mt-4 rounded-[24px] border border-white/10 bg-[#12151C] p-4">
+    <article className="mt-4 rounded-2xl border border-white/10 bg-[#191918] p-4">
       <MotionHeader movementLabel={movementLabel} exercise={exercise} />
 
-      <h3 className="font-[family-name:var(--font-bebas)] text-2xl tracking-wide text-[#f4f7fb]">
+      <h3 className="font-[family-name:var(--font-bebas)] text-2xl tracking-wide text-[#f5f4f0]">
         Verify set video
       </h3>
       <p className="mt-1 text-sm leading-relaxed text-[#93a0b5]">{status}</p>
 
       <div
         className={`mt-4 rounded-2xl border border-dashed px-4 py-6 text-center transition-colors ${
-          dragOver ? "border-[#C8F135] bg-[#C8F135]/5" : "border-white/15 bg-black/20"
+          dragOver ? "border-[#ea580c] bg-[#ea580c]/5" : "border-white/15 bg-black/20"
         }`}
         onDragOver={(event) => {
           event.preventDefault();
@@ -352,7 +352,7 @@ export function VideoVerifyPanel({
         <p className="text-sm text-[#c5d0e0]">Drag a workout clip here</p>
         <p className="mt-1 text-xs text-[#93a0b5]">MP4 · WebM · MOV · up to 50 MB</p>
         <div className="mt-3 flex flex-wrap justify-center gap-2">
-          <label className="inline-flex min-h-[44px] cursor-pointer items-center rounded-full bg-[#C8F135] px-4 text-xs font-bold text-[#090c12]">
+          <label className="inline-flex min-h-[44px] cursor-pointer items-center rounded-xl bg-[#ea580c] px-4 text-xs font-bold text-[#090c12]">
             Choose from library
             <input
               type="file"
@@ -368,7 +368,7 @@ export function VideoVerifyPanel({
             type="button"
             disabled={analyzing}
             onClick={startSampleClip}
-            className="min-h-[44px] rounded-full border border-[#C8F135]/40 px-4 text-xs font-semibold text-[#C8F135] disabled:opacity-50"
+            className="min-h-[44px] rounded-full border border-[#ea580c]/40 px-4 text-xs font-semibold text-[#ea580c] disabled:opacity-50"
           >
             Try sample clip
           </button>
@@ -403,7 +403,7 @@ export function VideoVerifyPanel({
           style={{ minHeight: sampleMode || analyzing || sampleCanvasPinned ? 220 : 0 }}
         />
         {analyzing ? (
-          <span className="absolute right-3 top-3 rounded-full bg-[#C8F135]/90 px-2 py-0.5 text-[10px] font-bold uppercase text-[#090c12]">
+          <span className="absolute right-3 top-3 rounded-xl bg-[#ea580c]/90 px-2 py-0.5 text-[10px] font-bold uppercase text-[#090c12]">
             Analyzing
           </span>
         ) : null}
@@ -413,7 +413,7 @@ export function VideoVerifyPanel({
         <button
           type="button"
           onClick={startSampleClip}
-          className="mt-2 min-h-[44px] w-full rounded-full border border-white/15 bg-white/[0.06] px-4 text-xs font-semibold text-[#F4F6F8] sm:w-auto"
+          className="mt-2 min-h-[44px] w-full rounded-full border border-white/15 bg-white/[0.06] px-4 text-xs font-semibold text-[#f5f4f0] sm:w-auto"
         >
           Replay sample
         </button>
@@ -435,10 +435,10 @@ export function VideoVerifyPanel({
       />
 
       {result ? (
-        <div className="mt-4 rounded-2xl border border-[#C8F135]/30 bg-[#C8F135]/8 p-4">
+        <div className="mt-4 rounded-2xl border border-[#ea580c]/30 bg-[#ea580c]/8 p-4">
           <div className="flex flex-wrap items-center gap-2">
             {result.isVerified ? <VerifiedSetPill formScore={result.avgFormScore} /> : null}
-            <p className="text-sm font-semibold tabular-nums text-[#f4f7fb]">
+            <p className="text-sm font-semibold tabular-nums text-[#f5f4f0]">
               {result.isVerified ? "Verified" : "Not verified"} · {result.reps}{" "}
               {movement === "plank" ? "hold reps" : movementLabel} · {result.avgFormScore}% form
               {result.isVerified ? " · +50% XP" : ""}
@@ -449,7 +449,7 @@ export function VideoVerifyPanel({
               type="button"
               disabled={busy || !result.isVerified}
               onClick={() => onLogVerified(result)}
-              className="min-h-[44px] rounded-full bg-[#C8F135] px-4 text-xs font-bold text-[#090c12] disabled:opacity-50"
+              className="min-h-[44px] rounded-xl bg-[#ea580c] px-4 text-xs font-bold text-[#090c12] disabled:opacity-50"
             >
               Log verified set
             </button>
@@ -476,7 +476,7 @@ function MotionHeader({
   exercise: string;
 }) {
   return (
-    <p className="text-xs uppercase tracking-[0.22em] text-[#C8F135]">
+    <p className="text-xs uppercase tracking-[0.22em] text-[#ea580c]">
       Proof of rep · {movementLabel} · {exercise}
     </p>
   );
@@ -517,7 +517,7 @@ function MotionHud({
       </div>
       <div className="col-span-3 h-1.5 overflow-hidden rounded-full bg-white/10">
         <div
-          className="h-full rounded-full bg-[#C8F135] transition-[width]"
+          className="h-full rounded-xl bg-[#ea580c] transition-[width]"
           style={{ width: `${Math.round(analyzeProgress * 100)}%` }}
         />
       </div>

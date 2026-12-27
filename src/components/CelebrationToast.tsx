@@ -16,7 +16,7 @@ function CelebrationMark({ kind }: { kind: CelebrationKind }) {
   const className =
     kind === "quest"
       ? "inline-block align-middle mr-1 text-[var(--warning)]"
-      : "inline-block align-middle mr-1 text-[#C8F135]";
+      : "inline-block align-middle mr-1 text-[#ea580c]";
   switch (kind) {
     case "pr":
     case "rank":
@@ -53,8 +53,8 @@ export function CelebrationToast({
       <div
         className={`rq-celebration-toast relative min-w-0 overflow-hidden rounded-2xl border px-3 py-2.5 text-center text-xs font-bold sm:text-sm ${
           punchy
-            ? "border-[#C8F135]/55 bg-[#12151C] text-[#C8F135]"
-            : "border-white/[0.08] bg-[#12151C]/95 text-[#F4F6F8]"
+            ? "border-[#ea580c]/55 bg-[#191918] text-[#ea580c]"
+            : "border-white/[0.08] bg-[#191918]/95 text-[#f5f4f0]"
         }`}
       >
         {kinds.map((kind) => (

@@ -36,15 +36,15 @@ function StatusIcon({
   verified: boolean;
 }) {
   if (verified) {
-    return <ShieldIcon size={16} className="shrink-0 text-[#C8F135]" aria-hidden />;
+    return <ShieldIcon size={16} className="shrink-0 text-[#ea580c]" aria-hidden />;
   }
   if (status === "unlocked") {
-    return <CheckCircleIcon size={16} className="shrink-0 text-[#C8F135]" aria-hidden />;
+    return <CheckCircleIcon size={16} className="shrink-0 text-[#ea580c]" aria-hidden />;
   }
   if (status === "in_progress" || status === "available") {
-    return <TargetIcon size={16} className="shrink-0 text-[#C8F135]" aria-hidden />;
+    return <TargetIcon size={16} className="shrink-0 text-[#ea580c]" aria-hidden />;
   }
-  return <TargetIcon size={16} className="shrink-0 text-[#94A0B4]" aria-hidden />;
+  return <TargetIcon size={16} className="shrink-0 text-[#9b9993]" aria-hidden />;
 }
 
 function progressCaption(entry: SkillRoadmapEntry): string {
@@ -127,12 +127,12 @@ export function SkillRoadmapPanel({
 
   return (
     <div className="overflow-x-hidden">
-      <div className="mb-4 flex rounded-xl border border-white/[0.08] bg-[#0A0C10]/50 p-1">
+      <div className="mb-4 flex rounded-xl border border-white/[0.08] bg-[#111110]/50 p-1">
         <button
           type="button"
           onClick={() => setView("web")}
           className={`min-h-[44px] flex-1 rounded-lg px-3 text-sm font-semibold ${
-            view === "web" ? "bg-[#C8F135] text-[#0A0C10]" : "text-[#c5d0e0]"
+            view === "web" ? "bg-[#ea580c] text-white" : "text-[#c5d0e0]"
           }`}
         >
           Skill Web
@@ -141,7 +141,7 @@ export function SkillRoadmapPanel({
           type="button"
           onClick={() => setView("list")}
           className={`min-h-[44px] flex-1 rounded-lg px-3 text-sm font-semibold ${
-            view === "list" ? "bg-[#C8F135] text-[#0A0C10]" : "text-[#c5d0e0]"
+            view === "list" ? "bg-[#ea580c] text-white" : "text-[#c5d0e0]"
           }`}
         >
           List
@@ -222,8 +222,8 @@ export function SkillRoadmapView({
             <div
               className={`overflow-hidden rounded-2xl border transition ${
                 selectedRow
-                  ? "border-[#C8F135]/40 bg-[#12151C]"
-                  : "border-white/[0.08] bg-[#12151C]/60"
+                  ? "border-[#ea580c]/40 bg-[#191918]"
+                  : "border-white/[0.08] bg-[#191918]/60"
               }`}
             >
               <button
@@ -238,19 +238,19 @@ export function SkillRoadmapView({
                   <span
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ${
                       entry.status === "unlocked"
-                        ? "bg-[var(--accent-soft)] text-[#C8F135]"
+                        ? "bg-[var(--accent-soft)] text-[#ea580c]"
                         : entry.status === "in_progress" || entry.status === "available"
-                          ? "bg-[#C8F135]/15 text-[#C8F135]"
-                          : "bg-white/[0.06] text-[#94A0B4]"
+                          ? "bg-[#ea580c]/15 text-[#ea580c]"
+                          : "bg-white/[0.06] text-[#9b9993]"
                     }`}
                   >
                     {index + 1}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-[#F4F6F8]">{node.name}</span>
+                      <span className="font-semibold text-[#f5f4f0]">{node.name}</span>
                       <StatusIcon status={entry.status} verified={entry.videoVerified} />
-                      <span className="text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">
+                      <span className="text-[10px] font-semibold uppercase tracking-wide text-[#9b9993]">
                         {statusLabel(entry.status)}
                       </span>
                       {tutorial ? (
@@ -260,23 +260,23 @@ export function SkillRoadmapView({
                             event.stopPropagation();
                             setActiveTutorial(tutorial);
                           }}
-                          className="ml-auto rounded-lg border border-[#C8F135]/40 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#C8F135]"
+                          className="ml-auto rounded-lg border border-[#ea580c]/40 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#ea580c]"
                         >
                           Tutorial
                         </button>
                       ) : null}
                     </span>
-                    <span className="mt-0.5 block text-xs text-[#94A0B4]">
+                    <span className="mt-0.5 block text-xs text-[#9b9993]">
                       Target · {entry.benchmarkLabel}
                     </span>
                     <span className="mt-2 block">
-                      <span className="flex items-center justify-between text-[10px] uppercase tracking-wide text-[#94A0B4]">
+                      <span className="flex items-center justify-between text-[10px] uppercase tracking-wide text-[#9b9993]">
                         <span>Progress</span>
                         <span className="tabular-nums">{progressCaption(entry)}</span>
                       </span>
                       <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-white/10">
                         <span
-                          className="block h-full rounded-full bg-[#C8F135] transition-[width]"
+                          className="block h-full rounded-xl bg-[#ea580c] transition-[width]"
                           style={{ width: `${Math.round(entry.progress * 100)}%` }}
                         />
                       </span>
@@ -319,7 +319,7 @@ function NodeActionBar({
 }) {
   return (
     <div className="border-t border-white/[0.08] px-3 pb-3 pt-2">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#94A0B4]">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9b9993]">
         Quick actions
       </p>
       <div className="mt-2 flex w-full max-w-full flex-col gap-2">
@@ -350,7 +350,7 @@ function NodeActionBar({
         </button>
       </div>
       {!entry.formMovementId ? (
-        <p className="mt-2 text-[11px] leading-snug text-[#94A0B4]">
+        <p className="mt-2 text-[11px] leading-snug text-[#9b9993]">
           Video verify works for push, pull, squat, dip, and plank on the Form tab.
         </p>
       ) : null}

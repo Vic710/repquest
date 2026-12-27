@@ -27,7 +27,7 @@ export function ClonedVoiceToggle({
       <button
         type="button"
         onClick={onCloneClick}
-        className={`min-h-[40px] rounded-full border border-white/[0.08] px-3 text-xs font-semibold text-[#94A0B4] hover:border-[#C8F135]/40 hover:text-[#C8F135] ${className}`}
+        className={`min-h-[40px] rounded-full border border-white/[0.08] px-3 text-xs font-semibold text-[#9b9993] hover:border-[#ea580c]/40 hover:text-[#ea580c] ${className}`}
       >
         Clone my voice
       </button>
@@ -38,7 +38,7 @@ export function ClonedVoiceToggle({
 
   return (
     <div
-      className={`inline-flex min-h-[40px] items-center rounded-full border border-white/[0.08] bg-[#0A0B0E] p-1 text-xs font-semibold ${className}`}
+      className={`inline-flex min-h-[40px] items-center rounded-full border border-white/[0.08] bg-[#111110] p-1 text-xs font-semibold ${className}`}
       role="group"
       aria-label="Coaching voice"
     >
@@ -46,7 +46,7 @@ export function ClonedVoiceToggle({
         type="button"
         onClick={() => setClonedVoiceEnabled(false)}
         className={`rounded-full px-3 py-2 ${
-          !useClone ? "bg-[#C8F135] text-[#0A0B0E]" : "text-[#94A0B4]"
+          !useClone ? "bg-[#ea580c] text-white" : "text-[#9b9993]"
         }`}
       >
         Coach voice
@@ -55,7 +55,7 @@ export function ClonedVoiceToggle({
         type="button"
         onClick={() => setClonedVoiceEnabled(true)}
         className={`max-w-[160px] truncate rounded-full px-3 py-2 ${
-          useClone ? "bg-[#C8F135] text-[#0A0B0E]" : "text-[#94A0B4]"
+          useClone ? "bg-[#ea580c] text-white" : "text-[#9b9993]"
         }`}
         title={prefs.voiceName}
       >

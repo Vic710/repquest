@@ -94,7 +94,7 @@ export function RecoveryModeCard({
   const panel = (
     open || hideHeader ? (
         <div className={`space-y-3 ${hideHeader ? "" : "mt-3 border-t border-white/10 pt-3"}`}>
-          <label className="block text-xs text-[#94A0B4]">
+          <label className="block text-xs text-[#9b9993]">
             Sore area
             <select
               value={group}
@@ -155,10 +155,10 @@ export function RecoveryModeCard({
         onClick={() => setOpen((value) => !value)}
         className="flex min-h-[48px] w-full items-center justify-between gap-2 text-left"
       >
-        <span className="text-sm font-semibold text-[#F4F6F8]">
+        <span className="text-sm font-semibold text-[#f5f4f0]">
           Feeling sore? Switch to 5-min recovery
         </span>
-        <span className="text-[#94A0B4]">
+        <span className="text-[#9b9993]">
           {open ? <ChevronUpIcon size={18} /> : <ChevronDownIcon size={18} />}
         </span>
       </button>

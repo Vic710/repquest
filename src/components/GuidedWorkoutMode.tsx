@@ -385,14 +385,14 @@ export function GuidedWorkoutMode({
         setKey={setKey}
       />
       {activeRest ? (
-        <div className="mt-4 flex flex-col items-center gap-4 rounded-3xl border border-[#C8F135]/30 bg-[var(--accent-soft)] p-5 md:flex-row md:justify-between">
+        <div className="mt-4 flex flex-col items-center gap-4 rounded-2xl border border-[#ea580c]/30 bg-[var(--accent-soft)] p-5 md:flex-row md:justify-between">
           <RestRing
             remaining={activeRestRemaining}
             progress={restProgress}
             paused={activeRest.paused}
           />
           <div className="flex-1">
-            <p className="text-xs uppercase tracking-[0.2em] text-[#C8F135]">Live rest timer</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-[#ea580c]">Live rest timer</p>
             <p className="mt-1 text-lg font-semibold">After {activeRest.exerciseName}</p>
             <p className="mt-1 text-sm text-[#c5d0e0]">
               {activeRestRemaining > 0
@@ -401,12 +401,12 @@ export function GuidedWorkoutMode({
                   : "Breathe. The next cue plays when rest hits zero."
                 : "Rest complete. Time for the next set."}
             </p>
-            {voiceStatus ? <p className="mt-2 text-xs text-[#C8F135]">{voiceStatus}</p> : null}
+            {voiceStatus ? <p className="mt-2 text-xs text-[#ea580c]">{voiceStatus}</p> : null}
             {tapToSpeakText ? (
               <button
                 type="button"
                 onClick={() => void playVoiceCue(tapToSpeakText)}
-                className="mt-2 min-h-[44px] w-full rounded-full border border-[#C8F135]/40 text-sm font-bold text-[#C8F135]"
+                className="mt-2 min-h-[44px] w-full rounded-full border border-[#ea580c]/40 text-sm font-bold text-[#ea580c]"
               >
                 Tap speaker to play voice cue
               </button>
@@ -468,7 +468,7 @@ export function GuidedWorkoutMode({
             <button
               type="button"
               onClick={() => void playVoiceCue(activeRest.nextCue)}
-              className="rounded-full bg-[#C8F135] px-3 py-2 text-xs font-bold text-[#0A0C10]"
+              className="rounded-xl bg-[#ea580c] px-3 py-2 text-xs font-bold text-white"
             >
               Voice cue
             </button>
@@ -506,7 +506,7 @@ function RestRing({
         strokeLinecap="round"
         transform="rotate(-90 48 48)"
       />
-      <text x="48" y="53" textAnchor="middle" fill="#f4f7fb" fontSize="18" fontWeight="700">
+      <text x="48" y="53" textAnchor="middle" fill="#f5f4f0" fontSize="18" fontWeight="700">
         {remaining}s
       </text>
     </svg>
