@@ -1,4 +1,5 @@
 import {
+  attachGuestSessionIfNeeded,
   requireVerifiedCaller,
   verifiedRateLimitCallerId,
 } from "@/lib/caller";
@@ -11,6 +12,14 @@ export function capPayload(request: Request, maxBytes: number): Response | null 
   return rejectOversizedBody(request, maxBytes);
 }
 
+export function sarvamJsonResponse(
+  request: Request,
+  data: unknown,
+  init?: ResponseInit,
+): Response {
+  return attachGuestSessionIfNeeded(request, Response.json(data, init));
+}
+
 export async function guardSarvamRoute(
   request: Request,
   route: string,
@@ -18,12 +27,22 @@ export async function guardSarvamRoute(
   tier: RateLimitTier = "standard",
 ): Promise<Response | null> {
   const unauthorized = await requireVerifiedCaller(request);
-  if (unauthorized) return unauthorized;
+  if (unauthorized) {
+    return attachGuestSessionIfNeeded(request, unauthorized);
+  }
 
   const callerId = await verifiedRateLimitCallerId(request);
-  if (callerId instanceof Response) return callerId;
+  if (callerId instanceof Response) {
+    return attachGuestSessionIfNeeded(request, callerId);
+  }
 
   const oversized = capPayload(request, maxBytes);
-  if (oversized) return oversized;
-  return enforceRateLimit(route, callerId, tier);
+  if (oversized) {
+    return attachGuestSessionIfNeeded(request, oversized);
+  }
+  const limited = enforceRateLimit(route, callerId, tier);
+  if (limited) {
+    return attachGuestSessionIfNeeded(request, limited);
+  }
+  return null;
 }

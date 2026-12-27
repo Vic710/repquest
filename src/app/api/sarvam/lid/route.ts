@@ -1,4 +1,4 @@
-import { guardSarvamRoute } from "@/lib/sarvamGuard";
+import { guardSarvamRoute, sarvamJsonResponse } from "@/lib/sarvamGuard";
 import { identifyLanguage } from "@/lib/sarvamLab";
 import { readLimitedBytes } from "@/lib/rate-limit";
 
@@ -24,5 +24,5 @@ export async function POST(request: Request) {
     return Response.json({ error: "Keep LID input under 1000 characters." }, { status: 400 });
   }
 
-  return Response.json(await identifyLanguage(input));
+  return sarvamJsonResponse(request, await identifyLanguage(input));
 }

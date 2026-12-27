@@ -22,11 +22,14 @@ afterEach(() => {
 });
 
 describe("DELETE /api/logs/[id]", () => {
-  it("returns 401 in production when unauthenticated", async () => {
+  it("returns 401 in production when x-cursor-identity-v2 is forged", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("CURSOR_APP_ID", "app_test");
     const response = await deleteById(
-      new Request("http://localhost/api/logs/1730000000000-abc123", { method: "DELETE" }),
+      new Request("http://localhost/api/logs/1730000000000-abc123", {
+        method: "DELETE",
+        headers: { "x-cursor-identity-v2": "forged.token" },
+      }),
       { params: Promise.resolve({ id: "1730000000000-abc123" }) },
     );
     expect(response.status).toBe(401);

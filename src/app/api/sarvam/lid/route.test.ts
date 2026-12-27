@@ -56,12 +56,13 @@ describe("POST /api/sarvam/lid", () => {
     expect(data.source).toBe("sarvam");
   });
 
-  it("returns 401 in production when the caller is not verified", async () => {
+  it("returns 401 in production when x-cursor-identity-v2 is forged", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("CURSOR_APP_ID", "app_test");
     const response = await POST(
       new Request("http://localhost/api/sarvam/lid", {
         method: "POST",
+        headers: { "x-cursor-identity-v2": "forged.token" },
         body: JSON.stringify({ input: "hello" }),
       }),
     );

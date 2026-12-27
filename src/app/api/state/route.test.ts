@@ -85,10 +85,12 @@ describe("GET /api/state", () => {
     expect(stateB.todaySets).toHaveLength(0);
   });
 
-  it("returns 401 in production when the caller is not verified", async () => {
+  it("mints a guest session in production when Cursor identity is absent", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("CURSOR_APP_ID", "app_test");
+    vi.stubEnv("REPQUEST_SESSION_SECRET", "unit-test-session-secret");
     const response = await getState(new Request("http://localhost/api/state"));
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("set-cookie")).toContain("rq_guest=guest:");
   });
 });

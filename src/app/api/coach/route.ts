@@ -1,5 +1,6 @@
 import { getSkill } from "@/data/skill-tree";
 import {
+  attachGuestSessionIfNeeded,
   requireAthleteId,
   requireSignedInCaller,
   verifiedRateLimitCallerId,
@@ -113,8 +114,10 @@ function doubtSystemPrompt(
 
 export async function POST(request: Request) {
   const started = Date.now();
+  const done = (response: Response) =>
+    attachGuestSessionIfNeeded(request, response);
   const unauthorized = await requireSignedInCaller(request);
-  if (unauthorized) return unauthorized;
+  if (unauthorized) return done(unauthorized);
 
   try {
     const raw = await readLimitedBytes(request, 8_192);
@@ -122,21 +125,23 @@ export async function POST(request: Request) {
     const body = JSON.parse(new TextDecoder().decode(raw)) as Partial<CoachRequest>;
     const text = body.text?.trim() ?? "";
     if (!text) {
-      return Response.json({ error: "text is required" }, { status: 400 });
+      return done(Response.json({ error: "text is required" }, { status: 400 }));
     }
     if (text.length > 500) {
-      return Response.json(
-        { error: "Keep the set log or question under 500 characters." },
-        { status: 400 },
+      return done(
+        Response.json(
+          { error: "Keep the set log or question under 500 characters." },
+          { status: 400 },
+        ),
       );
     }
 
     const athleteId = await requireAthleteId(request);
-    if (athleteId instanceof Response) return athleteId;
+    if (athleteId instanceof Response) return done(athleteId);
     const rateId = await verifiedRateLimitCallerId(request);
-    if (rateId instanceof Response) return rateId;
+    if (rateId instanceof Response) return done(rateId);
     const limited = enforceRateLimit("coach", rateId, "standard");
-    if (limited) return limited;
+    if (limited) return done(limited);
     const storedProfile = ensureUserProfile(athleteId);
     const bodyPersona = (body as { coachPersona?: unknown }).coachPersona;
     const persona = isCoachPersona(bodyPersona)
@@ -156,23 +161,27 @@ export async function POST(request: Request) {
         weeklyBrief = await generateWeeklyBrief(text, language, 0.2);
       }
       if (!weeklyBrief) {
-        return Response.json({
+        return done(
+          Response.json({
+            kind: "weekly_brief" as const,
+            source: "fallback" as const,
+            weeklyBrief: null,
+            answer: "",
+            latencyMs: Date.now() - started,
+            modelUsed,
+          }),
+        );
+      }
+      return done(
+        Response.json({
           kind: "weekly_brief" as const,
-          source: "fallback" as const,
-          weeklyBrief: null,
-          answer: "",
+          source: "sarvam" as const,
+          weeklyBrief,
+          answer: formatWeeklyBriefAnswer(weeklyBrief),
           latencyMs: Date.now() - started,
           modelUsed,
-        });
-      }
-      return Response.json({
-        kind: "weekly_brief" as const,
-        source: "sarvam" as const,
-        weeklyBrief,
-        answer: formatWeeklyBriefAnswer(weeklyBrief),
-        latencyMs: Date.now() - started,
-        modelUsed,
-      });
+        }),
+      );
     }
 
     const mode = detectCoachMode(text, body.mode ?? "auto");
@@ -195,14 +204,16 @@ export async function POST(request: Request) {
         ],
       });
       const parsed = extractJsonObject(content);
-      return Response.json(
-        normalizeDoubtResult(
-          parsed,
-          primary,
-          Date.now() - started,
-          modelUsed,
-          ragNodeIds,
-          content,
+      return done(
+        Response.json(
+          normalizeDoubtResult(
+            parsed,
+            primary,
+            Date.now() - started,
+            modelUsed,
+            ragNodeIds,
+            content,
+          ),
         ),
       );
     }
@@ -221,17 +232,19 @@ export async function POST(request: Request) {
       ],
     });
     const parsed = extractJsonObject(content);
-    return Response.json(
-      normalizeSetResult(
-        parsed,
-        text,
-        primary,
-        Date.now() - started,
-        modelUsed,
-        ragNodeIds,
+    return done(
+      Response.json(
+        normalizeSetResult(
+          parsed,
+          text,
+          primary,
+          Date.now() - started,
+          modelUsed,
+          ragNodeIds,
+        ),
       ),
     );
   } catch (error) {
-    return jsonError(error);
+    return done(jsonError(error));
   }
 }

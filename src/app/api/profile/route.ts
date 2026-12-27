@@ -1,7 +1,7 @@
 import { readJsonObjectBody } from "@/lib/apiJsonBody";
-import { guardAthleteWrite } from "@/lib/apiWriteGuard";
+import { guardAthleteWrite, jsonResponse } from "@/lib/apiWriteGuard";
 import { buildAthleteSnapshot } from "@/lib/athlete-state";
-import { requireAthleteId } from "@/lib/caller";
+import { apiJson, requireAthleteId } from "@/lib/caller";
 import { dailyChallengeForDate, todayDateKey } from "@/lib/dailyChallenge";
 import { isSoreMuscleGroup } from "@/lib/recovery";
 import {
@@ -19,7 +19,8 @@ export async function GET(request: Request) {
 
   const profile = ensureUserProfile(userId);
   const today = todayDateKey();
-  return Response.json(
+  return apiJson(
+    request,
     {
       profile,
       dailyChallenge: dailyChallengeForDate(today),
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
 
   if (body.action === "completeRecovery") {
     if (!isSoreMuscleGroup(body.soreGroup)) {
-      return Response.json({ error: "soreGroup is invalid" }, { status: 400 });
+      return jsonResponse(request, { error: "soreGroup is invalid" }, { status: 400 });
     }
     const dateKey =
       typeof body.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.date)
@@ -46,7 +47,8 @@ export async function POST(request: Request) {
         : todayDateKey();
     const result = completeRecoverySession(userId, body.soreGroup, dateKey);
     const snapshot = buildAthleteSnapshot(userId);
-    return Response.json(
+    return jsonResponse(
+      request,
       {
         profile: snapshot.userProfile,
         state: snapshot,
@@ -64,7 +66,8 @@ export async function POST(request: Request) {
         : todayDateKey();
     const result = completeDailyChallenge(userId, dateKey);
     const snapshot = buildAthleteSnapshot(userId);
-    return Response.json(
+    return jsonResponse(
+      request,
       {
         profile: snapshot.userProfile,
         state: snapshot,
@@ -77,7 +80,8 @@ export async function POST(request: Request) {
 
   const saved = mergeUserProfilePatch(userId, body);
   const snapshot = buildAthleteSnapshot(userId);
-  return Response.json(
+  return jsonResponse(
+    request,
     { profile: saved, state: snapshot },
     { headers: { "Cache-Control": "private, no-store" } },
   );
