@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DELETE as deleteById } from "@/app/api/logs/[id]/route";
+import { DELETE as deleteById, PATCH as patchById } from "@/app/api/logs/[id]/route";
 import { POST as postLog } from "@/app/api/logs/route";
 import { ensureProfile, insertSetLog, resetDbForTests } from "@/lib/db";
 
@@ -100,5 +100,54 @@ describe("DELETE /api/logs/[id]", () => {
     expect(undone.deletedId).toBe(body.log.id);
     expect(undone.state.recentLogs).toHaveLength(0);
     expect(undone.state.profile.currentStreak).toBe(0);
+  });
+});
+
+describe("PATCH /api/logs/[id]", () => {
+  it("returns 400 for invalid id format", async () => {
+    const response = await patchById(
+      new Request("http://localhost/api/logs/bad", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reps: 10 }),
+      }),
+      { params: Promise.resolve({ id: "bad" }) },
+    );
+    expect(response.status).toBe(400);
+  });
+
+  it("updates owned log and returns recomputed state", async () => {
+    const logged = await postLog(
+      new Request("http://localhost/api/logs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          exerciseName: "Push-Ups",
+          exerciseId: "push-standard",
+          reps: 10,
+          sets: 1,
+          source: "manual",
+          rpe: 7,
+        }),
+      }),
+    );
+    const body = (await logged.json()) as { log: { id: string } };
+
+    const response = await patchById(
+      new Request(`http://localhost/api/logs/${body.log.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reps: 15, rpe: 9 }),
+      }),
+      { params: Promise.resolve({ id: body.log.id }) },
+    );
+    expect(response.status).toBe(200);
+    const patched = (await response.json()) as {
+      log: { reps: number; rpe: number | null };
+      state: { recentLogs: { reps: number }[] };
+    };
+    expect(patched.log.reps).toBe(15);
+    expect(patched.log.rpe).toBe(9);
+    expect(patched.state.recentLogs[0]?.reps).toBe(15);
   });
 });

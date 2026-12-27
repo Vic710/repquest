@@ -54,6 +54,7 @@ export function ProgressJourney({
   onDeleteLog?: (logId: string) => void;
 }) {
   const [exportStatus, setExportStatus] = useState("");
+  const [patchedSnapshot, setPatchedSnapshot] = useState<AthleteSnapshot | null>(null);
 
   if (!snapshot) {
     return (
@@ -63,7 +64,7 @@ export function ProgressJourney({
     );
   }
 
-  const hydrated = snapshot;
+  const hydrated = patchedSnapshot ?? snapshot;
   const coachLanguage: LanguageCode = isLanguageCode(language ?? "")
     ? (language as LanguageCode)
     : hydrated.player.language;
@@ -107,7 +108,11 @@ export function ProgressJourney({
 
   return (
     <section className="space-y-3">
-      <ProgressAnalytics snapshot={snapshot} onDeleteLog={onDeleteLog} />
+      <ProgressAnalytics
+        snapshot={hydrated}
+        onDeleteLog={onDeleteLog}
+        onLogPatched={(state) => setPatchedSnapshot(state)}
+      />
 
       <Collapse
         title="30-day consistency"

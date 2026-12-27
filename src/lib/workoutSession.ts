@@ -26,6 +26,7 @@ export interface WorkoutSession {
   setIndex: number;
   phase: WorkoutSessionPhase;
   restRemainingSec: number;
+  restEndsAtMs: number | null;
   entryValue: number;
   completedSets: number;
   totalReps: number;
@@ -102,6 +103,7 @@ export function createWorkoutSession(
     setIndex: 0,
     phase: flat.length === 0 ? "complete" : "active",
     restRemainingSec: 0,
+    restEndsAtMs: null,
     entryValue: defaultEntryForSet(first),
     completedSets: 0,
     totalReps: 0,
@@ -122,6 +124,22 @@ export function getSessionProgress(session: WorkoutSession): SessionProgress {
     totalXp: session.totalXp,
     prsHit: session.prsHit,
   };
+}
+
+export function withSyncedRest(session: WorkoutSession): WorkoutSession {
+  if (session.phase !== "resting" || session.restEndsAtMs == null) {
+    return session;
+  }
+  const restRemainingSec = Math.max(
+    0,
+    Math.ceil((session.restEndsAtMs - Date.now()) / 1000),
+  );
+  if (restRemainingSec === session.restRemainingSec) return session;
+  return { ...session, restRemainingSec };
+}
+
+export function restSecondsRemaining(session: WorkoutSession): number {
+  return withSyncedRest(session).restRemainingSec;
 }
 
 export function setEntryValue(session: WorkoutSession, value: number): WorkoutSession {
@@ -162,15 +180,19 @@ export function completeCurrentSet(
       setIndex: nextIndex,
       phase: "complete",
       restRemainingSec: 0,
+      restEndsAtMs: null,
     };
   }
 
+  const restSec = current.restSec;
+  const restEndsAtMs = Date.now() + restSec * 1000;
   return {
     ...session,
     ...nextTotals,
     setIndex: nextIndex,
     phase: "resting",
-    restRemainingSec: current.restSec,
+    restRemainingSec: restSec,
+    restEndsAtMs,
     entryValue: defaultEntryForSet(session.flat[nextIndex]),
   };
 }
@@ -194,6 +216,7 @@ export function skipCurrentExercise(session: WorkoutSession): WorkoutSession {
       setIndex: nextIndex,
       phase: "complete",
       restRemainingSec: 0,
+      restEndsAtMs: null,
     };
   }
 
@@ -202,38 +225,56 @@ export function skipCurrentExercise(session: WorkoutSession): WorkoutSession {
     setIndex: nextIndex,
     phase: "active",
     restRemainingSec: 0,
+    restEndsAtMs: null,
     entryValue: defaultEntryForSet(session.flat[nextIndex]),
   };
 }
 
 export function adjustRestTimer(session: WorkoutSession, deltaSec: number): WorkoutSession {
   if (session.phase !== "resting") return session;
+  const currentLeft = restSecondsRemaining(session);
+  const next = Math.max(0, currentLeft + deltaSec);
   return {
     ...session,
-    restRemainingSec: Math.max(0, session.restRemainingSec + deltaSec),
+    restRemainingSec: next,
+    restEndsAtMs: Date.now() + next * 1000,
   };
 }
 
 export function setRestDuration(session: WorkoutSession, seconds: number): WorkoutSession {
   if (session.phase !== "resting") return session;
   const next = Math.max(0, Math.round(seconds));
-  return { ...session, restRemainingSec: next };
+  return {
+    ...session,
+    restRemainingSec: next,
+    restEndsAtMs: Date.now() + next * 1000,
+  };
 }
 
 export function tickRestTimer(session: WorkoutSession): WorkoutSession {
-  if (session.phase !== "resting" || session.restRemainingSec <= 0) return session;
-  return adjustRestTimer(session, -1);
+  if (session.phase !== "resting") return session;
+  if (session.restEndsAtMs != null) {
+    return withSyncedRest(session);
+  }
+  if (session.restRemainingSec <= 0) return session;
+  const next = Math.max(0, session.restRemainingSec - 1);
+  return {
+    ...session,
+    restRemainingSec: next,
+    restEndsAtMs: Date.now() + next * 1000,
+  };
 }
 
 function advanceToActiveSet(session: WorkoutSession): WorkoutSession {
   if (session.setIndex >= session.flat.length) {
-    return { ...session, phase: "complete", restRemainingSec: 0 };
+    return { ...session, phase: "complete", restRemainingSec: 0, restEndsAtMs: null };
   }
   const next = session.flat[session.setIndex];
   return {
     ...session,
     phase: "active",
     restRemainingSec: 0,
+    restEndsAtMs: null,
     entryValue: defaultEntryForSet(next),
   };
 }
