@@ -64,6 +64,17 @@ describe("POST /api/skills", () => {
     expect(payload.state.skillProgress["pull-ups"]).toBe("mastered");
   });
 
+  it("rejects an unknown skill node id", async () => {
+    const response = await postSkill(
+      new Request("http://localhost/api/skills", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nodeId: "not-a-real-node", status: "mastered" }),
+      }),
+    );
+    expect(response.status).toBe(400);
+  });
+
   it("rejects a missing node or status", async () => {
     const response = await postSkill(
       new Request("http://localhost/api/skills", {

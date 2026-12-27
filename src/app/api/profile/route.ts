@@ -1,3 +1,5 @@
+import { readJsonObjectBody } from "@/lib/apiJsonBody";
+import { guardAthleteWrite } from "@/lib/apiWriteGuard";
 import { buildAthleteSnapshot } from "@/lib/athlete-state";
 import { requireAthleteId } from "@/lib/caller";
 import { dailyChallengeForDate, todayDateKey } from "@/lib/dailyChallenge";
@@ -28,10 +30,11 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const userId = await requireAthleteId(request);
+  const userId = await guardAthleteWrite(request, "profile");
   if (userId instanceof Response) return userId;
 
-  const body = (await request.json()) as Record<string, unknown>;
+  const body = await readJsonObjectBody(request, 8_192);
+  if (body instanceof Response) return body;
 
   if (body.action === "completeRecovery") {
     if (!isSoreMuscleGroup(body.soreGroup)) {

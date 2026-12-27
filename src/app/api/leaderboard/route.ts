@@ -1,12 +1,23 @@
+import { readJsonObjectBody } from "@/lib/apiJsonBody";
+import { guardAthleteWrite } from "@/lib/apiWriteGuard";
 import { requireAthleteId } from "@/lib/caller";
 import { listLeaderboardEntries, upsertLeaderboardEntry } from "@/lib/db";
+import { mapPublicLeaderboardEntries } from "@/lib/leaderboard";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
+  const userId = await requireAthleteId(request);
+  if (userId instanceof Response) {
+    return userId;
+  }
+
   const url = new URL(request.url);
   const verifiedOnly = url.searchParams.get("verifiedOnly") === "1";
-  const entries = listLeaderboardEntries({ verifiedOnly });
+  const entries = mapPublicLeaderboardEntries(
+    listLeaderboardEntries({ verifiedOnly }),
+    userId,
+  );
   return Response.json(
     { entries },
     { headers: { "Cache-Control": "private, no-store" } },
@@ -14,16 +25,14 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const userId = await requireAthleteId(request);
+  const userId = await guardAthleteWrite(request, "leaderboard");
   if (userId instanceof Response) {
     return userId;
   }
 
-  let body: Record<string, unknown>;
-  try {
-    body = (await request.json()) as Record<string, unknown>;
-  } catch {
-    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+  const body = await readJsonObjectBody(request, 8_192);
+  if (body instanceof Response) {
+    return body;
   }
 
   const handle = typeof body.handle === "string" ? body.handle : "";
@@ -60,8 +69,17 @@ export async function POST(request: Request) {
     }
   }
 
+  const entries = mapPublicLeaderboardEntries(
+    listLeaderboardEntries({ verifiedOnly: false }),
+    userId,
+  );
+
+  if ("error" in result) {
+    return Response.json({ error: "Unable to save leaderboard entry" }, { status: 500 });
+  }
+
   return Response.json({
-    entry: result,
-    entries: listLeaderboardEntries({ verifiedOnly: false }),
+    entry: mapPublicLeaderboardEntries([result], userId)[0],
+    entries,
   });
 }

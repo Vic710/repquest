@@ -5,6 +5,7 @@ import {
   getIgnoringPopCountForTests,
   getLastPopStateStoppedForTests,
   getOverlayStackDepthForTests,
+  getLastHistoryUrlForTests,
   navigateAppTab,
   registerOverlayClose,
   registerOverlayOpen,
@@ -190,5 +191,38 @@ describe("rqBackNav screen stack", () => {
     commitAppScreen({ rqTab: "tree" });
     simulatePopStateForTests({ rqTab: "dashboard", rqSeq: 0 });
     expect(getLastPopStateStoppedForTests()).toBe(true);
+  });
+
+  it("syncs ?tab= query on history writes without breaking stack navigation", () => {
+    resetRqBackNavForTests();
+    const locationStub = new URL("http://localhost/?other=1");
+    vi.stubGlobal("location", locationStub);
+    vi.stubGlobal("history", {
+      state: { rqTab: "dashboard", rqSeq: 0 },
+      pushState: vi.fn((state: unknown, _title: string, url?: string) => {
+        (history as { state: unknown }).state = state;
+        if (typeof url === "string") {
+          locationStub.href = `http://localhost${url.startsWith("/") ? url : `/${url}`}`;
+        }
+      }),
+      replaceState: vi.fn((state: unknown, _title: string, url?: string) => {
+        (history as { state: unknown }).state = state;
+        if (typeof url === "string") {
+          locationStub.href = `http://localhost${url.startsWith("/") ? url : `/${url}`}`;
+        }
+      }),
+      back: vi.fn(),
+    });
+
+    seedAppHistory({ rqTab: "dashboard" });
+    expect(getLastHistoryUrlForTests()).toBe("/?other=1");
+
+    navigateAppTab("tree");
+    expect(history.pushState).toHaveBeenCalled();
+    expect(getLastHistoryUrlForTests()).toContain("tab=skills");
+    expect(getLastHistoryUrlForTests()).toContain("other=1");
+
+    navigateAppTab("dashboard");
+    expect(getLastHistoryUrlForTests()).toBe("/?other=1");
   });
 });

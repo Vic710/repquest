@@ -21,6 +21,19 @@ afterEach(() => {
 });
 
 describe("POST /api/onboarding", () => {
+  it("returns 400 for malformed JSON", async () => {
+    const response = await postOnboarding(
+      new Request("http://localhost/api/onboarding", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{bad",
+      }),
+    );
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { error: string };
+    expect(body.error).toBe("Invalid JSON body");
+  });
+
   it("saves goal, level, and dailyTargetSets", async () => {
     const response = await postOnboarding(
       new Request("http://localhost/api/onboarding", {
