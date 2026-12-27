@@ -12,10 +12,14 @@ describe("next.config security", () => {
     expect(pathRule).toBeDefined();
     const csp = pathRule?.headers.find((header) => header.key === "Content-Security-Policy");
     expect(csp?.value).toBe(CONTENT_SECURITY_POLICY);
-    expect(csp?.value).toContain("frame-ancestors 'none'");
+    expect(csp?.value).toContain("frame-ancestors 'self'");
+    expect(csp?.value).toContain("https://*.grok.bot");
+    expect(csp?.value).toContain("https://*.cursor.com");
     expect(csp?.value).toContain("frame-src");
     expect(csp?.value).toContain("https://www.youtube-nocookie.com");
     const nosniff = pathRule?.headers.find((header) => header.key === "X-Content-Type-Options");
     expect(nosniff?.value).toBe("nosniff");
+    const xfo = pathRule?.headers.find((header) => header.key === "X-Frame-Options");
+    expect(xfo).toBeUndefined();
   });
 });
