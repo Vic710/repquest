@@ -53,11 +53,15 @@ describe("tutorialMoves", () => {
   });
 
   it("lowers camera target for floor drills", () => {
-    expect(cameraLookTarget("push-up")[1]).toBeCloseTo(0.35, 2);
+    expect(cameraLookTarget("push-up")).toEqual([0, 0.35, 0]);
+    expect(cameraLookTarget("plank")).toEqual([0, 0.35, 0]);
+    expect(cameraLookTarget("pike-push-up")).toEqual([0, 0.35, 0]);
     expect(cameraLookTarget("squat")[1]).toBeCloseTo(0.85, 2);
-    const floorSide = cameraPresetForMove("side", "plank");
-    expect(floorSide.target[1]).toBeCloseTo(0.35, 2);
-    expect(floorSide.position[1]).toBeLessThan(CAMERA_PRESETS.side.position[1]);
+    for (const move of ["push-up", "plank", "pike-push-up"] as const) {
+      const side = cameraPresetForMove("side", move);
+      expect(side.target).toEqual([0, 0.35, 0]);
+      expect(side.position[1]).toBeLessThan(CAMERA_PRESETS.side.position[1]);
+    }
   });
 
   it("poses each move with props and plausible joint motion", () => {
@@ -69,8 +73,12 @@ describe("tutorialMoves", () => {
     }
     expect(poseFor("pull-up", 0).prop).toBe("pullup-bar");
     expect(poseFor("push-up", 0).bodyRotX).toBeCloseTo(-Math.PI / 2, 1);
-    expect(poseFor("push-up", 0).bodyOffsetZ).toBeLessThan(-0.5);
-    expect(poseFor("plank", 0).bodyOffsetZ).toBeLessThan(-0.5);
+    expect(horizontalBodyOffsetZ(-Math.PI / 2)).toBeCloseTo(0.95, 2);
+    expect(poseFor("push-up", 0).bodyOffsetZ).toBeCloseTo(0.95, 2);
+    expect(poseFor("plank", 0).bodyOffsetZ).toBeCloseTo(0.95, 2);
+    const pike = poseFor("pike-push-up", 0);
+    expect(pike.bodyOffsetZ).toBeCloseTo(horizontalBodyOffsetZ(pike.bodyRotX), 2);
+    expect(pike.bodyOffsetZ).toBeGreaterThan(0.5);
     expect(horizontalBodyOffsetZ(0)).toBe(0);
     expect(poseFor("handstand", 0).bodyRotX).toBeCloseTo(Math.PI, 1);
     expect(poseFor("plank", 0.25).bodyRotX).toBeCloseTo(-Math.PI / 2, 1);

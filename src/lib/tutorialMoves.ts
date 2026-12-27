@@ -262,12 +262,11 @@ function rad(deg: number): number {
   return (deg * Math.PI) / 180;
 }
 
-/** Pulls prone / pike figures back on Z after bodyRotX so side view stays centered on the mat. */
+/** Counter Z drift when rotating the torso (rotateX(-90°) sends local +Y to world −Z). */
 export function horizontalBodyOffsetZ(bodyRotX: number): number {
   const tilt = Math.abs(bodyRotX);
   if (tilt < 0.55) return 0;
-  const t = Math.min(1, (tilt - 0.55) / (Math.PI / 2 - 0.55));
-  return -0.75 * t;
+  return -0.95 * Math.sin(bodyRotX);
 }
 
 export function poseFor(move: TutorialMove, phase: number): TutorialPose {
