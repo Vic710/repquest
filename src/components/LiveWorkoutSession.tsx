@@ -34,6 +34,7 @@ import {
 } from "@/lib/workoutPersistence";
 import { canEasierSwap, swapCurrentExerciseForEasier } from "@/lib/workoutRegression";
 import { useScreenWakeLock } from "@/lib/useScreenWakeLock";
+import { triggerHaptic } from "@/lib/haptics";
 import {
   adjustEntryValue,
   setEntryValue,
@@ -439,6 +440,7 @@ export function LiveWorkoutSession({
     const upcoming = syncedWorkout.flat[syncedWorkout.setIndex];
     void (async () => {
       playRestChime();
+      triggerHaptic("tick");
       if (upcoming) {
         await playRestCue(
           upcoming.exerciseName,

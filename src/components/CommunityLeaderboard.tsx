@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { fetchCachedJson, peekCached, cacheKeyForUrl } from "@/lib/clientFetchCache";
 import type { PublicLeaderboardEntry } from "@/lib/leaderboard";
 
 export function CommunityLeaderboard() {
@@ -14,16 +15,26 @@ export function CommunityLeaderboard() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async (filterVerified: boolean) => {
-    setLoading(true);
+    const query = filterVerified ? "?verifiedOnly=1" : "";
+    const url = `/api/leaderboard${query}`;
+    const cached = peekCached<{ entries: PublicLeaderboardEntry[] }>(cacheKeyForUrl(url));
+    if (cached?.entries) {
+      setEntries(cached.entries);
+      setLoading(false);
+      setError(null);
+    } else {
+      setLoading(true);
+    }
     try {
-      const query = filterVerified ? "?verifiedOnly=1" : "";
-      const response = await fetch(`/api/leaderboard${query}`);
-      if (!response.ok) throw new Error("Could not load leaderboard");
-      const data = (await response.json()) as { entries: PublicLeaderboardEntry[] };
+      const data = await fetchCachedJson<{ entries: PublicLeaderboardEntry[] }>(url);
+      if (!data) throw new Error("Could not load leaderboard");
       setEntries(data.entries ?? []);
+      setError(null);
     } catch {
-      setEntries([]);
-      setError("Leaderboard unavailable right now.");
+      if (!cached?.entries) {
+        setEntries([]);
+        setError("Leaderboard unavailable right now.");
+      }
     } finally {
       setLoading(false);
     }

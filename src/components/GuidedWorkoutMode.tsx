@@ -288,6 +288,7 @@ export function GuidedWorkoutMode({
 
   useEffect(() => {
     if (!restCueText) return;
+    triggerHaptic("tick");
     window.dispatchEvent(
       new CustomEvent("repquest:announce", { detail: "Rest complete. Time for the next set." }),
     );

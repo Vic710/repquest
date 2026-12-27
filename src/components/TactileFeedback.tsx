@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { triggerHaptic } from "@/lib/haptics";
 
 let lastRippleAt = 0;
-let lastHapticAt = 0;
 
 function prefersReducedMotion(): boolean {
   if (typeof window === "undefined") return false;
@@ -55,10 +53,6 @@ export function TactileFeedback() {
       if (now - lastRippleAt > 40) {
         lastRippleAt = now;
         spawnRipple(host, event.clientX, event.clientY);
-      }
-      if (now - lastHapticAt > 120) {
-        lastHapticAt = now;
-        triggerHaptic("tick");
       }
     }
 
