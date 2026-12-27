@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { CheckCircleIcon, HeartPulseIcon, MicIcon, TargetIcon } from "@/components/Icons";
 import { RecoveryModeCard } from "@/components/RecoveryModeCard";
 import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
+import { formatActiveWorkoutTitle, sessionFromPlanDay } from "@/lib/activeWorkout";
+import type { PlanDay } from "@/lib/workoutPlans";
 import { dailyChallengeForDate, isDailyChallengeComplete, todayDateKey } from "@/lib/dailyChallenge";
 import type { LanguageCode } from "@/lib/types";
 import type { CoachPersona } from "@/lib/userProfile";
@@ -33,6 +35,9 @@ export function TodaysSessionCard({
   onSpeak,
   speakBusy,
   isRecording,
+  dayOnePlan,
+  showDayOneHero,
+  onStartDayOne,
 }: {
   questSets: number;
   unlockedSkillLabel?: string | null;
@@ -60,6 +65,9 @@ export function TodaysSessionCard({
   onSpeak?: () => void;
   speakBusy?: boolean;
   isRecording?: boolean;
+  dayOnePlan?: PlanDay | null;
+  showDayOneHero?: boolean;
+  onStartDayOne?: (session: ActiveWorkoutSession) => void;
 }) {
   const today = todayDateKey();
   const challenge = dailyChallengeForDate(today);
@@ -97,8 +105,41 @@ export function TodaysSessionCard({
     });
   }
 
+  const dayOneSession =
+    dayOnePlan && showDayOneHero
+      ? sessionFromPlanDay(dayOnePlan, languageCode)
+      : null;
+
   return (
-    <section className="rq-card rounded-2xl p-4">
+    <>
+      {dayOneSession && onStartDayOne && dayOnePlan ? (
+        <section className="rq-card mb-3 rounded-2xl border border-[#C8F135]/30 bg-[#C8F135]/10 p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C8F135]">
+            Week 1 · Day 1
+          </p>
+          <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-tight text-[#F4F6F8]">
+            {formatActiveWorkoutTitle(dayOneSession.title)}
+          </h2>
+          <ul className="mt-3 space-y-1 text-sm text-[#94A0B4]">
+            {dayOnePlan.exercises.slice(0, 5).map((exercise) => (
+              <li key={exercise.exerciseId}>
+                {exercise.name} · {exercise.sets}×
+                {exercise.targetHoldSeconds
+                  ? `${exercise.targetHoldSeconds}s`
+                  : exercise.targetReps}
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={() => onStartDayOne(dayOneSession)}
+            className="rq-btn-primary mt-4 min-h-[56px] w-full rounded-2xl text-base font-bold"
+          >
+            Start Day 1
+          </button>
+        </section>
+      ) : null}
+      <section className="rq-card rounded-2xl p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-[#F4F6F8]">Today&apos;s quest</h2>
         {unlockedSkillLabel ? (
@@ -216,5 +257,6 @@ export function TodaysSessionCard({
         </div>
       ) : null}
     </section>
+    </>
   );
 }

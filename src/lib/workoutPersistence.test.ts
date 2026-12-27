@@ -5,6 +5,7 @@ import {
   PAUSED_WORKOUT_STORAGE_KEY,
   buildPausedSnapshot,
   clearPausedWorkout,
+  hydratePausedWorkoutBundle,
   loadPausedWorkout,
   savePausedWorkout,
 } from "@/lib/workoutPersistence";
@@ -63,6 +64,14 @@ describe("workoutPersistence", () => {
 
     clearPausedWorkout();
     expect(loadPausedWorkout(session)).toBeNull();
+  });
+
+  it("hydrates a resume bundle without requiring a session fingerprint", () => {
+    const workout = createWorkoutSession(exercises, 60);
+    savePausedWorkout(buildPausedSnapshot(session, workout));
+    const bundle = hydratePausedWorkoutBundle();
+    expect(bundle?.session.title).toBe("Day 1");
+    expect(bundle?.workout.flat.length).toBeGreaterThan(0);
   });
 
   it("expires snapshots older than 12 hours", () => {

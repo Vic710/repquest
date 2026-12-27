@@ -1,20 +1,11 @@
-import { CALISTHENICS_KB, getNode } from "@/data/calisthenics-kb";
-import type { SkillNode } from "@/lib/types";
+import {
+  easierRegressionNode,
+  skillNodeForExercise,
+} from "@/lib/exerciseKb";
 import type { FlatWorkoutSet, WorkoutSession } from "@/lib/workoutSession";
 import { currentFlatSet } from "@/lib/workoutSession";
 
-export function skillNodeForExercise(exerciseId: string, exerciseName: string): SkillNode | undefined {
-  return getNode(exerciseId) ?? CALISTHENICS_KB.find(
-    (node) =>
-      node.name.toLowerCase() === exerciseName.toLowerCase() ||
-      node.aliases?.some((alias) => alias.toLowerCase() === exerciseName.toLowerCase()),
-  );
-}
-
-export function easierRegressionNode(node: SkillNode): SkillNode | undefined {
-  if (!node.regression?.trim()) return undefined;
-  return CALISTHENICS_KB.find((candidate) => candidate.nextNodeId === node.id);
-}
+export { skillNodeForExercise, easierRegressionNode } from "@/lib/exerciseKb";
 
 export function swapCurrentExerciseForEasier(session: WorkoutSession): WorkoutSession {
   if (session.phase === "complete") return session;

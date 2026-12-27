@@ -74,3 +74,12 @@ export function clearPausedWorkout(): void {
     /* ignore */
   }
 }
+
+export function hydratePausedWorkoutBundle(): {
+  session: ActiveWorkoutSession;
+  workout: WorkoutSession;
+} | null {
+  const snapshot = loadPausedWorkout();
+  if (!snapshot?.session?.exercises?.length || !snapshot.workout) return null;
+  return { session: snapshot.session, workout: snapshot.workout };
+}

@@ -20,6 +20,8 @@ import { ExcuseDestroyerSheet } from "@/components/ExcuseDestroyerSheet";
 import { FormHubSegment } from "@/components/FormHubSegment";
 import { TodaysSessionCard } from "@/components/TodaysSessionCard";
 import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
+import { resolvePlanDayForAthlete } from "@/lib/athletePlan";
+import { isAthleteLevel, isResolutionGoal } from "@/lib/workoutPlans";
 import {
   IDLE_COACH_PIPELINE,
   publishCoachPipeline,
@@ -439,6 +441,15 @@ export function Dashboard({
     [journey?.todaySets],
   );
   const questSets = setsTodayCount;
+  const showDayOneHero =
+    Boolean(journey?.userProfile?.onboardingCompleted) &&
+    (journey?.completedDays?.length ?? 0) === 0;
+  const dayOnePlan = useMemo(() => {
+    if (!journey || !showDayOneHero) return null;
+    const { goal, level } = journey.profile;
+    if (!isResolutionGoal(goal) || !isAthleteLevel(level)) return null;
+    return resolvePlanDayForAthlete(goal, level, 1, journey.userProfile.equipment);
+  }, [journey, showDayOneHero]);
   const beatLastQuest = useMemo(() => {
     const history = (journey?.progressLogs ?? journey?.recentLogs ?? []).map((log) => ({
       exerciseId: log.exerciseId,
@@ -1478,6 +1489,9 @@ export function Dashboard({
             onSpeak={() => void toggleRecording()}
             speakBusy={busy && !recording}
             isRecording={recording}
+            dayOnePlan={dayOnePlan}
+            showDayOneHero={showDayOneHero}
+            onStartDayOne={onStartWorkout}
           />
         ) : null}
 

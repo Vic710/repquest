@@ -5,7 +5,8 @@ import { playCoachVoiceCue } from "@/components/coachVoicePlayback";
 import { RecoveryModeCard } from "@/components/RecoveryModeCard";
 import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
 import type { LanguageCode } from "@/lib/types";
-import type { CoachPersona } from "@/lib/userProfile";
+import type { CoachPersona, EquipmentOption } from "@/lib/userProfile";
+import { resolvePlanDayForAthlete } from "@/lib/athletePlan";
 import {
   ATHLETE_LEVELS,
   GOAL_LABELS,
@@ -57,6 +58,7 @@ export interface GuidedWorkoutModeProps {
   onStartRecovery?: (session: ActiveWorkoutSession) => void;
   onRecoveryQuickComplete?: (group: SoreMuscleGroup) => Promise<void>;
   onRecoveryAnnounce?: (message: string) => void;
+  equipment?: EquipmentOption;
 }
 
 interface RestTimerState {
@@ -170,6 +172,7 @@ export function GuidedWorkoutMode({
   onStartRecovery,
   onRecoveryQuickComplete,
   onRecoveryAnnounce,
+  equipment = "none",
 }: GuidedWorkoutModeProps) {
   const [selectedGoal, setSelectedGoal] = useState<ResolutionGoal>(resolveGoal(goal));
   const [selectedLevel, setSelectedLevel] = useState<AthleteLevel>(resolveLevel(level));
@@ -218,7 +221,10 @@ export function GuidedWorkoutMode({
     () => generateResolutionPlan(selectedGoal, selectedLevel),
     [selectedGoal, selectedLevel],
   );
-  const day = getDayWorkout(plan, selectedDay) ?? plan.days[0];
+  const day = useMemo(
+    () => resolvePlanDayForAthlete(selectedGoal, selectedLevel, selectedDay, equipment),
+    [equipment, selectedDay, selectedGoal, selectedLevel],
+  );
   const stats = getPlanCompletionStats(plan, mergedCompletedDays);
   const languageLabel =
     LANGUAGE_OPTIONS.find((option) => option.code === selectedLanguage)?.label ?? "EN";

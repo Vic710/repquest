@@ -1,11 +1,7 @@
 import type { LanguageCode } from "@/lib/types";
 import type { AthleteLevel } from "@/lib/retention";
-import {
-  generateResolutionPlan,
-  getDayWorkout,
-  type PlanDay,
-  type ResolutionGoal as PlanResolutionGoal,
-} from "@/lib/workoutPlans";
+import { resolvePlanDayForAthlete } from "@/lib/athletePlan";
+import type { PlanDay, ResolutionGoal as PlanResolutionGoal } from "@/lib/workoutPlans";
 import {
   type CoachPersona,
   type EquipmentOption,
@@ -146,11 +142,12 @@ export function onboardingMatchedSummary(draft: OnboardingDraft): string {
 }
 
 export function dayOnePlanForDraft(draft: OnboardingDraft): PlanDay {
-  const plan = generateResolutionPlan(
+  return resolvePlanDayForAthlete(
     planGoalFromPrimaryFocus(draft.primaryFocus),
     athleteLevelFromStartingPoint(draft.startingPoint),
+    1,
+    draft.equipment,
   );
-  return getDayWorkout(plan, 1) ?? plan.days[0]!;
 }
 
 export function profilePayloadFromOnboardingDraft(
