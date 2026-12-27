@@ -1992,6 +1992,12 @@ export function Dashboard({
                 </select>
               </div>
               <div className="mt-3 grid max-h-56 gap-2 overflow-auto overscroll-contain md:grid-cols-2">
+                {libraryVisibleHits.length === 0 &&
+                (libraryQuery.trim() || libraryMuscle.trim()) ? (
+                  <p className="col-span-full rounded-2xl border border-white/10 bg-white/5 px-3 py-4 text-sm text-[#9b9993]">
+                    No exercises match that search. Try a shorthand like hspu, lsit, or pushup.
+                  </p>
+                ) : null}
                 {libraryVisibleHits.map((exercise) => (
                   <button
                     key={exercise.id}

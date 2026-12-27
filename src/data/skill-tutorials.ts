@@ -1,4 +1,5 @@
 import { getSkill } from "@/data/skill-tree";
+import { fuzzyRagRank } from "@/lib/fuzzySearch";
 import { SKILL_WEB_NODES } from "@/lib/skillWeb";
 
 export interface SkillTutorial {
@@ -368,22 +369,29 @@ export function getTutorialForSkill(skillIdOrName: string): SkillTutorial | null
     }
   }
 
-  for (const node of SKILL_WEB_NODES) {
-    const labelNorm = normalizeTutorialLookupKey(node.label);
-    if (labelNorm.includes(norm) || norm.includes(labelNorm)) {
-      const fromLabel = tutorialForKey(node.id);
-      if (fromLabel) return fromLabel;
-    }
+  const webHit = fuzzyRagRank(SKILL_WEB_NODES, raw, {
+    getFields: (node) => [
+      { text: node.label, weight: 1.25 },
+      { text: node.id.replace(/-/g, " "), weight: 0.65 },
+      { text: (node.extraAliases ?? []).join(" "), weight: 1.05 },
+    ],
+    minScore: 38,
+    limit: 1,
+  })[0];
+  if (webHit) {
+    const fromLabel = tutorialForKey(webHit.item.id);
+    if (fromLabel) return fromLabel;
   }
 
-  const compact = norm.replace(/-/g, "");
-  for (const [key, tutorial] of Object.entries(SKILL_TUTORIALS)) {
-    const titleCompact = normalizeTutorialLookupKey(tutorial.title).replace(/-/g, "");
-    const keyCompact = key.replace(/-/g, "");
-    if (titleCompact.includes(compact) || compact.includes(keyCompact)) {
-      return tutorial;
-    }
-  }
+  const tutorialHit = fuzzyRagRank(Object.entries(SKILL_TUTORIALS), raw, {
+    getFields: ([key, tutorial]) => [
+      { text: tutorial.title, weight: 1.2 },
+      { text: key.replace(/-/g, " "), weight: 0.85 },
+    ],
+    minScore: 36,
+    limit: 1,
+  })[0];
+  if (tutorialHit) return tutorialHit.item[1];
 
   return null;
 }

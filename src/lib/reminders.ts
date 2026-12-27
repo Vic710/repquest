@@ -1,3 +1,4 @@
+import { scoreQueryAgainstText } from "@/lib/fuzzySearch";
 import type { AthleteGoal } from "@/lib/retention";
 import type { SkillNode, SkillTrack } from "@/lib/types";
 
@@ -272,15 +273,10 @@ export function logMatchesQuestNode(
   node: SkillNode,
 ): boolean {
   const id = (log.exerciseId ?? "").toLowerCase();
-  const name = log.exerciseName.toLowerCase();
   const nodeId = node.id.toLowerCase();
-  if (id === nodeId || id.includes(nodeId)) return true;
-  const nodeName = node.name.toLowerCase();
-  if (name.includes(nodeName) || nodeName.includes(name)) return true;
-  for (const alias of node.aliases ?? []) {
-    if (name.includes(alias.toLowerCase())) return true;
-  }
-  return false;
+  if (id && (id === nodeId || id.includes(nodeId))) return true;
+  const hay = [node.name, node.id.replace(/-/g, " "), ...(node.aliases ?? [])].join(" ");
+  return scoreQueryAgainstText(log.exerciseName, hay, 1) >= 28;
 }
 
 export function beatLastLabelForExercise(
@@ -289,11 +285,13 @@ export function beatLastLabelForExercise(
   exerciseName: string,
   isHold: boolean,
 ): BeatLastSnapshot {
-  const keyName = exerciseName.toLowerCase();
   const matches = logs.filter((log) => {
     const id = log.exerciseId?.toLowerCase() ?? "";
     if (id && id === exerciseId.toLowerCase()) return true;
-    return log.exerciseName.toLowerCase().includes(keyName) || keyName.includes(log.exerciseName.toLowerCase());
+    return (
+      scoreQueryAgainstText(exerciseName, log.exerciseName, 1) >= 28 ||
+      scoreQueryAgainstText(log.exerciseName, exerciseName, 1) >= 28
+    );
   });
   if (matches.length === 0) {
     return {
