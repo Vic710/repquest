@@ -12,37 +12,20 @@ export type TutorialMove =
   | "handstand"
   | "pistol";
 
-/** OpenGym3D moves with dedicated baked AnimationClips in their GLB. */
-export const BAKED_GLB_BY_MOVE: Partial<Record<TutorialMove, string>> = {
+/** Local OpenGym3D rigged animations (MIT + CC0 mocap). See README acknowledgements. */
+export const GLB_MODEL_BY_MOVE: Partial<Record<TutorialMove, string>> = {
   "push-up": "/models/opengym3d/push_up.glb",
   squat: "/models/opengym3d/squat.glb",
   plank: "/models/opengym3d/plank.glb",
   pistol: "/models/opengym3d/pistol_squat.glb",
 };
 
-/** @deprecated use BAKED_GLB_BY_MOVE */
-export const GLB_MODEL_BY_MOVE = BAKED_GLB_BY_MOVE;
-
-export const PROCEDURAL_OPENGYM_MOVES: TutorialMove[] = [
-  "pull-up",
-  "dip",
-  "pike-push-up",
-  "handstand",
-  "l-sit",
-];
-
-export const OPENGYM_RIG_URL = "/models/opengym3d/squat.glb";
-
-export function usesBakedOpenGymClip(move: TutorialMove): boolean {
-  return BAKED_GLB_BY_MOVE[move] !== undefined;
-}
-
 export function has3DModelForMove(move: TutorialMove): boolean {
-  return (ALL_TUTORIAL_MOVES as TutorialMove[]).includes(move);
+  return GLB_MODEL_BY_MOVE[move] !== undefined;
 }
 
-export function glbModelUrlForMove(move: TutorialMove): string {
-  return BAKED_GLB_BY_MOVE[move] ?? OPENGYM_RIG_URL;
+export function glbModelUrlForMove(move: TutorialMove): string | undefined {
+  return GLB_MODEL_BY_MOVE[move];
 }
 
 export const ALL_TUTORIAL_MOVES: TutorialMove[] = [
@@ -250,31 +233,21 @@ function glbPreviewCameraDistanceScale(move: TutorialMove): number {
   switch (move) {
     case "push-up":
     case "plank":
-    case "pike-push-up":
       return 1.24;
     case "squat":
     case "pistol":
       return 1.2;
-    case "pull-up":
-    case "handstand":
-      return 1.18;
-    case "dip":
-    case "l-sit":
-      return 1.14;
     default:
-      return 1.12;
+      return has3DModelForMove(move) ? 1.12 : 1;
   }
 }
 
 export function cameraLookTarget(move: TutorialMove): [number, number, number] {
-  if (move === "push-up" || move === "plank" || move === "pike-push-up" || move === "handstand") {
+  if (move === "push-up" || move === "plank" || move === "pike-push-up") {
     return FLOOR_TARGET;
   }
-  if (move === "pistol" || move === "l-sit") {
+  if (move === "pistol") {
     return [0, 0.55, 0];
-  }
-  if (move === "pull-up") {
-    return [0, 1.05, 0];
   }
   return UPRIGHT_TARGET;
 }
