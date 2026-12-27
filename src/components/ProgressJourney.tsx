@@ -141,41 +141,49 @@ export function ProgressJourney({
         </div>
       </Collapse>
 
-      <Collapse title="Export your data" summary="CSV workout log or JSON profile snapshot">
-        <div className="pt-2">
-          <div className="grid gap-2 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => void exportCsv()}
-              className="min-h-[44px] rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10] focus-visible:ring-2 focus-visible:ring-emerald-400"
-            >
-              Export CSV
-            </button>
-            <button
-              type="button"
-              onClick={() => void exportJson()}
-              className="min-h-[44px] rounded-full border border-white/15 px-4 text-sm font-bold focus-visible:ring-2 focus-visible:ring-emerald-400"
-            >
-              Export JSON
-            </button>
+      <Collapse
+        title="Data & settings"
+        summary="Export, calendar blocks, and training reminders"
+      >
+        <div className="space-y-4 pt-2">
+          <div>
+            <p className="text-sm font-semibold text-[#F4F6F8]">Export your data</p>
+            <p className="mt-1 text-xs text-[#94A0B4]">CSV workout log or JSON profile snapshot</p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => void exportCsv()}
+                className="min-h-[44px] rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10] focus-visible:ring-2 focus-visible:ring-emerald-400"
+              >
+                Export CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => void exportJson()}
+                className="min-h-[44px] rounded-full border border-white/15 px-4 text-sm font-bold focus-visible:ring-2 focus-visible:ring-emerald-400"
+              >
+                Export JSON
+              </button>
+            </div>
+            {exportStatus ? (
+              <p className="mt-2 text-sm text-[#94A0B4]" aria-live="polite">
+                {exportStatus}
+              </p>
+            ) : null}
           </div>
-          {exportStatus ? (
-            <p className="mt-2 text-sm text-[#94A0B4]" aria-live="polite">
-              {exportStatus}
-            </p>
-          ) : null}
-        </div>
-      </Collapse>
-
-      <Collapse title="Habit & reminders" summary="Calendar block and optional browser nudges">
-        <div className="pt-2">
-          <HabitSettingsCard
-            streak={snapshot.profile.currentStreak}
-            todaySets={todaySetCount}
-            freezeCount={snapshot.profile.streakFreezes}
-            goal={snapshot.profile.goal}
-            hideComebackPrompt
-          />
+          <div className="border-t border-white/[0.06] pt-4">
+            <p className="text-sm font-semibold text-[#F4F6F8]">Calendar & reminders</p>
+            <p className="mt-1 text-xs text-[#94A0B4]">Block time on your calendar and optional browser nudges</p>
+            <div className="mt-3">
+              <HabitSettingsCard
+                streak={snapshot.profile.currentStreak}
+                todaySets={todaySetCount}
+                freezeCount={snapshot.profile.streakFreezes}
+                goal={snapshot.profile.goal}
+                hideComebackPrompt
+              />
+            </div>
+          </div>
         </div>
       </Collapse>
 

@@ -9,9 +9,9 @@ import {
 
 export function PipelineStrip({ pipeline }: { pipeline: CoachPipelineState }) {
   const stages = [
-    { key: "stt", label: "Saaras v4 STT", state: pipeline.stt, ms: pipeline.sttMs },
-    { key: "coach", label: "Sarvam 105B Coach", state: pipeline.coach, ms: pipeline.coachMs },
-    { key: "tts", label: "Bulbul v4-flash Voice", state: pipeline.tts, ms: pipeline.ttsMs },
+    { key: "stt", label: "Listening", state: pipeline.stt, ms: pipeline.sttMs },
+    { key: "coach", label: "Coaching", state: pipeline.coach, ms: pipeline.coachMs },
+    { key: "tts", label: "Speaking", state: pipeline.tts, ms: pipeline.ttsMs },
   ] as const;
 
   return (
@@ -52,11 +52,12 @@ export function ToolsDeveloperPanel({
   const pipeline = useCoachPipelineSubscription();
   return (
     <div className="mt-4 rounded-2xl border border-white/[0.08] bg-[#0A0C10]/60 p-3">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#94A0B4]">
-        Developer
-      </p>
+      <p className="text-sm font-semibold text-[#F4F6F8]">About</p>
       <p className="mt-1 text-xs text-[#94A0B4]">
-        Saaras v4 · Sarvam 105B · Bulbul v4-flash · Mayura Translate
+        RepQuest uses Sarvam AI for voice, coaching, and translation while you train.
+      </p>
+      <p className="mt-1 text-[10px] text-[#64748b]">
+        Saaras STT · Sarvam coach · Bulbul voice · Mayura translate
       </p>
       <div className="mt-3">
         <PipelineStrip pipeline={pipeline} />

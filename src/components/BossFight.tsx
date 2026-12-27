@@ -477,7 +477,7 @@ export function BossFight({
 function HpSegment({ filled }: { filled: boolean }) {
   return (
     <span
-      className={`h-2 flex-1 rounded-sm transition-all duration-300 ${
+      className={`h-2 flex-1 rounded-sm transition-[width] duration-300 ${
         filled ? "bg-[#C8F135] shadow-[0_0_8px_rgba(200,241,53,0.45)]" : "bg-white/10"
       }`}
     />

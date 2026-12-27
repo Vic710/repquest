@@ -37,7 +37,7 @@ function StandardCard({ row }: { row: StrengthStandardResult }) {
       )}
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
         <div
-          className="h-full rounded-full bg-[#C8F135] transition-all"
+          className="h-full rounded-full bg-[#C8F135] transition-[width]"
           style={{ width: `${Math.round(tierProgress * 100)}%` }}
         />
       </div>

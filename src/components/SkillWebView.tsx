@@ -251,7 +251,7 @@ export function SkillWebView({
           <button
             type="button"
             onClick={zoomOut}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] text-sm font-bold"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/[0.08] text-sm font-bold"
             aria-label="Zoom out"
           >
             −
@@ -259,7 +259,7 @@ export function SkillWebView({
           <button
             type="button"
             onClick={zoomIn}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] text-sm font-bold"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/[0.08] text-sm font-bold"
             aria-label="Zoom in"
           >
             +
@@ -267,7 +267,7 @@ export function SkillWebView({
           <button
             type="button"
             onClick={fitView}
-            className="rounded-full border border-white/[0.08] px-3 py-2 text-xs font-semibold"
+            className="min-h-[44px] rounded-full border border-white/[0.08] px-3 py-2 text-xs font-semibold"
           >
             Fit all
           </button>
@@ -497,9 +497,17 @@ function SkillWebNodeGlyph({
         <circle cx={node.x + radius - 4} cy={node.y - radius + 4} r={4} fill="#C8F135" stroke="#0A0C10" strokeWidth={1} />
       ) : null}
       {(() => {
-        const labelText =
-          node.label.length > 16 ? `${node.label.slice(0, 15)}…` : node.label;
-        const labelWidth = Math.min(120, labelText.length * 6.2 + 12);
+        const showFull = selected || highlighted || node.status === "in_progress" || node.status === "available";
+        const labelText = showFull
+          ? node.label
+          : node.label.length > 14
+            ? (() => {
+                const chunk = node.label.slice(0, 14);
+                const breakAt = chunk.lastIndexOf(" ");
+                return breakAt > 5 ? `${node.label.slice(0, breakAt)}…` : `${node.label.slice(0, 13)}…`;
+              })()
+            : node.label;
+        const labelWidth = Math.min(showFull ? 168 : 120, labelText.length * (showFull ? 5.8 : 6.2) + 14);
         const labelY = node.y + radius + 14;
         return (
           <>
@@ -507,7 +515,7 @@ function SkillWebNodeGlyph({
               x={node.x - labelWidth / 2}
               y={labelY - 10}
               width={labelWidth}
-              height={16}
+              height={showFull && labelText.length > 18 ? 28 : 16}
               rx={8}
               fill="rgba(10,12,16,0.88)"
             />
@@ -516,10 +524,21 @@ function SkillWebNodeGlyph({
               y={labelY}
               textAnchor="middle"
               fill={node.status === "locked" ? "#94A0B4" : "#f4f6f8"}
-              fontSize={11}
+              fontSize={showFull ? 10 : 11}
               fontWeight={600}
             >
-              {labelText}
+              {showFull && labelText.length > 22 ? (
+                <>
+                  <tspan x={node.x} dy={0}>
+                    {labelText.slice(0, Math.ceil(labelText.length / 2)).trim()}
+                  </tspan>
+                  <tspan x={node.x} dy={12}>
+                    {labelText.slice(Math.ceil(labelText.length / 2)).trim()}
+                  </tspan>
+                </>
+              ) : (
+                labelText
+              )}
             </text>
           </>
         );
@@ -611,7 +630,7 @@ function SkillWebInspector({
         </div>
         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
           <div
-            className="h-full rounded-full bg-[#C8F135] transition-all"
+            className="h-full rounded-full bg-[#C8F135] transition-[width]"
             style={{ width: `${Math.round(node.progress * 100)}%` }}
           />
         </div>
@@ -741,7 +760,7 @@ function SkillWebQuickLog({
             max={isHold ? 300 : 99}
             value={value}
             onChange={(event) => setValue(Math.max(1, Number(event.target.value) || 1))}
-            className="w-16 bg-transparent text-center text-base font-semibold tabular-nums text-[#F4F6F8] outline-none"
+            className="w-16 bg-transparent text-center text-base font-semibold tabular-nums text-[#F4F6F8] outline-none focus-visible:ring-2 focus-visible:ring-[#C8F135]"
             aria-label={isHold ? "Hold seconds" : "Reps"}
           />
           <button

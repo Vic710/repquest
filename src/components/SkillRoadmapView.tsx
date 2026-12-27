@@ -273,7 +273,7 @@ export function SkillRoadmapView({
                       </span>
                       <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-white/10">
                         <span
-                          className="block h-full rounded-full bg-[#C8F135] transition-all"
+                          className="block h-full rounded-full bg-[#C8F135] transition-[width]"
                           style={{ width: `${Math.round(entry.progress * 100)}%` }}
                         />
                       </span>

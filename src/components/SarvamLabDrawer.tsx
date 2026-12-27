@@ -38,6 +38,7 @@ export function SarvamLabDrawer({
       <div
         role="dialog"
         aria-modal="true"
+        aria-label="Tools and settings"
         aria-labelledby="sarvam-lab-title"
         className="relative flex max-h-[min(92vh,900px)] w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] border border-white/[0.08] bg-[#12151C] shadow-2xl md:max-w-2xl md:rounded-2xl"
       >
@@ -61,7 +62,7 @@ export function SarvamLabDrawer({
             <OverlayBackButton onClose={onClose} label="Close Tools" />
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3">
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-3">
           <SarvamStudioPanel
             languageCode={studioLanguage}
             onRefreshState={onRefreshState}

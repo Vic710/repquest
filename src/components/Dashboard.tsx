@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DoubtSolverPanel } from "@/components/DoubtSolverPanel";
-import { FormChecker } from "@/components/FormChecker";
+import { fetchAthleteStateOnce } from "@/components/fetchAthleteState";
 import type { VideoVerifyResult } from "@/components/VideoVerifyPanel";
 import {
   CheckCircleIcon,
@@ -103,6 +103,13 @@ import { speakWithPreferredVoice } from "@/lib/ttsClient";
 const Exercise3DViewerLazy = dynamic(
   () => import("@/components/TutorialViewer").then((mod) => mod.Exercise3DViewer),
   { ssr: false },
+);
+
+const FormCheckerLazy = dynamic(
+  () => import("@/components/FormChecker").then((mod) => ({ default: mod.FormChecker })),
+  { ssr: false, loading: () => (
+    <section className="rq-card rounded-[28px] p-6 text-sm text-[#94A0B4]">Loading form check…</section>
+  ) },
 );
 
 type AppView = "dashboard" | "form" | "tutorial" | "tree" | "progress";
@@ -326,9 +333,8 @@ export function Dashboard({
       setPlayer(loadPlayer());
       setHydrated(true);
     });
-    fetch("/api/state")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: AthleteSnapshot | null) => {
+    fetchAthleteStateOnce()
+      .then((data) => {
         if (!cancelled && data?.player) {
           setJourney(data);
           setPlayer(data.player);
@@ -477,11 +483,17 @@ export function Dashboard({
   const [libraryMuscle, setLibraryMuscle] = useState("");
   const [libraryLevel, setLibraryLevel] = useState("");
   const [libraryPick, setLibraryPick] = useState<BodyweightExercise | null>(null);
+  const [libraryShowAll, setLibraryShowAll] = useState(false);
   const [libraryTutorialOpen, setLibraryTutorialOpen] = useState<SkillTutorial | null>(null);
   const libraryHits = useMemo(
     () => searchLibrary(libraryQuery, libraryMuscle, libraryLevel),
     [libraryQuery, libraryMuscle, libraryLevel],
   );
+  const libraryVisibleHits = useMemo(() => {
+    const searching = libraryQuery.trim().length > 0 || libraryMuscle.trim().length > 0;
+    if (libraryShowAll || searching) return libraryHits;
+    return libraryHits.slice(0, 8);
+  }, [libraryHits, libraryShowAll, libraryQuery, libraryMuscle]);
   const libraryExerciseTutorial = useMemo(() => {
     if (!libraryPick) return null;
     return (
@@ -1216,7 +1228,7 @@ export function Dashboard({
               aria-label="Language"
               value={player.language}
               onChange={(event) => updateLanguage(event.target.value as LanguageCode)}
-              className="min-h-[36px] max-w-[5.5rem] rounded-lg border border-white/10 bg-[#12151C] px-2 text-xs font-semibold text-[#F4F6F8] outline-none focus:border-[#C8F135]/60 md:max-w-none md:px-3 md:text-sm"
+              className="min-h-[44px] max-w-[5.5rem] rounded-lg border border-white/10 bg-[#12151C] px-2 text-xs font-semibold text-[#F4F6F8] outline-none focus:border-[#C8F135]/60 focus-visible:ring-2 focus-visible:ring-[#C8F135]/40 md:max-w-none md:px-3 md:text-sm"
             >
               {LANGUAGES.map((language) => (
                 <option key={language.code} value={language.code}>
@@ -1255,7 +1267,7 @@ export function Dashboard({
               <p className="mt-0.5 truncate text-sm font-semibold text-[#F4F6F8]">{rankTitle(level)}</p>
               <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/10">
                 <div
-                  className="h-full rounded-full bg-[#C8F135] transition-all duration-500"
+                  className="h-full rounded-full bg-[#C8F135] transition-[width] duration-500"
                   style={{ width: `${(xpBar.current / xpBar.needed) * 100}%` }}
                 />
               </div>
@@ -1402,10 +1414,25 @@ export function Dashboard({
             ) : null}
           </div>
         ) : null}
+        {view === "dashboard" && !journey?.userProfile?.onboardingCompleted ? (
+          <section className="rq-card mb-3 rounded-2xl border border-[#C8F135]/35 bg-[#C8F135]/10 p-4">
+            <h2 className="text-lg font-semibold text-[#F4F6F8]">Set your 2027 goal</h2>
+            <p className="mt-1 text-sm text-[#94A0B4]">
+              Choose your skill target and coach style so daily quests and voice cues match you.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowQuickSetup(true)}
+              className="rq-btn-primary mt-3 min-h-[48px] w-full rounded-xl px-4 text-sm font-semibold sm:w-auto"
+            >
+              Set up now
+            </button>
+          </section>
+        ) : null}
         {view === "dashboard" ? (
           <TodaysSessionCard
-            setsToday={setsTodayCount}
-            dailyTargetSets={journey?.profile.dailyTargetSets ?? 3}
+            questSets={questSets}
+            questTarget={questTarget}
             adaptiveQuest={adaptiveQuest}
             beatLast={beatLastQuest}
             onQuickLog={(payload) => void persistManualSet(payload)}
@@ -1427,6 +1454,9 @@ export function Dashboard({
             }}
             onAnnounce={onAnnounce}
             onOpenExcuseDestroyer={() => setExcuseDestroyerOpen(true)}
+            onSpeak={() => void toggleRecording()}
+            speakBusy={busy && !recording}
+            isRecording={recording}
           />
         ) : null}
 
@@ -1448,7 +1478,7 @@ export function Dashboard({
         ) : null}
 
         {view === "form" ? (
-          <FormChecker
+          <FormCheckerLazy
             busy={formBusy}
             critique={formCritique}
             critiqueLoading={formBusy}
@@ -1562,10 +1592,7 @@ export function Dashboard({
           <article className="rq-card rounded-2xl p-4 md:p-3 lg:col-span-5">
             <div className="mb-3 flex flex-col gap-2 md:mb-2 md:flex-row md:flex-wrap md:items-end md:justify-between">
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
-                  Voice coach
-                </p>
-                <h2 className="mt-1 text-lg font-semibold leading-snug text-[#F4F6F8]">
+                <h2 className="text-lg font-semibold leading-snug text-[#F4F6F8]">
                   Log by voice or ask a form question
                 </h2>
               </div>
@@ -1689,7 +1716,11 @@ export function Dashboard({
               }}
             >
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <label htmlFor="coach-log-draft" className="sr-only">
+                  Type a set to log
+                </label>
                 <input
+                  id="coach-log-draft"
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   placeholder='Type a set: "aaj 8 pull ups kiye…"'
@@ -1717,8 +1748,7 @@ export function Dashboard({
           <article className="rq-card rounded-[28px] p-4 md:p-3 lg:col-span-7">
             <div className="mb-3 flex items-start justify-between gap-4 md:mb-2">
               <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Today&apos;s Quest</p>
-                <h1 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-none">
+                <h1 className="font-[family-name:var(--font-bebas)] text-3xl leading-none">
                   {questNode.name}: {questNode.targetHoldSeconds
                     ? `${questNode.targetSets}×${questNode.targetHoldSeconds}s`
                     : `${questNode.targetSets}×${questNode.targetReps ?? 8}`}
@@ -1731,12 +1761,12 @@ export function Dashboard({
             </div>
             <div className="mb-3 h-2 overflow-hidden rounded-full bg-white/10 md:mb-2">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#C8F135] to-[#eaffb0] transition-all duration-700"
+                className="h-full rounded-full bg-gradient-to-r from-[#C8F135] to-[#eaffb0] transition-[width] duration-700"
                 style={{ width: `${questProgress}%` }}
               />
             </div>
             <div className="grid grid-cols-3 gap-2">
-              <Stat label="Sets today" value={`${questSets}/${questTarget}`} />
+              <Stat label="Quest sets" value={`${questSets}/${questTarget}`} />
               <Stat label="Benchmark" value={questNode.targetReps ? `3×${questNode.targetReps}` : "Hold"} />
               <Stat label="Total XP" value={String(player.xp)} />
             </div>
@@ -1902,15 +1932,23 @@ export function Dashboard({
               <div className="mt-3 grid gap-2 md:grid-cols-3">
                 <input
                   value={libraryQuery}
-                  onChange={(event) => setLibraryQuery(event.target.value)}
+                  onChange={(event) => {
+                    setLibraryQuery(event.target.value);
+                    setLibraryShowAll(false);
+                  }}
+                  aria-label="Search exercise name or muscle"
                   placeholder="Search name or muscle"
-                  className="rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm"
+                  className="min-h-[44px] rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm"
                 />
                 <input
                   value={libraryMuscle}
-                  onChange={(event) => setLibraryMuscle(event.target.value)}
+                  onChange={(event) => {
+                    setLibraryMuscle(event.target.value);
+                    setLibraryShowAll(false);
+                  }}
+                  aria-label="Filter by muscle group"
                   placeholder="Muscle, e.g. abdominals"
-                  className="rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm"
+                  className="min-h-[44px] rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-sm"
                 />
                 <select
                   value={libraryLevel}
@@ -1923,8 +1961,8 @@ export function Dashboard({
                   <option value="expert">Expert</option>
                 </select>
               </div>
-              <div className="mt-3 grid max-h-56 gap-2 overflow-auto md:grid-cols-2">
-                {libraryHits.map((exercise) => (
+              <div className="mt-3 grid max-h-56 gap-2 overflow-auto overscroll-contain md:grid-cols-2">
+                {libraryVisibleHits.map((exercise) => (
                   <button
                     key={exercise.id}
                     type="button"
@@ -1938,6 +1976,18 @@ export function Dashboard({
                   </button>
                 ))}
               </div>
+              {libraryHits.length > 8 &&
+              !libraryShowAll &&
+              !libraryQuery.trim() &&
+              !libraryMuscle.trim() ? (
+                <button
+                  type="button"
+                  onClick={() => setLibraryShowAll(true)}
+                  className="mt-2 min-h-[44px] rounded-full border border-white/15 px-4 text-xs font-semibold text-[#C8F135]"
+                >
+                  Show all ({libraryHits.length})
+                </button>
+              ) : null}
               {libraryPick ? (
                 <div className="mt-3 rounded-2xl bg-white/5 p-3 text-sm leading-6">
                   <p className="font-semibold">{libraryPick.name}</p>
@@ -2072,7 +2122,7 @@ function QuestRing({ progress }: { progress: number }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl bg-white/5 px-3 py-3">
-      <p className="text-[10px] uppercase tracking-wider text-[#94A0B4]">{label}</p>
+      <p className="text-xs text-[#94A0B4]">{label}</p>
       <p className="mt-1 text-lg font-semibold">{value}</p>
     </div>
   );
@@ -2121,8 +2171,11 @@ function NodeDetail({
           onAsk();
         }}
       >
-        <label className="text-xs uppercase tracking-wider text-[#94A0B4]">Ask RepQuest Coach</label>
+        <label htmlFor="skill-node-doubt" className="text-xs text-[#94A0B4]">
+          Ask RepQuest Coach
+        </label>
         <textarea
+          id="skill-node-doubt"
           value={doubt}
           onChange={(event) => onDoubtChange(event.target.value)}
           rows={3}

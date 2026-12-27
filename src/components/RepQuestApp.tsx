@@ -1,16 +1,18 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AppTopBar } from "@/components/AppTopBar";
 import { CelebrationToast } from "@/components/CelebrationToast";
-import { Dashboard, SARVAM_LAB_BUTTON_CLASS } from "@/components/Dashboard";
+import { Dashboard } from "@/components/Dashboard";
+import { fetchAthleteStateOnce } from "@/components/fetchAthleteState";
 import {
   BarChartIcon,
   CalendarIcon,
-  CubeIcon,
   GitBranchIcon,
   HomeIcon,
-  SlidersIcon,
   TargetIcon,
+  VideoIcon,
 } from "@/components/Icons";
 import {
   LiveWorkoutSession,
@@ -28,7 +30,12 @@ import {
   type GuidedSetLog,
 } from "@/components/GuidedWorkoutMode";
 import { UndoToast, type UndoToastState } from "@/components/UndoToast";
-import { BossFight, type BossFightLaunch } from "@/components/BossFight";
+import type { BossFightLaunch } from "@/components/BossFight";
+
+const BossFightLazy = dynamic(
+  () => import("@/components/BossFight").then((mod) => ({ default: mod.BossFight })),
+  { ssr: false },
+);
 import { WarmupCollapsibleCard } from "@/components/WarmupCollapsibleCard";
 import { ProgramsLibrary } from "@/components/ProgramsLibrary";
 import { WorkoutBuilderCard } from "@/components/WorkoutBuilderCard";
@@ -93,9 +100,8 @@ export function RepQuestApp() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/state")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: AthleteSnapshot | null) => {
+    fetchAthleteStateOnce()
+      .then((data) => {
         if (!cancelled && data) {
           setJourney(data);
         }
@@ -249,7 +255,7 @@ export function RepQuestApp() {
     { id: "dashboard", label: "Home", Icon: HomeIcon },
     { id: "plan", label: "Plan", Icon: CalendarIcon },
     { id: "form", label: "Form", Icon: TargetIcon },
-    { id: "tutorial", label: "3D", Icon: CubeIcon },
+    { id: "tutorial", label: "Guide", Icon: VideoIcon },
     { id: "tree", label: "Skills", Icon: GitBranchIcon },
     { id: "progress", label: "Progress", Icon: BarChartIcon },
   ];
@@ -260,6 +266,20 @@ export function RepQuestApp() {
 
   function applyServerState(state: AthleteSnapshot) {
     setJourney(state);
+  }
+
+  async function applyPlanLanguage(language: LanguageCode) {
+    const response = await fetch("/api/onboarding", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        preferredLanguage: language,
+        onboardingCompleted: journey?.profile.onboardingCompleted ?? false,
+      }),
+    });
+    if (response.ok) {
+      await refreshState();
+    }
   }
 
   function clearPausedWorkout() {
@@ -315,17 +335,13 @@ export function RepQuestApp() {
       </nav>
 
       {view === "plan" ? (
-        <main className="mx-auto max-w-7xl overflow-x-hidden px-4 py-4">
-          <div className="mb-3 flex justify-end overflow-x-hidden">
-            <button
-              type="button"
-              onClick={() => setSarvamLabOpen(true)}
-              className={SARVAM_LAB_BUTTON_CLASS}
-            >
-              <SlidersIcon size={14} />
-              Tools
-            </button>
-          </div>
+        <>
+          <AppTopBar
+            language={planLanguage}
+            onLanguageChange={(code) => void applyPlanLanguage(code)}
+            onOpenSarvamLab={() => setSarvamLabOpen(true)}
+          />
+          <main className="mx-auto max-w-7xl overflow-x-hidden px-4 py-4">
           {pausedWorkout ? (
             <div className="mb-3 rounded-[24px] border border-[#C8F135]/30 bg-[#12151C] p-4">
               <p className="text-sm font-semibold text-[#F4F6F8]">Workout in progress</p>
@@ -383,7 +399,8 @@ export function RepQuestApp() {
               )
             }
           />
-        </main>
+          </main>
+        </>
       ) : (
         <Dashboard
           view={view}
@@ -403,7 +420,7 @@ export function RepQuestApp() {
       )}
 
       {bossFight ? (
-        <BossFight
+        <BossFightLazy
           launch={bossFight}
           languageCode={planLanguage}
           onClose={() => setBossFight(null)}
@@ -465,7 +482,7 @@ export function RepQuestApp() {
         </div>
       </nav>
 
-      <p className="mx-auto max-w-7xl px-4 pb-24 text-center text-[10px] text-[#5a6478] md:pb-6">
+      <p className="mx-auto max-w-7xl px-4 pb-24 text-center text-xs text-[#94A0B4] md:pb-6">
         Powered by Sarvam AI
       </p>
 

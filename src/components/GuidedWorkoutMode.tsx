@@ -388,7 +388,7 @@ export function GuidedWorkoutMode({
             {stats.completedCount}/30 days · {stats.completionPercent}%
           </p>
           <p className="text-xs text-[#94A0B4]">
-            <span className="text-[var(--warning)]">Streak {stats.currentStreak}</span> · Next day{" "}
+            <span className="text-[var(--warning)]">Plan streak {stats.currentStreak}</span> · Next day{" "}
             {stats.nextIncompleteDay ?? "done"}
           </p>
         </div>
@@ -422,7 +422,7 @@ export function GuidedWorkoutMode({
                 key={planDay.dayNumber}
                 type="button"
                 onClick={() => pickPlanDay(planDay.dayNumber)}
-                className={`h-10 min-w-10 rounded-xl border text-xs font-semibold ${
+                className={`min-h-[44px] min-w-[44px] rounded-xl border text-xs font-semibold ${
                   done && active
                     ? "border-[#C8F135] bg-[#C8F135] text-[#0A0C10] ring-2 ring-[#C8F135]/50"
                     : done
@@ -563,7 +563,7 @@ export function GuidedWorkoutMode({
                       type="button"
                       disabled={done || busySet !== null}
                       onClick={() => void logSet(exercise, setNumber)}
-                      className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
+                      className={`min-h-[44px] rounded-full px-3 py-1.5 text-xs font-semibold ${
                         done
                           ? "bg-[var(--accent-soft)] text-[#C8F135]"
                           : "bg-[#C8F135] text-[#0A0C10] disabled:opacity-50"

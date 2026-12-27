@@ -213,7 +213,7 @@ export function ExcuseDestroyerSheet({
       onClick={onClose}
     >
       <div
-        className="max-h-[92vh] w-full max-w-lg overflow-y-auto overflow-x-hidden rounded-t-3xl border border-white/[0.08] bg-[#0A0B0E] p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-2xl sm:rounded-3xl"
+        className="max-h-[92vh] w-full max-w-lg overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-3xl border border-white/[0.08] bg-[#0A0B0E] p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-2xl sm:rounded-3xl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="excuse-destroyer-title"

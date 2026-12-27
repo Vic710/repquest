@@ -563,118 +563,137 @@ export function FormChecker({
 
       {panelMode === "live" ? (
         <>
+      {(() => {
+        const sessionActive = live || liveDemo;
+        const liveOptions = (
+          <>
+            <label className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-xs">
+              <input
+                type="checkbox"
+                checked={simulateFault}
+                onChange={(event) => setSimulateFault(event.target.checked)}
+                className="h-4 w-4 accent-[#f59e0b]"
+              />
+              Show form fix
+            </label>
+            <label className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-xs">
+              <input
+                type="checkbox"
+                checked={liveVoice}
+                onChange={(event) => {
+                  const enabled = event.target.checked;
+                  setLiveVoice(enabled);
+                  if (enabled) {
+                    voiceThrottlerRef.current.reset();
+                  }
+                }}
+                className="h-4 w-4 accent-[#C8F135]"
+              />
+              Live Voice Cues
+            </label>
+            <div className="rq-chip-scroll-fade w-full basis-full">
+              <div className="rq-pill-scroll max-w-full">
+                {movementDemos.map((pose) => (
+                  <button
+                    key={pose.id}
+                    type="button"
+                    onClick={() => {
+                      counterRef.current = new HysteresisRepCounter(configForExercise(pose.exercise));
+                      draw(pose.landmarks, pose.exercise);
+                      setReps((current) => ({ ...current, reps: Math.max(current.reps, 1) }));
+                      if (pose.movement === "plank") {
+                        setHolding(true);
+                      }
+                      setStatus(`${pose.label} loaded from the instant demo set.`);
+                    }}
+                    className="min-h-[44px] shrink-0 rounded-full border border-[#C8F135]/25 bg-[#C8F135]/10 px-3 py-2 text-xs text-[#eaffb0]"
+                  >
+                    {pose.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
+        );
+        return (
+          <>
+            <div className="rq-chip-scroll-fade mb-3">
+              <div className="rq-pill-scroll max-w-full">
+                {FORM_MOVEMENTS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => selectMovement(item.id)}
+                    className={`min-h-[44px] shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${
+                      movement === item.id
+                        ? "bg-[#C8F135] text-[#0A0C10]"
+                        : "border border-white/15 bg-white/5 text-[#eaffb0]"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-      <div className="mb-3 grid w-full max-w-full grid-cols-2 gap-2 sm:grid-cols-4">
-        <div className="min-w-0 rounded-2xl bg-white/5 px-2 py-2 text-center">
-          <p className="truncate text-[10px] uppercase tracking-wide text-[#94A0B4]">
-            {movement === "plank" ? "Hold" : "Reps"}
-          </p>
-          <p className="text-xl font-semibold sm:text-2xl">
-            {movement === "plank" ? `${holdSeconds}s` : reps.reps}
-          </p>
-        </div>
-        <div className="min-w-0 rounded-2xl bg-white/5 px-2 py-2 text-center">
-          <p className="truncate text-[10px] uppercase tracking-wide text-[#94A0B4]">Form score</p>
-          <p className="text-xl font-semibold sm:text-2xl">
-            {reps.formScore == null ? "—" : `${reps.formScore}%`}
-          </p>
-        </div>
-        <div className="min-w-0 rounded-2xl bg-white/5 px-2 py-2 text-center">
-          <p className="truncate text-[10px] uppercase tracking-wide text-[#94A0B4]">Phase</p>
-          <p className="text-sm font-semibold">{phaseLabel}</p>
-        </div>
-        <div className="col-span-2 min-w-0 rounded-2xl border border-white/10 bg-black/40 px-2 py-2 sm:col-span-1">
-          <p className="text-[10px] uppercase tracking-wide text-[#94A0B4]">Live cue</p>
-          <p className="line-clamp-3 text-xs leading-snug text-[#eaffb0]">{liveCueDisplay}</p>
-        </div>
-      </div>
+            <div className="mb-3 flex max-w-full flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void startWebcam()}
+                className="min-h-[44px] shrink-0 rounded-full bg-[#C8F135] px-4 py-2 text-sm font-bold text-[#0A0C10]"
+              >
+                Start Camera
+              </button>
+              <button
+                type="button"
+                onClick={toggleLiveDemo}
+                className={`min-h-[44px] shrink-0 rounded-full px-4 py-2 text-sm font-bold ${
+                  liveDemo
+                    ? "bg-[#C8F135] text-[#0A0C10]"
+                    : "border border-[#C8F135]/50 bg-[#C8F135]/15 text-[#eaffb0]"
+                }`}
+              >
+                {liveDemo ? "Stop Live Demo" : "Try Live Demo"}
+              </button>
+            </div>
 
-      <div className="rq-chip-scroll-fade mb-2">
-        <div className="rq-pill-scroll max-w-full">
-        {FORM_MOVEMENTS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => selectMovement(item.id)}
-            className={`min-h-[44px] shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${
-              movement === item.id
-                ? "bg-[#C8F135] text-[#0A0C10]"
-                : "border border-white/15 bg-white/5 text-[#eaffb0]"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-        </div>
-      </div>
-
-      <div className="mb-3 flex max-w-full flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => void startWebcam()}
-          className="min-h-[44px] shrink-0 rounded-full bg-[#C8F135] px-3 py-2 text-xs font-bold text-[#0A0C10]"
-        >
-          Start Camera
-        </button>
-        <button
-          type="button"
-          onClick={toggleLiveDemo}
-          className={`min-h-[44px] shrink-0 rounded-full px-4 py-2 text-xs font-bold ${
-            liveDemo
-              ? "bg-[#C8F135] text-[#0A0C10]"
-              : "border border-[#C8F135]/50 bg-[#C8F135]/15 text-[#eaffb0]"
-          }`}
-        >
-          {liveDemo ? "Stop Live Demo" : "Try Live Demo"}
-        </button>
-        <label className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-xs">
-          <input
-            type="checkbox"
-            checked={simulateFault}
-            onChange={(event) => setSimulateFault(event.target.checked)}
-            className="h-4 w-4 accent-[#f59e0b]"
-          />
-          Show form fix
-        </label>
-        <label className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-xs">
-          <input
-            type="checkbox"
-            checked={liveVoice}
-            onChange={(event) => {
-              const enabled = event.target.checked;
-              setLiveVoice(enabled);
-              if (enabled) {
-                voiceThrottlerRef.current.reset();
-              }
-            }}
-            className="h-4 w-4 accent-[#C8F135]"
-          />
-          Live Voice Cues
-        </label>
-      </div>
-
-      <div className="rq-chip-scroll-fade mb-3">
-        <div className="rq-pill-scroll max-w-full">
-        {movementDemos.map((pose) => (
-          <button
-            key={pose.id}
-            type="button"
-            onClick={() => {
-              counterRef.current = new HysteresisRepCounter(configForExercise(pose.exercise));
-              draw(pose.landmarks, pose.exercise);
-              setReps((current) => ({ ...current, reps: Math.max(current.reps, 1) }));
-              if (pose.movement === "plank") {
-                setHolding(true);
-              }
-              setStatus(`${pose.label} loaded from the instant demo set.`);
-            }}
-            className="min-h-[44px] shrink-0 rounded-full border border-[#C8F135]/25 bg-[#C8F135]/10 px-3 py-2 text-xs text-[#eaffb0]"
-          >
-            {pose.label}
-          </button>
-        ))}
-        </div>
-      </div>
+            {sessionActive ? (
+              <>
+                <div className="mb-3 grid w-full max-w-full grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div className="min-w-0 rounded-2xl bg-white/5 px-2 py-2 text-center">
+                    <p className="truncate text-xs text-[#94A0B4]">{movement === "plank" ? "Hold" : "Reps"}</p>
+                    <p className="text-xl font-semibold sm:text-2xl">
+                      {movement === "plank" ? `${holdSeconds}s` : reps.reps}
+                    </p>
+                  </div>
+                  <div className="min-w-0 rounded-2xl bg-white/5 px-2 py-2 text-center">
+                    <p className="truncate text-xs text-[#94A0B4]">Form score</p>
+                    <p className="text-xl font-semibold sm:text-2xl">
+                      {reps.formScore == null ? "—" : `${reps.formScore}%`}
+                    </p>
+                  </div>
+                  <div className="min-w-0 rounded-2xl bg-white/5 px-2 py-2 text-center">
+                    <p className="truncate text-xs text-[#94A0B4]">Phase</p>
+                    <p className="text-sm font-semibold">{phaseLabel}</p>
+                  </div>
+                  <div className="col-span-2 min-w-0 rounded-2xl border border-white/10 bg-black/40 px-2 py-2 sm:col-span-1">
+                    <p className="text-xs text-[#94A0B4]">Live cue</p>
+                    <p className="line-clamp-3 text-xs leading-snug text-[#eaffb0]">{liveCueDisplay}</p>
+                  </div>
+                </div>
+                <div className="mb-3 flex max-w-full flex-wrap gap-2">{liveOptions}</div>
+              </>
+            ) : (
+              <details className="mb-3 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2">
+                <summary className="min-h-[44px] cursor-pointer list-none py-2 text-sm font-semibold text-[#eaffb0] marker:content-none">
+                  Options
+                </summary>
+                <div className="flex flex-wrap gap-2 pb-2">{liveOptions}</div>
+              </details>
+            )}
+          </>
+        );
+      })()}
 
       <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="relative max-w-full overflow-hidden rounded-3xl border border-white/10 bg-black">
