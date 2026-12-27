@@ -57,18 +57,18 @@ function Disclosure({
   return (
     <details
       open={defaultOpen}
-      className="rq-card group overflow-hidden rounded-[28px] border border-white/[0.06] p-0"
+      className="rq-card group overflow-hidden rounded-2xl border border-white/[0.06] p-0"
     >
       <summary className="cursor-pointer list-none px-5 py-4 marker:content-none">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9b9993]">
               {title}
             </p>
-            {summary ? <p className="mt-0.5 text-xs text-[#94A0B4]">{summary}</p> : null}
+            {summary ? <p className="mt-0.5 text-xs text-[#9b9993]">{summary}</p> : null}
           </div>
-          <span className="text-xs text-[#C8F135] group-open:hidden">Show</span>
-          <span className="hidden text-xs text-[#C8F135] group-open:inline">Hide</span>
+          <span className="text-xs text-[#ea580c] group-open:hidden">Show</span>
+          <span className="hidden text-xs text-[#ea580c] group-open:inline">Hide</span>
         </div>
       </summary>
       <div className="border-t border-white/[0.06] px-5 pb-5 pt-2">{children}</div>
@@ -100,13 +100,13 @@ function SevenDayChart({ bars }: { bars: SevenDayBar[] }) {
                 width={barWidth}
                 height={height}
                 rx={4}
-                fill={bar.active ? "#C8F135" : "rgba(255,255,255,0.12)"}
+                fill={bar.active ? "#ea580c" : "rgba(255,255,255,0.12)"}
               />
               <text
                 x={x + barWidth / 2}
                 y={104}
                 textAnchor="middle"
-                fill="#94A0B4"
+                fill="#9b9993"
                 fontSize="9"
               >
                 {bar.label}
@@ -126,7 +126,7 @@ function SevenDayChart({ bars }: { bars: SevenDayBar[] }) {
           );
         })}
       </svg>
-      <p className="mt-1 text-xs text-[#94A0B4]">
+      <p className="mt-1 text-xs text-[#9b9993]">
         {(() => {
           const activeDays = bars.filter((b) => b.active).length;
           return `${activeDays} active ${pluralUnit(activeDays, "day")}`;
@@ -158,7 +158,7 @@ export function AthleteProfileCard({
       : profile.goal;
 
   return (
-    <article className="rq-card rq-glow-profile relative overflow-hidden rounded-[28px] p-5">
+    <article className="rq-card rq-glow-profile relative overflow-hidden rounded-2xl p-5">
       <div
         className="pointer-events-none absolute inset-0 opacity-80"
         aria-hidden
@@ -169,13 +169,13 @@ export function AthleteProfileCard({
       />
       <div className="relative flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#94A0B4]">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9b9993]">
             Athlete profile
           </p>
           <h2 className="mt-1 truncate text-2xl font-semibold text-[#F8FAFC]">
             {profile.displayName || "Athlete"}
           </h2>
-          <p className="text-sm text-[#94A0B4]">@{profile.displayName?.toLowerCase().replace(/\s+/g, "") || "repquest"}</p>
+          <p className="text-sm text-[#9b9993]">@{profile.displayName?.toLowerCase().replace(/\s+/g, "") || "repquest"}</p>
         </div>
         <span className="rq-badge-rank shrink-0 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide">
           {rank}
@@ -183,20 +183,20 @@ export function AthleteProfileCard({
       </div>
 
       <div className="relative mt-4">
-        <div className="flex justify-between text-xs text-[#94A0B4]">
+        <div className="flex justify-between text-xs text-[#9b9993]">
           <span>XP to next rank</span>
           <span className="font-semibold text-[#F8FAFC]">{rankMeta.label}</span>
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#FACC15] via-[#C8F135] to-[#A855F7]"
+            className="h-full rounded-xl bg-[#ea580c]"
             style={{ width: `${xpPct}%` }}
           />
         </div>
       </div>
 
-      <div className="relative mt-4 inline-flex items-center gap-2 rounded-full border border-[#FF6B2C]/35 bg-[#FF6B2C]/10 px-3 py-1.5 rq-glow-streak">
-        <FlameIcon size={18} className="text-[#FF6B2C]" />
+      <div className="relative mt-4 inline-flex items-center gap-2 rounded-full border border-[#ea580c]/35 bg-[#ea580c]/10 px-3 py-1.5 rq-glow-streak">
+        <FlameIcon size={18} className="text-[#ea580c]" />
         <span className="text-sm font-semibold text-[#F8FAFC]">
           {profile.currentStreak} day streak
         </span>
@@ -217,7 +217,7 @@ export function AthleteProfileCard({
           Vibe · {COACH_PERSONA_LABELS[userProfile.coachPersona]}
         </span>
         {userProfile.adaptiveMode !== "none" ? (
-          <span className="rounded-full border border-violet-400/30 bg-violet-500/15 px-3 py-1.5 text-violet-100">
+          <span className="rounded-lg border border-white/15 bg-[#232321] px-3 py-1.5 text-[#f5f4f0]">
             Adaptive · {ADAPTIVE_MODE_SHORT[userProfile.adaptiveMode]}
           </span>
         ) : null}
@@ -245,10 +245,10 @@ function PrCard({ record }: { record: ExercisePrSummary }) {
     <li className="rounded-2xl border border-white/10 bg-white/5 p-3">
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm font-semibold leading-snug">{record.exerciseName}</p>
-        <TrophyIcon size={18} className="shrink-0 text-[#FACC15]" aria-hidden />
+        <TrophyIcon size={18} className="shrink-0 text-[#e5b84b]" aria-hidden />
       </div>
-      <p className="mt-1 text-xs text-[#FACC15]">{headline}</p>
-      <p className="mt-2 text-xs text-[#94A0B4]">{formatExercisePrDetail(record)}</p>
+      <p className="mt-1 text-xs text-[#e5b84b]">{headline}</p>
+      <p className="mt-2 text-xs text-[#9b9993]">{formatExercisePrDetail(record)}</p>
     </li>
   );
 }
@@ -277,7 +277,7 @@ function HistoryRow({
         <p className="font-medium">{log.exerciseName}</p>
         <div className="mt-2 grid gap-2 sm:grid-cols-3">
           {log.holdSeconds != null ? (
-            <label className="text-xs text-[#94A0B4]">
+            <label className="text-xs text-[#9b9993]">
               Hold (s)
               <input
                 type="number"
@@ -285,11 +285,11 @@ function HistoryRow({
                 max={3600}
                 value={holdSeconds}
                 onChange={(event) => setHoldSeconds(Number(event.target.value))}
-                className="mt-1 w-full rounded-xl border border-white/15 bg-[#0A0C10] px-2 py-2 text-[#F4F6F8]"
+                className="mt-1 w-full rounded-xl border border-white/15 bg-[#111110] px-2 py-2 text-[#f5f4f0]"
               />
             </label>
           ) : (
-            <label className="text-xs text-[#94A0B4]">
+            <label className="text-xs text-[#9b9993]">
               Reps
               <input
                 type="number"
@@ -297,11 +297,11 @@ function HistoryRow({
                 max={500}
                 value={reps}
                 onChange={(event) => setReps(Number(event.target.value))}
-                className="mt-1 w-full rounded-xl border border-white/15 bg-[#0A0C10] px-2 py-2 text-[#F4F6F8]"
+                className="mt-1 w-full rounded-xl border border-white/15 bg-[#111110] px-2 py-2 text-[#f5f4f0]"
               />
             </label>
           )}
-          <label className="text-xs text-[#94A0B4]">
+          <label className="text-xs text-[#9b9993]">
             RPE
             <input
               type="number"
@@ -309,7 +309,7 @@ function HistoryRow({
               max={10}
               value={rpe}
               onChange={(event) => setRpe(Number(event.target.value))}
-              className="mt-1 w-full rounded-xl border border-white/15 bg-[#0A0C10] px-2 py-2 text-[#F4F6F8]"
+              className="mt-1 w-full rounded-xl border border-white/15 bg-[#111110] px-2 py-2 text-[#f5f4f0]"
             />
           </label>
         </div>
@@ -324,7 +324,7 @@ function HistoryRow({
           <button
             type="button"
             disabled={busy === log.id}
-            className="min-h-[44px] flex-1 rounded-full bg-[#C8F135] text-xs font-bold text-[#0A0C10] disabled:opacity-50"
+            className="min-h-[44px] flex-1 rounded-xl bg-[#ea580c] text-xs font-bold text-white disabled:opacity-50"
             onClick={() => {
               onEdit(log.id, {
                 reps: log.holdSeconds != null ? 0 : reps,
@@ -345,7 +345,7 @@ function HistoryRow({
     <li className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/5 px-3 py-2.5 text-sm">
       <div className="min-w-0 flex-1">
         <span className="font-medium">{log.exerciseName}</span>
-        <span className="mt-0.5 block text-xs text-[#94A0B4]">
+        <span className="mt-0.5 block text-xs text-[#9b9993]">
           {detail} · {formatRecentWorkoutLogTime(log.loggedAt)}
         </span>
       </div>
@@ -451,7 +451,7 @@ export function ProgressAnalytics({
       >
         <ul className="mt-1 grid gap-2 sm:grid-cols-2">
           {prBoard.length === 0 ? (
-            <li className="text-sm text-[#94A0B4]">Log a set to unlock your PR board.</li>
+            <li className="text-sm text-[#9b9993]">Log a set to unlock your PR board.</li>
           ) : (
             prBoard.slice(0, 8).map((record) => <PrCard key={record.exerciseName} record={record} />)
           )}
@@ -461,7 +461,7 @@ export function ProgressAnalytics({
       <Disclosure title="Recent workouts" summary={`${history.length} latest sets`} defaultOpen>
         <ul className="mt-1 space-y-2">
           {history.length === 0 ? (
-            <li className="text-sm text-[#94A0B4]">No sets logged yet.</li>
+            <li className="text-sm text-[#9b9993]">No sets logged yet.</li>
           ) : (
             history.map((log) => (
               <HistoryRow

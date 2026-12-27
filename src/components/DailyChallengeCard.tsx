@@ -24,14 +24,14 @@ export function DailyChallengeCard({
   const [claiming, setClaiming] = useState(false);
 
   return (
-    <section className="rq-card w-full max-w-full overflow-x-hidden rounded-[28px] border border-[#C8F135]/25 bg-[var(--surface-2)] p-4">
-      <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Daily 2-min micro-challenge</p>
-      <h3 className="mt-1 font-[family-name:var(--font-bebas)] text-2xl leading-tight text-[#f4f7fb]">
+    <section className="rq-card w-full max-w-full overflow-x-hidden rounded-2xl border border-[#ea580c]/25 bg-[var(--surface-2)] p-4">
+      <p className="text-xs uppercase tracking-[0.24em] text-[#ea580c]">Daily 2-min micro-challenge</p>
+      <h3 className="mt-1 font-[family-name:var(--font-bebas)] text-2xl leading-tight text-[#f5f4f0]">
         {challenge.title}
       </h3>
-      <p className="mt-1 text-xs text-[#94A0B4]">~2 minutes · +25 XP · counts toward today&apos;s streak</p>
+      <p className="mt-1 text-xs text-[#9b9993]">~2 minutes · +25 XP · counts toward today&apos;s streak</p>
       {done ? (
-        <div className="mt-3 flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-[#C8F135]/40 bg-[var(--accent-soft)] px-4 py-3 text-sm font-semibold text-[#C8F135]">
+        <div className="mt-3 flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-[#ea580c]/40 bg-[var(--accent-soft)] px-4 py-3 text-sm font-semibold text-[#ea580c]">
           Completed today ✓
         </div>
       ) : (
@@ -42,7 +42,7 @@ export function DailyChallengeCard({
             setClaiming(true);
             void onComplete().finally(() => setClaiming(false));
           }}
-          className="mt-3 min-h-[48px] w-full max-w-full rounded-2xl bg-[#C8F135] px-4 py-3 text-sm font-bold text-[#0A0C10] disabled:opacity-50"
+          className="mt-3 min-h-[48px] w-full max-w-full rounded-2xl bg-[#ea580c] px-4 py-3 text-sm font-bold text-white disabled:opacity-50"
         >
           {claiming ? "Logging…" : "Complete Challenge (+25 XP)"}
         </button>

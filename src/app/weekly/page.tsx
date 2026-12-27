@@ -7,7 +7,7 @@ export default function WeeklyPage() {
       <div className="mx-auto w-full max-w-3xl">
         <Link
           href="/"
-          className="mb-3 inline-flex min-h-[44px] items-center text-sm font-semibold text-[#C8F135]"
+          className="mb-3 inline-flex min-h-[44px] items-center text-sm font-semibold text-[#ea580c]"
         >
           ← Back to RepQuest
         </Link>

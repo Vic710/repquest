@@ -64,7 +64,7 @@ export function QuickSetupModal({
       onClick={dismiss}
     >
       <div
-        className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-[28px] border border-white/10 bg-[#10151f] shadow-2xl"
+        className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#191918] shadow-2xl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-setup-title"
@@ -74,7 +74,7 @@ export function QuickSetupModal({
           <div className="flex items-start justify-between gap-3">
             <OverlayBackButton onClose={dismiss} />
             <div className="min-w-0 flex-1">
-              <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">3-tap setup</p>
+              <p className="text-xs uppercase tracking-[0.24em] text-[#ea580c]">3-tap setup</p>
               <h2
                 id="quick-setup-title"
                 className="font-[family-name:var(--font-bebas)] text-3xl leading-tight sm:text-4xl"
@@ -85,17 +85,17 @@ export function QuickSetupModal({
             <button
               type="button"
               onClick={onSkip}
-              className="min-h-[44px] shrink-0 rounded-full border border-white/20 px-3 py-2 text-xs font-semibold text-[#94A0B4]"
+              className="min-h-[44px] shrink-0 rounded-full border border-white/20 px-3 py-2 text-xs font-semibold text-[#9b9993]"
             >
               Skip for now
             </button>
           </div>
 
-          <p className="mt-2 text-sm text-[#94A0B4]">
+          <p className="mt-2 text-sm text-[#9b9993]">
             Three quick taps to tailor your 2027 plan and AI coach — or skip anytime.
           </p>
 
-          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#C8F135]">
+          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#ea580c]">
             2027 resolution goal
           </p>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -106,7 +106,7 @@ export function QuickSetupModal({
                 onClick={() => setGoal(id)}
                 className={`min-h-[48px] rounded-2xl border px-3 py-2 text-left text-sm font-semibold ${
                   goal === id
-                    ? "border-[#C8F135] bg-[#C8F135]/12 text-[#eaffb0]"
+                    ? "border-[#ea580c] bg-[#ea580c]/12 text-[#fdba74]"
                     : "border-white/10 bg-white/5"
                 }`}
               >
@@ -115,7 +115,7 @@ export function QuickSetupModal({
             ))}
           </div>
 
-          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#C8F135]">Coach vibe</p>
+          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#ea580c]">Coach vibe</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {COACH_PERSONAS.map((id) => (
               <button
@@ -124,8 +124,8 @@ export function QuickSetupModal({
                 onClick={() => setCoachPersona(id)}
                 className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-semibold ${
                   coachPersona === id
-                    ? "bg-[#C8F135] text-[#0A0C10]"
-                    : "border border-white/15 bg-white/5 text-[#eaffb0]"
+                    ? "bg-[#ea580c] text-white"
+                    : "border border-white/15 bg-white/5 text-[#fdba74]"
                 }`}
               >
                 {COACH_PERSONA_LABELS[id]}
@@ -133,7 +133,7 @@ export function QuickSetupModal({
             ))}
           </div>
 
-          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#C8F135]">Equipment</p>
+          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#ea580c]">Equipment</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {EQUIPMENT_OPTIONS.map((id) => (
               <button
@@ -151,13 +151,13 @@ export function QuickSetupModal({
             ))}
           </div>
 
-          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#C8F135]">
+          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#ea580c]">
             Adaptive / accessibility
           </p>
           <select
             value={adaptiveMode}
             onChange={(event) => setAdaptiveMode(event.target.value as AdaptiveMode)}
-            className="mt-2 min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0b1018] px-3 py-2 text-sm"
+            className="mt-2 min-h-[44px] w-full rounded-xl border border-white/15 bg-[#191918] px-3 py-2 text-sm"
             aria-label="Adaptive training mode"
           >
             {ADAPTIVE_MODES.map((mode) => (
@@ -167,11 +167,11 @@ export function QuickSetupModal({
             ))}
           </select>
 
-          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#94A0B4]">Coach language</p>
+          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#9b9993]">Coach language</p>
           <select
             value={lang}
             onChange={(event) => setLang(event.target.value as LanguageCode)}
-            className="mt-2 min-h-[44px] w-full max-w-full rounded-xl border border-white/15 bg-[#0b1018] px-3 py-2 text-sm"
+            className="mt-2 min-h-[44px] w-full max-w-full rounded-xl border border-white/15 bg-[#191918] px-3 py-2 text-sm"
             aria-label="Coach language"
           >
             {LANGUAGES.map((item) => (
@@ -182,7 +182,7 @@ export function QuickSetupModal({
           </select>
         </div>
 
-        <div className="shrink-0 border-t border-white/10 bg-[#10151f] p-4 sm:p-5">
+        <div className="shrink-0 border-t border-white/10 bg-[#191918] p-4 sm:p-5">
           <button
             type="button"
             disabled={saving}
@@ -196,7 +196,7 @@ export function QuickSetupModal({
                 onboardingCompleted: true,
               })
             }
-            className="min-h-[48px] w-full rounded-2xl bg-[#C8F135] px-4 py-3 text-sm font-bold text-[#0A0C10] disabled:opacity-50"
+            className="min-h-[48px] w-full rounded-2xl bg-[#ea580c] px-4 py-3 text-sm font-bold text-white disabled:opacity-50"
           >
             {saving ? "Saving…" : "Save my 2027 plan"}
           </button>

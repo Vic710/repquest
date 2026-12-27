@@ -47,7 +47,7 @@ const BossFightLazy = dynamic(
 const DashboardLazy = dynamic(
   () => import("@/components/Dashboard").then((mod) => ({ default: mod.Dashboard })),
   { ssr: false, loading: () => (
-    <main className="mx-auto max-w-7xl px-4 py-8 text-sm text-[#94A0B4]">Loading…</main>
+    <main className="mx-auto max-w-7xl px-4 py-8 text-sm text-[#9b9993]">Loading…</main>
   ) },
 );
 
@@ -386,16 +386,16 @@ export function RepQuestApp() {
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#0A0C10] max-md:pb-[calc(108px+env(safe-area-inset-bottom,0px))] md:pb-8">
+    <div className="min-h-screen overflow-x-hidden bg-[#111110] max-md:pb-[calc(108px+env(safe-area-inset-bottom,0px))] md:pb-8">
       {pausedWorkout ? (
         <div className="mx-auto max-w-7xl px-4 pt-2">
-          <div className="rounded-[24px] border border-[#C8F135]/30 bg-[#12151C] p-4">
-            <p className="text-sm font-semibold text-[#F4F6F8]">Workout in progress</p>
-            <p className="mt-1 text-xs text-[#94A0B4]">{pausedWorkout.session.title}</p>
+          <div className="rounded-2xl border border-[#ea580c]/30 bg-[#191918] p-4">
+            <p className="text-sm font-semibold text-[#f5f4f0]">Workout in progress</p>
+            <p className="mt-1 text-xs text-[#9b9993]">{pausedWorkout.session.title}</p>
             <button
               type="button"
               onClick={resumePausedWorkout}
-              className="mt-3 min-h-[48px] w-full rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10] md:w-auto md:min-w-[12rem]"
+              className="mt-3 min-h-[48px] w-full rounded-xl bg-[#ea580c] px-4 text-sm font-bold text-white md:w-auto md:min-w-[12rem]"
             >
               Resume workout
             </button>
@@ -409,7 +409,7 @@ export function RepQuestApp() {
             type="button"
             onClick={() => openPrimaryTab(item.id)}
             className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-emerald-400 ${
-              navHighlight === item.id ? "bg-[#C8F135] text-[#0A0C10]" : "border border-white/10 bg-white/5"
+              navHighlight === item.id ? "bg-[#ea580c] text-white" : "border border-white/10 bg-white/5"
             }`}
           >
             {item.label}
@@ -574,15 +574,15 @@ export function RepQuestApp() {
       <div className="sr-only" aria-live="polite">
         {announce}
       </div>
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-[#0A0C10]/90 backdrop-blur-md pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-[#111110]/90 backdrop-blur-md pb-[env(safe-area-inset-bottom)] md:hidden">
         <div className="grid grid-cols-5">
           {mobileNav.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => openPrimaryTab(item.id)}
-              className={`flex min-h-[56px] select-none flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium focus-visible:ring-2 focus-visible:ring-[#C8F135]/40 ${
-                navHighlight === item.id ? "text-[#C8F135]" : "text-[#94A0B4]"
+              className={`flex min-h-[56px] select-none flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium focus-visible:ring-2 focus-visible:ring-[#ea580c]/40 ${
+                navHighlight === item.id ? "text-[#ea580c]" : "text-[#9b9993]"
               }`}
             >
               <item.Icon size={20} aria-hidden />
@@ -592,7 +592,7 @@ export function RepQuestApp() {
         </div>
       </nav>
 
-      <p className="mx-auto max-w-7xl px-4 pb-24 text-center text-xs text-[#94A0B4] md:pb-6">
+      <p className="mx-auto max-w-7xl px-4 pb-24 text-center text-xs text-[#9b9993] md:pb-6">
         Powered by Sarvam AI
       </p>
 

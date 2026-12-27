@@ -164,33 +164,33 @@ export function AppWalkthrough({
         role="dialog"
         aria-modal="true"
         aria-label="RepQuest walkthrough"
-        className="relative flex max-h-[min(92vh,640px)] w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] border border-[#C8F135]/25 bg-[#12151C] shadow-2xl sm:rounded-2xl"
+        className="relative flex max-h-[min(92vh,640px)] w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] border border-[#ea580c]/25 bg-[#191918] shadow-2xl sm:rounded-2xl"
       >
         <div className="shrink-0 border-b border-white/[0.08] px-4 py-3">
           <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-white/10">
             <div
-              className="h-full rounded-full bg-[#C8F135] transition-[width] duration-300"
+              className="h-full rounded-xl bg-[#ea580c] transition-[width] duration-300"
               style={{ width: `${progress}%` }}
             />
           </div>
-          <p className="text-xs font-semibold text-[#C8F135]">
+          <p className="text-xs font-semibold text-[#ea580c]">
             Step {stepIndex + 1} of {STEPS.length}
           </p>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#C8F135]/15 text-[#C8F135]">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ea580c]/15 text-[#ea580c]">
             <step.Icon size={26} aria-hidden />
           </div>
-          <h2 className="mt-4 font-[family-name:var(--font-bebas)] text-3xl leading-none text-[#F4F6F8]">
+          <h2 className="mt-4 font-[family-name:var(--font-bebas)] text-3xl leading-none text-[#f5f4f0]">
             {step.title}
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-[#d7e0ee]">{step.body}</p>
-          <p className="mt-3 text-xs leading-relaxed text-[#94A0B4]">{step.sarvam}</p>
+          <p className="mt-3 text-xs leading-relaxed text-[#9b9993]">{step.sarvam}</p>
           {step.jumpLabel ? (
             <button
               type="button"
               onClick={jump}
-              className="mt-4 min-h-[44px] w-full rounded-full border border-[#C8F135]/35 bg-[#C8F135]/10 px-4 text-sm font-semibold text-[#eaffb0]"
+              className="mt-4 min-h-[44px] w-full rounded-full border border-[#ea580c]/35 bg-[#ea580c]/10 px-4 text-sm font-semibold text-[#fdba74]"
             >
               {step.jumpLabel}
             </button>
@@ -200,7 +200,7 @@ export function AppWalkthrough({
           <button
             type="button"
             onClick={skip}
-            className="min-h-[44px] rounded-full border border-white/15 px-4 text-sm font-semibold text-[#94A0B4]"
+            className="min-h-[44px] rounded-full border border-white/15 px-4 text-sm font-semibold text-[#9b9993]"
           >
             Skip
           </button>
@@ -208,7 +208,7 @@ export function AppWalkthrough({
             <button
               type="button"
               onClick={goBack}
-              className="min-h-[44px] flex-1 rounded-full border border-white/15 px-4 text-sm font-semibold text-[#F4F6F8] sm:flex-none"
+              className="min-h-[44px] flex-1 rounded-full border border-white/15 px-4 text-sm font-semibold text-[#f5f4f0] sm:flex-none"
             >
               Back
             </button>
@@ -216,7 +216,7 @@ export function AppWalkthrough({
           <button
             type="button"
             onClick={goNext}
-            className="min-h-[44px] flex-1 rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10] sm:flex-none"
+            className="min-h-[44px] flex-1 rounded-xl bg-[#ea580c] px-4 text-sm font-bold text-white sm:flex-none"
           >
             {isLast ? "Start training" : "Next"}
           </button>

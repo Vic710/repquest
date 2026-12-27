@@ -1,8 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="RepQuest">
-  <rect width="64" height="64" rx="14" fill="#0A0B0E"/>
-  <rect x="10" y="30" width="44" height="6" rx="3" fill="#1A1F2B"/>
-  <rect x="8" y="26" width="8" height="14" rx="2" fill="#C8F135"/>
-  <rect x="48" y="26" width="8" height="14" rx="2" fill="#C8F135"/>
-  <path d="M32 14 L38 26 L32 22 L26 26 Z" fill="#C8F135"/>
-  <path d="M32 50 L26 38 L32 42 L38 38 Z" fill="#C8F135" opacity="0.55"/>
+  <rect width="64" height="64" rx="14" fill="#111110"/>
+  <rect x="8" y="8" width="48" height="48" rx="12" fill="#ea580c"/>
+  <text x="32" y="39" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-size="22" font-weight="800" letter-spacing="-0.5">RQ</text>
 </svg>

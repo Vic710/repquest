@@ -137,17 +137,17 @@ export function WeeklyCoachBrief({
   }
 
   return (
-    <article className="rq-card overflow-x-hidden rounded-[28px] border border-white/[0.08] bg-[#12151C] p-5">
+    <article className="rq-card overflow-x-hidden rounded-2xl border border-white/[0.08] bg-[#191918] p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9b9993]">
             Weekly coach brief
           </p>
-          <h2 className="font-[family-name:var(--font-bebas)] text-3xl leading-none text-[#F4F6F8]">
+          <h2 className="font-[family-name:var(--font-bebas)] text-3xl leading-none text-[#f5f4f0]">
             Last 7 days
           </h2>
         </div>
-        <BarChartIcon size={22} className="shrink-0 text-[#C8F135]" aria-hidden />
+        <BarChartIcon size={22} className="shrink-0 text-[#ea580c]" aria-hidden />
       </div>
 
       <dl className="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
@@ -174,7 +174,7 @@ export function WeeklyCoachBrief({
           type="button"
           disabled={coachBusy}
           onClick={() => void runCoachDebrief()}
-          className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10] disabled:opacity-50"
+          className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#ea580c] px-4 text-sm font-bold text-white disabled:opacity-50"
         >
           <WandIcon size={16} />
           {coachBusy ? "Coach thinking…" : "Coach debrief"}
@@ -182,19 +182,19 @@ export function WeeklyCoachBrief({
         <button
           type="button"
           onClick={() => void toggleListen()}
-          className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full border border-white/[0.08] px-4 text-sm font-semibold text-[#F4F6F8]"
+          className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full border border-white/[0.08] px-4 text-sm font-semibold text-[#f5f4f0]"
         >
           {playing ? <StopIcon size={16} /> : <PlayIcon size={16} />}
           {playing ? "Stop" : "Listen"}
         </button>
       </div>
       {voiceNote ? (
-        <p className="mt-2 text-xs text-[#94A0B4]" aria-live="polite">
+        <p className="mt-2 text-xs text-[#9b9993]" aria-live="polite">
           {voiceNote}
         </p>
       ) : null}
       {coachNote ? (
-        <p className="mt-2 pb-24 text-xs leading-snug text-[#94A0B4] md:pb-2">{coachNote}</p>
+        <p className="mt-2 pb-24 text-xs leading-snug text-[#9b9993] md:pb-2">{coachNote}</p>
       ) : null}
     </article>
   );
@@ -202,9 +202,9 @@ export function WeeklyCoachBrief({
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-white/[0.08] bg-[#0A0C10]/40 px-2.5 py-2">
-      <dt className="text-[10px] uppercase tracking-wide text-[#94A0B4]">{label}</dt>
-      <dd className="mt-0.5 text-base font-semibold tabular-nums text-[#F4F6F8]">{value}</dd>
+    <div className="rounded-xl border border-white/[0.08] bg-[#111110]/40 px-2.5 py-2">
+      <dt className="text-[10px] uppercase tracking-wide text-[#9b9993]">{label}</dt>
+      <dd className="mt-0.5 text-base font-semibold tabular-nums text-[#f5f4f0]">{value}</dd>
     </div>
   );
 }
@@ -221,7 +221,7 @@ function PillarBalance({
   const max = Math.max(1, ...WEEKLY_PILLARS.map((pillar) => counts[pillar]));
   return (
     <div className="mt-4">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#9b9993]">
         Pillar balance
       </p>
       <div className="mt-2 grid grid-cols-5 gap-1.5">
@@ -235,19 +235,19 @@ function PillarBalance({
               key={pillar}
               className={`min-w-0 rounded-xl border px-1.5 py-2 ${
                 isStrong
-                  ? "border-[#C8F135]/40 bg-[#C8F135]/10"
+                  ? "border-[#ea580c]/40 bg-[#ea580c]/10"
                   : isNeglected
                     ? "border-amber-400/25 bg-amber-400/5"
                     : "border-white/[0.08] bg-white/[0.03]"
               }`}
             >
-              <p className="text-[10px] font-semibold uppercase text-[#94A0B4]">
+              <p className="text-[10px] font-semibold uppercase text-[#9b9993]">
                 {pillarLabel(pillar)}
               </p>
-              <p className="text-sm font-semibold tabular-nums text-[#F4F6F8]">{value}</p>
+              <p className="text-sm font-semibold tabular-nums text-[#f5f4f0]">{value}</p>
               <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/[0.08]">
                 <div
-                  className={`h-full rounded-full ${isStrong ? "bg-[#C8F135]" : "bg-white/25"}`}
+                  className={`h-full rounded-full ${isStrong ? "bg-[#ea580c]" : "bg-white/25"}`}
                   style={{ width: `${widthPct}%` }}
                 />
               </div>
@@ -262,7 +262,7 @@ function PillarBalance({
 function BriefLine({ title, text }: { title: string; text: string }) {
   return (
     <div>
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#C8F135]">{title}</p>
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#ea580c]">{title}</p>
       <p className="mt-1">{text}</p>
     </div>
   );

@@ -88,17 +88,17 @@ export function ProgramsLibrary({
     <section className="mb-4 overflow-x-hidden" aria-labelledby="programs-library-heading">
       <div className="mb-3 flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9b9993]">
             Evidence-backed programs
           </p>
           <h2
             id="programs-library-heading"
-            className="font-[family-name:var(--font-bebas)] text-3xl leading-none text-[#F4F6F8]"
+            className="font-[family-name:var(--font-bebas)] text-3xl leading-none text-[#f5f4f0]"
           >
             Follow a proven plan
           </h2>
         </div>
-        <TargetIcon size={22} className="shrink-0 text-[#C8F135]" aria-hidden />
+        <TargetIcon size={22} className="shrink-0 text-[#ea580c]" aria-hidden />
       </div>
 
       <div className="flex max-w-full gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -112,8 +112,8 @@ export function ProgramsLibrary({
             }}
             className={`shrink-0 min-h-[44px] rounded-full px-4 text-xs font-semibold ${
               chip === item.id
-                ? "bg-[#C8F135] text-[#0A0C10]"
-                : "border border-white/[0.08] bg-[#12151C] text-[#F4F6F8]"
+                ? "bg-[#ea580c] text-white"
+                : "border border-white/[0.08] bg-[#191918] text-[#f5f4f0]"
             }`}
           >
             {item.label}
@@ -144,7 +144,7 @@ export function ProgramsLibrary({
         <button
           type="button"
           onClick={() => setShowAllPrograms(true)}
-          className="mt-2 min-h-[44px] w-full rounded-full border border-white/15 px-4 text-xs font-semibold text-[#C8F135]"
+          className="mt-2 min-h-[44px] w-full rounded-full border border-white/15 px-4 text-xs font-semibold text-[#ea580c]"
         >
           Show all programs ({programs.length})
         </button>
@@ -175,17 +175,17 @@ function ProgramCard({
   const meta = `${program.level} · ${program.scheduleLabel} · ${program.durationWeeks} wk · ${program.equipment}`;
 
   return (
-    <li className="overflow-hidden rounded-[24px] border border-white/[0.08] bg-[#12151C] p-4">
+    <li className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#191918] p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold leading-snug text-[#F4F6F8]">{program.title}</p>
-          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#94A0B4]">
+          <p className="text-base font-semibold leading-snug text-[#f5f4f0]">{program.title}</p>
+          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#9b9993]">
             <CalendarIcon size={14} className="shrink-0" aria-hidden />
             <span>{meta}</span>
           </p>
         </div>
         {following ? (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#C8F135]/40 bg-[#C8F135]/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#C8F135]">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#ea580c]/40 bg-[#ea580c]/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#ea580c]">
             <CheckCircleIcon size={12} />
             Following
           </span>
@@ -196,7 +196,7 @@ function ProgramCard({
         <button
           type="button"
           onClick={onToggleEvidence}
-          className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left text-xs text-[#94A0B4]"
+          className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left text-xs text-[#9b9993]"
         >
           <span className="line-clamp-2 font-medium leading-snug text-[#c5d0e0]">
             Why it works: {program.evidenceSummary}
@@ -204,7 +204,7 @@ function ProgramCard({
           {evidenceOpen ? <ChevronUpIcon size={16} /> : <ChevronDownIcon size={16} />}
         </button>
         {evidenceOpen ? (
-          <p className="mt-1 text-[11px] leading-relaxed text-[#94A0B4]">
+          <p className="mt-1 text-[11px] leading-relaxed text-[#9b9993]">
             Source: {program.sourceName}
           </p>
         ) : null}
@@ -215,7 +215,7 @@ function ProgramCard({
           <button
             type="button"
             onClick={onFollow}
-            className="min-h-[48px] flex-1 rounded-full border border-white/[0.08] px-4 text-sm font-semibold text-[#F4F6F8]"
+            className="min-h-[48px] flex-1 rounded-full border border-white/[0.08] px-4 text-sm font-semibold text-[#f5f4f0]"
           >
             Follow plan
           </button>
@@ -223,7 +223,7 @@ function ProgramCard({
         <button
           type="button"
           onClick={onToggleExpand}
-          className="min-h-[48px] flex-1 rounded-full border border-white/[0.08] px-4 text-sm font-semibold text-[#F4F6F8]"
+          className="min-h-[48px] flex-1 rounded-full border border-white/[0.08] px-4 text-sm font-semibold text-[#f5f4f0]"
         >
           {expanded ? "Hide days" : "Preview days"}
         </button>
@@ -232,12 +232,12 @@ function ProgramCard({
       {expanded ? (
         <ol className="mt-4 space-y-3 border-t border-white/[0.08] pt-4">
           {program.days.map((day) => (
-            <li key={day.dayNumber} className="rounded-2xl border border-white/[0.08] bg-[#0A0C10]/50 p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#C8F135]">
+            <li key={day.dayNumber} className="rounded-2xl border border-white/[0.08] bg-[#111110]/50 p-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#ea580c]">
                 Day {day.dayNumber}
               </p>
-              <p className="text-sm font-medium text-[#F4F6F8]">{day.title}</p>
-              <ul className="mt-2 space-y-2 text-xs text-[#94A0B4]">
+              <p className="text-sm font-medium text-[#f5f4f0]">{day.title}</p>
+              <ul className="mt-2 space-y-2 text-xs text-[#9b9993]">
                 {day.exercises.map((exercise) => (
                   <li key={`${day.dayNumber}-${exercise.exerciseName}`}>
                     <span className="font-medium text-[#e2e8f0]">
@@ -247,7 +247,7 @@ function ProgramCard({
                       {" "}
                       · {exercise.sets}×{formatProgramTarget(exercise)} · rest {exercise.restSec}s
                     </span>
-                    <p className="mt-0.5 leading-snug text-[#94A0B4]">
+                    <p className="mt-0.5 leading-snug text-[#9b9993]">
                       {exercise.regression} → {exercise.progression}
                     </p>
                   </li>
@@ -256,7 +256,7 @@ function ProgramCard({
               <button
                 type="button"
                 onClick={() => onStartDay(day)}
-                className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10]"
+                className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#ea580c] px-4 text-sm font-bold text-white"
               >
                 <PlayIcon size={16} />
                 Start Day {day.dayNumber}

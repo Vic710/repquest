@@ -107,7 +107,7 @@ function Preview3DFallback() {
   return (
       <div className="flex h-full min-h-[320px] flex-col items-center justify-center gap-2 px-4 text-center md:min-h-[380px]">
       <p className="text-sm font-semibold text-[#e2e8f0]">3D preview unavailable</p>
-      <p className="max-w-xs text-xs leading-relaxed text-[#94A0B4]">
+      <p className="max-w-xs text-xs leading-relaxed text-[#9b9993]">
         This device paused WebGL. Reload the page or switch to Coach Video — your form checkpoints are
         still below.
       </p>
@@ -143,7 +143,7 @@ export function TutorialViewer(props: TutorialViewerProps) {
         aria-live="polite"
       >
         {hudLines.map((line) => (
-          <p key={line} className="text-[10px] font-semibold leading-snug text-[#eaffb0]">
+          <p key={line} className="text-[10px] font-semibold leading-snug text-[#fdba74]">
             {line}
           </p>
         ))}
@@ -159,7 +159,7 @@ export function TutorialViewer(props: TutorialViewerProps) {
           </button>
         </div>
       ) : null}
-      <p className="pointer-events-none absolute bottom-2 right-2 z-10 text-[10px] font-medium text-[#94A0B4]">
+      <p className="pointer-events-none absolute bottom-2 right-2 z-10 text-[10px] font-medium text-[#9b9993]">
         Drag to orbit
       </p>
       <Preview3DErrorBoundary onError={() => setWebglFailed(true)}>
@@ -181,7 +181,7 @@ export function TutorialViewer(props: TutorialViewerProps) {
             canvas.addEventListener("webglcontextlost", onLost, { once: true });
           }}
         >
-          <color attach="background" args={["#0A0B0F"]} />
+          <color attach="background" args={["#111110"]} />
           <ambientLight intensity={0.38} />
           <directionalLight position={[5, 7, 4]} intensity={2.6} castShadow />
           <directionalLight position={[-4, 3, -3]} intensity={0.95} color="#93c5fd" />
@@ -213,13 +213,13 @@ export function TutorialViewer(props: TutorialViewerProps) {
 function FormCheckpointsPanel({ move }: { move: TutorialMove }) {
   const guide = FORM_GUIDE_BY_MOVE[move];
   return (
-    <article className="mt-4 rounded-2xl border border-white/[0.08] bg-[#0A0B0E]/80 p-4">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C8F135]">
+    <article className="mt-4 rounded-2xl border border-white/[0.08] bg-[#111110]/80 p-4">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ea580c]">
         Form checkpoints
       </p>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-[#94A0B4]">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-[#9b9993]">
             Alignment & angles
           </h3>
           <ul className="mt-2 list-disc space-y-1 pl-4 text-sm text-[#e2e8f0]">
@@ -234,13 +234,13 @@ function FormCheckpointsPanel({ move }: { move: TutorialMove }) {
           </ul>
         </div>
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-[#94A0B4]">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-[#9b9993]">
             Phase breakdown
           </h3>
           <ul className="mt-2 space-y-3 text-sm">
             {guide.phases.map((phase) => (
               <li key={phase.title}>
-                <p className="font-semibold text-[#F4F6F8]">{phase.title}</p>
+                <p className="font-semibold text-[#f5f4f0]">{phase.title}</p>
                 <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[#c5d0e0]">
                   {phase.bullets.map((bullet) => (
                     <li key={bullet}>{bullet}</li>
@@ -251,7 +251,7 @@ function FormCheckpointsPanel({ move }: { move: TutorialMove }) {
           </ul>
         </div>
       </div>
-      <h3 className="mt-4 text-xs font-semibold uppercase tracking-wide text-[#94A0B4]">
+      <h3 className="mt-4 text-xs font-semibold uppercase tracking-wide text-[#9b9993]">
         Common mistakes
       </h3>
       <ul className="mt-2 list-disc space-y-1 pl-4 text-sm text-[#fca5a5]">
@@ -261,11 +261,11 @@ function FormCheckpointsPanel({ move }: { move: TutorialMove }) {
       </ul>
       <div className="mt-4 grid gap-2 text-sm md:grid-cols-2">
         <p>
-          <span className="text-[#94A0B4]">Regression · </span>
+          <span className="text-[#9b9993]">Regression · </span>
           {guide.regression}
         </p>
         <p>
-          <span className="text-[#94A0B4]">Progression · </span>
+          <span className="text-[#9b9993]">Progression · </span>
           {guide.progression}
         </p>
       </div>
@@ -323,15 +323,15 @@ function CoachVideoPanel({
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
         <div className="min-w-0">
-          <p className="truncate font-semibold text-[#F4F6F8]">{tutorial.title}</p>
-          <p className="text-xs text-[#94A0B4]">Channel · {tutorial.creator}</p>
+          <p className="truncate font-semibold text-[#f5f4f0]">{tutorial.title}</p>
+          <p className="text-xs text-[#9b9993]">Channel · {tutorial.creator}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             disabled={hearing}
             onClick={() => void hearCues()}
-            className="min-h-[44px] rounded-full border border-[#C8F135]/40 bg-[#C8F135]/10 px-4 text-xs font-bold text-[#eaffb0] disabled:opacity-50"
+            className="min-h-[44px] rounded-full border border-[#ea580c]/40 bg-[#ea580c]/10 px-4 text-xs font-bold text-[#fdba74] disabled:opacity-50"
           >
             {hearing ? "Speaking…" : "Hear cues"}
           </button>
@@ -339,7 +339,7 @@ function CoachVideoPanel({
             href={tutorial.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center rounded-full bg-[#C8F135] px-4 text-xs font-bold text-[#0A0C10]"
+            className="inline-flex min-h-[44px] items-center rounded-xl bg-[#ea580c] px-4 text-xs font-bold text-white"
           >
             Open on YouTube
           </a>
@@ -372,7 +372,7 @@ function SegmentedControl<T extends string>({
 }) {
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2">
-      <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">
+      <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-[#9b9993]">
         {label}
       </span>
       <div
@@ -387,8 +387,8 @@ function SegmentedControl<T extends string>({
             onClick={() => onChange(option.value)}
             className={`min-h-[44px] shrink-0 rounded-lg px-3 text-xs font-semibold ${
               value === option.value
-                ? "bg-[#C8F135] text-[#0A0C10]"
-                : "text-[#94A0B4] hover:text-[#e2e8f0]"
+                ? "bg-[#ea580c] text-white"
+                : "text-[#9b9993] hover:text-[#e2e8f0]"
             }`}
           >
             {option.label}
@@ -431,13 +431,13 @@ export function Exercise3DViewer({
 
   return (
     <div className="w-full max-w-full overflow-x-hidden">
-      <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Form Guide</p>
+      <p className="text-xs uppercase tracking-[0.24em] text-[#ea580c]">Form Guide</p>
       {title ? (
         <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl md:text-4xl">{title}</h2>
       ) : null}
       {proxyReference ? (
-        <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#94A0B4]">
-          <span className="rounded-full border border-[#C8F135]/35 bg-[#C8F135]/10 px-2.5 py-0.5 text-[#eaffb0]">
+        <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9b9993]">
+          <span className="rounded-full border border-[#ea580c]/35 bg-[#ea580c]/10 px-2.5 py-0.5 text-[#fdba74]">
             Closest skill match
           </span>
         </p>
@@ -445,7 +445,7 @@ export function Exercise3DViewer({
 
       {show3dPreview ? (
         <div
-          className="mt-3 flex rounded-2xl border border-white/[0.08] bg-[#0A0B0E] p-1"
+          className="mt-3 flex rounded-2xl border border-white/[0.08] bg-[#111110] p-1"
           role="tablist"
           aria-label="Tutorial view"
         >
@@ -455,7 +455,7 @@ export function Exercise3DViewer({
             aria-selected={viewMode === "video"}
             onClick={() => setViewMode("video")}
             className={`min-h-[44px] flex-1 rounded-xl px-3 text-xs font-bold ${
-              viewMode === "video" ? "bg-[#C8F135] text-[#0A0C10]" : "text-[#94A0B4]"
+              viewMode === "video" ? "bg-[#ea580c] text-white" : "text-[#9b9993]"
             }`}
           >
             Coach Video
@@ -466,7 +466,7 @@ export function Exercise3DViewer({
             aria-selected={viewMode === "beta3d"}
             onClick={() => setViewMode("beta3d")}
             className={`min-h-[44px] flex-1 rounded-xl px-3 text-xs font-bold ${
-              viewMode === "beta3d" ? "bg-white/10 text-[#F4F6F8]" : "text-[#94A0B4]"
+              viewMode === "beta3d" ? "bg-white/10 text-[#f5f4f0]" : "text-[#9b9993]"
             }`}
           >
             3D Angle Preview
@@ -489,7 +489,7 @@ export function Exercise3DViewer({
             onTogglePlay={() => setPlaying((value) => !value)}
           />
           <div>
-            <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-[#94A0B4]">
+            <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-[#9b9993]">
               <span className="font-semibold uppercase tracking-wide">Phase</span>
               <span className="truncate text-right text-[#e2e8f0]">
                 {phaseLabel} · {Math.round(phase * 100)}%
@@ -528,7 +528,7 @@ export function Exercise3DViewer({
               {muscles.primary.map((label) => (
                 <span
                   key={label}
-                  className="min-h-[36px] shrink-0 rounded-full bg-[#C8F135]/15 px-3 py-1 text-xs font-semibold text-[#eaffb0]"
+                  className="min-h-[36px] shrink-0 rounded-xl bg-[#ea580c]/15 px-3 py-1 text-xs font-semibold text-[#fdba74]"
                 >
                   {label}
                 </span>
@@ -547,7 +547,7 @@ export function Exercise3DViewer({
             <button
               type="button"
               onClick={() => onOpenFormChecker(formId)}
-              className="min-h-[48px] w-full rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10] sm:w-auto"
+              className="min-h-[48px] w-full rounded-xl bg-[#ea580c] px-4 text-sm font-bold text-white sm:w-auto"
             >
               Check my form →
             </button>

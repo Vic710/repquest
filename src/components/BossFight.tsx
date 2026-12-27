@@ -215,9 +215,9 @@ export function BossFight({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#0A0B0E";
+    ctx.fillStyle = "#111110";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = fault ? "#f59e0b" : "#C8F135";
+    ctx.strokeStyle = fault ? "#f59e0b" : "#ea580c";
     ctx.lineWidth = fault ? 4 : 3;
     for (const [a, b] of CONNECTIONS) {
       const start = landmarks[a];
@@ -228,7 +228,7 @@ export function BossFight({
       ctx.lineTo(end.x * canvas.width, end.y * canvas.height);
       ctx.stroke();
     }
-    ctx.fillStyle = fault ? "#f87171" : "#C8F135";
+    ctx.fillStyle = fault ? "#f87171" : "#ea580c";
     for (const landmark of landmarks) {
       ctx.beginPath();
       ctx.arc(landmark.x * canvas.width, landmark.y * canvas.height, 4, 0, Math.PI * 2);
@@ -374,17 +374,17 @@ export function BossFight({
   );
 
   return (
-    <div className="fixed inset-0 z-[80] flex flex-col bg-[#0A0B0E] text-[#F4F6F8]">
-      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-white/[0.06] bg-[#0A0B0E]/95 px-4 py-3 backdrop-blur-md">
+    <div className="fixed inset-0 z-[80] flex flex-col bg-[#111110] text-[#f5f4f0]">
+      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-white/[0.06] bg-[#111110]/95 px-4 py-3 backdrop-blur-md">
         <OverlayBackButton onClose={onClose} label="Exit boss fight" />
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-[#94A0B4]">Skill boss</p>
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-[#9b9993]">Skill boss</p>
           <h1 className="text-lg font-semibold">{boss.bossName}</h1>
         </div>
       </header>
 
       <div className="mx-auto flex w-full max-w-[390px] flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
-        <div className="flex items-center justify-between text-xs text-[#94A0B4]">
+        <div className="flex items-center justify-between text-xs text-[#9b9993]">
           <span className="tabular-nums">
             HP {boss.currentHp} / {boss.maxHp}
           </span>
@@ -402,7 +402,7 @@ export function BossFight({
           <canvas ref={canvasRef} width={390} height={280} className="h-[min(42vh,280px)] w-full" />
           <video ref={videoRef} className="hidden" playsInline muted />
           {flash === "clean" ? (
-            <div className="pointer-events-none absolute inset-0 flex animate-pulse items-center justify-center bg-[#C8F135]/25 text-2xl font-black tracking-wide text-[#C8F135]">
+            <div className="pointer-events-none absolute inset-0 flex animate-pulse items-center justify-center bg-[#ea580c]/25 text-2xl font-black tracking-wide text-[#ea580c]">
               CLEAN HIT
             </div>
           ) : null}
@@ -419,7 +419,7 @@ export function BossFight({
 
         {boss.status === "ready" ? (
           <div className="flex flex-col gap-2">
-            <p className="text-center text-xs text-[#94A0B4]">
+            <p className="text-center text-xs text-[#9b9993]">
               Land clean, full-depth reps to drop boss HP. Shallow reps get called — no mercy.
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -429,7 +429,7 @@ export function BossFight({
                   setMode("demo");
                   startFight();
                 }}
-                className="min-h-[48px] rounded-xl bg-[#C8F135] text-sm font-bold text-[#0A0B0E]"
+                className="min-h-[48px] rounded-xl bg-[#ea580c] text-sm font-bold text-white"
               >
                 Live Demo
               </button>
@@ -439,7 +439,7 @@ export function BossFight({
                   startFight();
                   void startCamera();
                 }}
-                className="min-h-[48px] rounded-xl border border-[#C8F135]/40 text-sm font-semibold text-[#C8F135]"
+                className="min-h-[48px] rounded-xl border border-[#ea580c]/40 text-sm font-semibold text-[#ea580c]"
               >
                 Camera
               </button>
@@ -448,22 +448,22 @@ export function BossFight({
         ) : null}
 
         {boss.status === "fighting" ? (
-          <p className="text-center text-xs text-[#94A0B4]">
+          <p className="text-center text-xs text-[#9b9993]">
             {mode === "demo" ? "Live Demo — no camera needed" : "Camera pose referee active"}
           </p>
         ) : null}
 
         {boss.status === "victory" ? (
-          <div className="rounded-2xl border border-[#C8F135]/35 bg-[#12151C] p-4 text-center">
-            <p className="text-xl font-bold text-[#C8F135]">BOSS CLEARED</p>
+          <div className="rounded-2xl border border-[#ea580c]/35 bg-[#191918] p-4 text-center">
+            <p className="text-xl font-bold text-[#ea580c]">BOSS CLEARED</p>
             <p className="mt-2 text-sm text-[#e2e8f0]">{victoryLine(languageCode, boss.bossName)}</p>
-            <p className="mt-3 inline-block rounded-full bg-[#C8F135]/15 px-3 py-1 text-xs font-semibold text-[#C8F135]">
+            <p className="mt-3 inline-block rounded-xl bg-[#ea580c]/15 px-3 py-1 text-xs font-semibold text-[#ea580c]">
               +{BOSS_VICTORY_BONUS_XP} XP bonus
             </p>
             <button
               type="button"
               onClick={onClose}
-              className="mt-4 min-h-[48px] w-full rounded-xl bg-[#C8F135] text-sm font-bold text-[#0A0B0E]"
+              className="mt-4 min-h-[48px] w-full rounded-xl bg-[#ea580c] text-sm font-bold text-white"
             >
               Back to Skill Web
             </button>
@@ -478,7 +478,7 @@ function HpSegment({ filled }: { filled: boolean }) {
   return (
     <span
       className={`h-2 flex-1 rounded-sm transition-[width] duration-300 ${
-        filled ? "bg-[#C8F135] shadow-[0_0_8px_rgba(200,241,53,0.45)]" : "bg-white/10"
+        filled ? "bg-[#ea580c]" : "bg-white/10"
       }`}
     />
   );

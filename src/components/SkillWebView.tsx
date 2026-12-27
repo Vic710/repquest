@@ -321,7 +321,7 @@ export function SkillWebView({
             onClick={() => setPillar(filter.id)}
             className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
               pillar === filter.id
-                ? "bg-[#C8F135] text-[#0A0C10]"
+                ? "bg-[#ea580c] text-white"
                 : "border border-white/[0.08] text-[#c5d0e0]"
             }`}
           >
@@ -332,12 +332,12 @@ export function SkillWebView({
           <button
             type="button"
             onClick={() => focusNodeOnCanvas(nextRecommended)}
-            className="min-h-[44px] rounded-full border border-[#C8F135]/35 bg-[#C8F135]/10 px-3 py-2 text-xs font-semibold text-[#C8F135]"
+            className="min-h-[44px] rounded-full border border-[#ea580c]/35 bg-[#ea580c]/10 px-3 py-2 text-xs font-semibold text-[#ea580c]"
           >
             Next up: {nextRecommended.label}
           </button>
         ) : (
-          <span className="min-h-[44px] rounded-full border border-white/[0.06] px-3 py-2 text-xs font-medium text-[#94A0B4]">
+          <span className="min-h-[44px] rounded-full border border-white/[0.06] px-3 py-2 text-xs font-medium text-[#9b9993]">
             Next unlock
           </span>
         )}
@@ -348,7 +348,7 @@ export function SkillWebView({
         className="skill-web-surface relative h-[min(52vh,420px)] w-full max-w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#080A0E]"
         style={{
           backgroundImage:
-            "radial-gradient(ellipse at center, rgba(200,241,53,0.08) 0%, transparent 55%)",
+            "radial-gradient(ellipse at center, rgba(234, 88, 12, 0.14) 0%, transparent 55%)",
         }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -401,17 +401,17 @@ export function SkillWebView({
           }}
         >
           <defs>
-            <filter id="skill-glow-lime" x="-50%" y="-50%" width="200%" height="200%">
-              <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#C8F135" floodOpacity="0.65" />
+            <filter id="skill-glow-accent" x="-50%" y="-50%" width="200%" height="200%">
+              <feDropShadow dx="0" dy="0" stdDeviation="2" floodColor="#111110" floodOpacity="0.85" />
             </filter>
             <filter id="skill-glow-emerald" x="-50%" y="-50%" width="200%" height="200%">
-              <feDropShadow dx="0" dy="0" stdDeviation="5" floodColor="#22C55E" floodOpacity="0.7" />
+              <feDropShadow dx="0" dy="0" stdDeviation="2" floodColor="#111110" floodOpacity="0.85" />
             </filter>
             <filter id="skill-glow-gold" x="-50%" y="-50%" width="200%" height="200%">
-              <feDropShadow dx="0" dy="0" stdDeviation="4.5" floodColor="#FACC15" floodOpacity="0.75" />
+              <feDropShadow dx="0" dy="0" stdDeviation="2" floodColor="#111110" floodOpacity="0.85" />
             </filter>
-            <filter id="skill-glow-violet" x="-50%" y="-50%" width="200%" height="200%">
-              <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#A855F7" floodOpacity="0.65" />
+            <filter id="skill-glow-stone" x="-50%" y="-50%" width="200%" height="200%">
+              <feDropShadow dx="0" dy="0" stdDeviation="2" floodColor="#111110" floodOpacity="0.85" />
             </filter>
           </defs>
           <SkillWebEdges graph={graph} visible={visibleNodes} selectedId={selected?.id} related={related} />
@@ -429,17 +429,17 @@ export function SkillWebView({
       </div>
 
       {selected?.id === "foundation" && entry && selectedTutorial ? (
-        <article className="rounded-2xl border border-white/[0.08] bg-[#12151C] p-4">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">Hub</p>
-          <h3 className="text-lg font-semibold text-[#F4F6F8]">{selected.label}</h3>
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0A0C10]/60 px-3 py-2.5">
+        <article className="rounded-2xl border border-white/[0.08] bg-[#191918] p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#9b9993]">Hub</p>
+          <h3 className="text-lg font-semibold text-[#f5f4f0]">{selected.label}</h3>
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.08] bg-[#111110]/60 px-3 py-2.5">
             <span className="rounded-full border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c5d0e0]">
               {selectedTutorial.creator}
             </span>
             <button
               type="button"
               onClick={() => setActiveTutorial(selectedTutorial)}
-              className="min-h-[40px] flex-1 rounded-lg bg-[#C8F135] px-3 text-xs font-semibold text-[#0A0B0E] sm:flex-none"
+              className="min-h-[40px] flex-1 rounded-lg bg-[#ea580c] px-3 text-xs font-semibold text-white sm:flex-none"
             >
               Watch tutorial
             </button>
@@ -503,7 +503,11 @@ function SkillWebEdges({
             to.status === "in_progress" ||
             to.status === "available");
         const dashed = to.status === "locked";
-        const stroke = activePath ? "#C8F135" : unlocked ? "rgba(200,241,53,0.55)" : "rgba(255,255,255,0.16)";
+        const stroke = activePath
+          ? "#ea580c"
+          : unlocked
+            ? "rgba(234, 88, 12, 0.45)"
+            : "rgba(255,255,255,0.16)";
         const path = bezierPath(from.x, from.y, to.x, to.y);
         return (
           <path
@@ -550,26 +554,26 @@ function SkillWebNodeGlyph({
     /muscle|lever|handstand|planche|front lever/i.test(node.label);
   const fill =
     node.status === "unlocked"
-      ? "#22C55E"
+      ? "#2e9e5b"
       : node.status === "in_progress" || node.status === "available"
-        ? "#12151C"
+        ? "#191918"
         : "#1A1F2B";
   const glowFilter =
     node.status === "unlocked"
       ? "url(#skill-glow-emerald)"
       : selected || recommended
-        ? "url(#skill-glow-lime)"
+        ? "url(#skill-glow-accent)"
         : isElite
-          ? "url(#skill-glow-violet)"
+          ? "url(#skill-glow-stone)"
           : node.target >= 10 && node.unit === "reps"
             ? "url(#skill-glow-gold)"
             : undefined;
   const stroke =
     selected || highlighted
-      ? "#C8F135"
+      ? "#ea580c"
       : node.status === "locked"
         ? "rgba(255,255,255,0.16)"
-        : "rgba(200,241,53,0.45)";
+        : "rgba(234, 88, 12, 0.14)";
   const progressArc =
     node.status === "in_progress"
       ? node.progress
@@ -611,7 +615,7 @@ function SkillWebNodeGlyph({
           cy={node.y}
           r={radius + 4}
           fill="none"
-          stroke="#C8F135"
+          stroke="#ea580c"
           strokeWidth={3}
           strokeDasharray={`${dash} ${circumference}`}
           transform={`rotate(-90 ${node.x} ${node.y})`}
@@ -627,7 +631,7 @@ function SkillWebNodeGlyph({
         style={glowFilter ? { filter: glowFilter } : undefined}
       />
       {node.verified ? (
-        <circle cx={node.x + radius - 4} cy={node.y - radius + 4} r={4} fill="#C8F135" stroke="#0A0C10" strokeWidth={1} />
+        <circle cx={node.x + radius - 4} cy={node.y - radius + 4} r={4} fill="#ea580c" stroke="#111110" strokeWidth={1} />
       ) : null}
       {(() => {
         const showFull = selected || highlighted || node.status === "in_progress" || node.status === "available";
@@ -649,7 +653,7 @@ function SkillWebNodeGlyph({
               x={node.x}
               y={labelY}
               textAnchor="middle"
-              fill={node.status === "locked" ? "#94A0B4" : "#f4f6f8"}
+              fill={node.status === "locked" ? "#9b9993" : "#f4f6f8"}
               fontSize={labelFontSize}
               fontWeight={600}
             >
@@ -714,35 +718,35 @@ function SkillWebInspector({
   const pillar = node.branch === "foundation" ? "Hub" : node.branch;
 
   return (
-    <article className="rounded-2xl border border-white/[0.08] bg-[#12151C] p-4">
+    <article className="rounded-2xl border border-white/[0.08] bg-[#191918] p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">{pillar}</p>
-          <h3 className="text-lg font-semibold text-[#F4F6F8]">{node.label}</h3>
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#9b9993]">{pillar}</p>
+          <h3 className="text-lg font-semibold text-[#f5f4f0]">{node.label}</h3>
         </div>
         <div className="flex items-center gap-2 text-xs font-semibold">
-          {node.verified ? <ShieldIcon size={16} className="text-[#C8F135]" /> : null}
+          {node.verified ? <ShieldIcon size={16} className="text-[#ea580c]" /> : null}
           {node.status === "unlocked" ? (
-            <CheckCircleIcon size={16} className="text-[#C8F135]" />
+            <CheckCircleIcon size={16} className="text-[#ea580c]" />
           ) : (
-            <TargetIcon size={16} className="text-[#C8F135]" />
+            <TargetIcon size={16} className="text-[#ea580c]" />
           )}
           <span>{status}</span>
-          {node.verified ? <span className="text-[#C8F135]">Verified</span> : null}
+          {node.verified ? <span className="text-[#ea580c]">Verified</span> : null}
         </div>
       </div>
 
-      <p className="mt-2 text-xs text-[#94A0B4]">Target · {entry.benchmarkLabel}</p>
+      <p className="mt-2 text-xs text-[#9b9993]">Target · {entry.benchmarkLabel}</p>
 
       {tutorial ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0A0C10]/60 px-3 py-2.5">
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.08] bg-[#111110]/60 px-3 py-2.5">
           <span className="rounded-full border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c5d0e0]">
             {tutorial.creator}
           </span>
           <button
             type="button"
             onClick={onWatchTutorial}
-            className="min-h-[40px] flex-1 rounded-lg bg-[#C8F135] px-3 text-xs font-semibold text-[#0A0B0E] sm:flex-none"
+            className="min-h-[40px] flex-1 rounded-lg bg-[#ea580c] px-3 text-xs font-semibold text-white sm:flex-none"
           >
             Watch tutorial
           </button>
@@ -750,26 +754,26 @@ function SkillWebInspector({
       ) : null}
 
       <div className="mt-2">
-        <div className="flex justify-between text-[10px] uppercase tracking-wide text-[#94A0B4]">
+        <div className="flex justify-between text-[10px] uppercase tracking-wide text-[#9b9993]">
           <span>Progress</span>
           <span className="tabular-nums">{progressLabel(node)}</span>
         </div>
         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
           <div
-            className="h-full rounded-full bg-[#C8F135] transition-[width]"
+            className="h-full rounded-xl bg-[#ea580c] transition-[width]"
             style={{ width: `${Math.round(node.progress * 100)}%` }}
           />
         </div>
       </div>
 
       <div className="mt-3 flex flex-wrap gap-1.5">
-        <span className="text-[10px] font-semibold uppercase text-[#94A0B4]">Prerequisites</span>
+        <span className="text-[10px] font-semibold uppercase text-[#9b9993]">Prerequisites</span>
         {node.prerequisiteIds.filter((id) => id !== "foundation").map((id) => (
           <Chip key={id} label={graph.nodeById.get(id)?.label ?? id} onClick={() => onSelectNode(id)} />
         ))}
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5">
-        <span className="text-[10px] font-semibold uppercase text-[#94A0B4]">Unlocks next</span>
+        <span className="text-[10px] font-semibold uppercase text-[#9b9993]">Unlocks next</span>
         {node.unlocksNextIds.map((id) => (
           <Chip key={id} label={graph.nodeById.get(id)?.label ?? id} onClick={() => onSelectNode(id)} />
         ))}
@@ -788,7 +792,7 @@ function SkillWebInspector({
           <button
             type="button"
             onClick={onBossSet}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#C8F135]/45 bg-[#C8F135]/10 px-3 text-xs font-semibold text-[#C8F135]"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#ea580c]/45 bg-[#ea580c]/10 px-3 text-xs font-semibold text-[#ea580c]"
           >
             Boss set
           </button>
@@ -869,14 +873,14 @@ function SkillWebQuickLog({
   }
 
   return (
-    <div className="mt-4 rounded-xl border border-white/[0.06] bg-[#0A0B0E] p-3">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">Log a set</p>
+    <div className="mt-4 rounded-xl border border-white/[0.06] bg-[#111110] p-3">
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#9b9993]">Log a set</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <div className="flex min-h-[44px] items-center rounded-xl border border-white/[0.08] bg-[#12151C]">
+        <div className="flex min-h-[44px] items-center rounded-xl border border-white/[0.08] bg-[#191918]">
           <button
             type="button"
             onClick={stepDown}
-            className="flex h-11 w-11 items-center justify-center text-lg font-bold text-[#C8F135]"
+            className="flex h-11 w-11 items-center justify-center text-lg font-bold text-[#ea580c]"
             aria-label="Decrease"
           >
             −
@@ -887,24 +891,24 @@ function SkillWebQuickLog({
             max={isHold ? 300 : 99}
             value={value}
             onChange={(event) => setValue(Math.max(1, Number(event.target.value) || 1))}
-            className="w-16 bg-transparent text-center text-base font-semibold tabular-nums text-[#F4F6F8] outline-none focus-visible:ring-2 focus-visible:ring-[#C8F135]"
+            className="w-16 bg-transparent text-center text-base font-semibold tabular-nums text-[#f5f4f0] outline-none focus-visible:ring-2 focus-visible:ring-[#ea580c]"
             aria-label={isHold ? "Hold seconds" : "Reps"}
           />
           <button
             type="button"
             onClick={stepUp}
-            className="flex h-11 w-11 items-center justify-center text-lg font-bold text-[#C8F135]"
+            className="flex h-11 w-11 items-center justify-center text-lg font-bold text-[#ea580c]"
             aria-label="Increase"
           >
             +
           </button>
         </div>
-        <span className="text-xs text-[#94A0B4]">{isHold ? "seconds" : "reps"}</span>
+        <span className="text-xs text-[#9b9993]">{isHold ? "seconds" : "reps"}</span>
         <button
           type="button"
           disabled={busy}
           onClick={() => void submit()}
-          className="ml-auto min-h-[44px] basis-full w-full flex-1 rounded-xl bg-[#C8F135] px-4 text-sm font-semibold text-[#0A0B0E] disabled:opacity-50 sm:flex-none sm:basis-auto sm:w-auto"
+          className="ml-auto min-h-[44px] basis-full w-full flex-1 rounded-xl bg-[#ea580c] px-4 text-sm font-semibold text-white disabled:opacity-50 sm:flex-none sm:basis-auto sm:w-auto"
         >
           {busy ? "Saving…" : "Log set"}
         </button>
@@ -919,7 +923,7 @@ function Chip({ label, onClick }: { label: string; onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-[#e2e8f0] hover:border-[#C8F135]/35"
+      className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-[#e2e8f0] hover:border-[#ea580c]/35"
     >
       {label}
     </button>

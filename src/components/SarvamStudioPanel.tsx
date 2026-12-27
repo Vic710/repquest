@@ -243,19 +243,19 @@ export function SarvamStudioPanel({
   }
 
   return (
-    <div className="flex w-full flex-col gap-3 overflow-x-hidden text-[#f4f7fb]">
-      <section className="rq-card rounded-[28px] p-4">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">Tools</p>
+    <div className="flex w-full flex-col gap-3 overflow-x-hidden text-[#f5f4f0]">
+      <section className="rq-card rounded-2xl p-4">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9b9993]">Tools</p>
         <h1 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none">
           Vision scan & coach voice
         </h1>
-        <p className="mt-2 text-sm text-[#94A0B4]">
+        <p className="mt-2 text-sm text-[#9b9993]">
           Scan a workout board or clone your coach voice. Change training language anytime from the header while you
           log sets.
         </p>
       </section>
 
-      <label className="text-sm text-[#94A0B4]" htmlFor="studio-language">
+      <label className="text-sm text-[#9b9993]" htmlFor="studio-language">
         Tool language
       </label>
       <select
@@ -265,7 +265,7 @@ export function SarvamStudioPanel({
           const next = event.target.value;
           if (isLanguageCode(next)) setLanguage(next);
         }}
-        className="min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 text-base"
+        className="min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#191918] px-3 text-base"
       >
         {LANGUAGES.map((option) => (
           <option key={option.code} value={option.code}>
@@ -274,9 +274,9 @@ export function SarvamStudioPanel({
         ))}
       </select>
 
-      <section className="rq-card rounded-[28px] p-4">
+      <section className="rq-card rounded-2xl p-4">
         <h2 className="font-[family-name:var(--font-bebas)] text-3xl">Whiteboard & PDF workout scanner</h2>
-        <p className="mt-1 text-sm text-[#94A0B4]">
+        <p className="mt-1 text-sm text-[#9b9993]">
           Upload a gym whiteboard photo or PDF, or try the sample board.
         </p>
         <input
@@ -292,14 +292,14 @@ export function SarvamStudioPanel({
           type="button"
           disabled={busy}
           onClick={() => void scanSample()}
-          className="mt-2 min-h-[44px] w-full rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10]"
+          className="mt-2 min-h-[44px] w-full rounded-xl bg-[#ea580c] px-4 text-sm font-bold text-white"
         >
           Try sample gym whiteboard
         </button>
         {scan ? (
           <div className="mt-3 space-y-2">
             <p className="text-sm font-semibold">{scan.title}</p>
-            <ul className="space-y-1 text-sm text-[#94A0B4]">
+            <ul className="space-y-1 text-sm text-[#9b9993]">
               {scan.exercises.map((exercise) => (
                 <li key={`${exercise.name}-${exercise.sets}`}>
                   {exercise.name} · {exercise.sets}×{exercise.reps}
@@ -311,7 +311,7 @@ export function SarvamStudioPanel({
                 type="button"
                 disabled={busy || !onStartWorkout}
                 onClick={startScannedWorkout}
-                className="min-h-[44px] rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10] disabled:opacity-50"
+                className="min-h-[44px] rounded-xl bg-[#ea580c] px-4 text-sm font-bold text-white disabled:opacity-50"
               >
                 Start scanned workout
               </button>
@@ -328,15 +328,15 @@ export function SarvamStudioPanel({
         ) : null}
       </section>
 
-      <section id="voice-clone-studio" className="rq-card rounded-[28px] p-4">
+      <section id="voice-clone-studio" className="rq-card rounded-2xl p-4">
         <h2 className="font-[family-name:var(--font-bebas)] text-3xl">Custom coach voice cloner</h2>
-        <p className="mt-1 text-sm text-[#94A0B4]">
+        <p className="mt-1 text-sm text-[#9b9993]">
           Record or upload a 10–15s clip to clone your coach for mid-set cues.
         </p>
         <input
           value={voiceName}
           onChange={(event) => setVoiceName(event.target.value)}
-          className="mt-3 min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 text-base"
+          className="mt-3 min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#191918] px-3 text-base"
           aria-label="Voice name"
           placeholder="Voice name"
         />
@@ -356,7 +356,7 @@ export function SarvamStudioPanel({
           <button
             type="button"
             onClick={() => void (recording ? stopRecording() : startRecording())}
-            className="min-h-[44px] rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10]"
+            className="min-h-[44px] rounded-xl bg-[#ea580c] px-4 text-sm font-bold text-white"
           >
             {recording ? "Stop recording" : "Record clip"}
           </button>
@@ -372,14 +372,14 @@ export function SarvamStudioPanel({
         <textarea
           value={cloneText}
           onChange={(event) => setCloneText(event.target.value)}
-          className="mt-2 min-h-[72px] w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 py-2 text-base"
+          className="mt-2 min-h-[72px] w-full rounded-2xl border border-white/10 bg-[#191918] px-3 py-2 text-base"
           aria-label="Phrase for cloned voice"
         />
         <button
           type="button"
           disabled={busy}
           onClick={() => void speakClone()}
-          className="mt-2 min-h-[44px] w-full rounded-full border border-[#C8F135]/40 px-4 text-sm font-bold text-[#C8F135]"
+          className="mt-2 min-h-[44px] w-full rounded-full border border-[#ea580c]/40 px-4 text-sm font-bold text-[#ea580c]"
         >
           Preview cloned coach
         </button>
@@ -391,7 +391,7 @@ export function SarvamStudioPanel({
       <p className="px-1 text-center text-xs text-[#5c677a]" aria-live="polite">
         Powered by Sarvam AI
       </p>
-      <p className="px-1 text-sm text-[#94A0B4]">{status}</p>
+      <p className="px-1 text-sm text-[#9b9993]">{status}</p>
       {error ? (
         <p className="rounded-2xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-100">
           {error}

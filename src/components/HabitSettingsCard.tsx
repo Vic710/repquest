@@ -115,16 +115,16 @@ export function HabitSettingsCard({
   }
 
   return (
-    <section className="rq-card w-full overflow-x-hidden rounded-[28px] p-4 text-[#f4f7fb]">
-      <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Habit calendar</p>
+    <section className="rq-card w-full overflow-x-hidden rounded-2xl p-4 text-[#f5f4f0]">
+      <p className="text-xs uppercase tracking-[0.24em] text-[#ea580c]">Habit calendar</p>
       <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-4xl leading-none">
         Daily session block
       </h2>
-      <p className="mt-2 text-sm text-[#94A0B4]">
+      <p className="mt-2 text-sm text-[#9b9993]">
         Add a repeating RepQuest session to iOS, Android, or Google Calendar in one tap.
       </p>
 
-      <label className="mt-3 block text-sm text-[#94A0B4]" htmlFor="habit-time">
+      <label className="mt-3 block text-sm text-[#9b9993]" htmlFor="habit-time">
         Session time
       </label>
       <input
@@ -132,10 +132,10 @@ export function HabitSettingsCard({
         type="time"
         value={timeHHMM}
         onChange={(event) => setTimeHHMM(event.target.value)}
-        className="mt-1 min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 text-base"
+        className="mt-1 min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#191918] px-3 text-base"
       />
 
-      <label className="mt-3 block text-sm text-[#94A0B4]" htmlFor="habit-duration">
+      <label className="mt-3 block text-sm text-[#9b9993]" htmlFor="habit-duration">
         Duration (minutes)
       </label>
       <input
@@ -145,13 +145,13 @@ export function HabitSettingsCard({
         max={180}
         value={durationMin}
         onChange={(event) => setDurationMin(Number(event.target.value) || 30)}
-        className="mt-1 min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#0b1018] px-3 text-base"
+        className="mt-1 min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#191918] px-3 text-base"
       />
 
       <button
         type="button"
         onClick={downloadCalendar}
-        className="mt-3 min-h-[44px] w-full rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10]"
+        className="mt-3 min-h-[44px] w-full rounded-xl bg-[#ea580c] px-4 text-sm font-bold text-white"
       >
         Add Daily Habit to Calendar (.ics)
       </button>
@@ -164,16 +164,16 @@ export function HabitSettingsCard({
       </button>
 
       {hideComebackPrompt ? null : (
-        <article className="mt-4 rounded-2xl border border-[#C8F135]/20 bg-[#C8F135]/10 px-3 py-3">
-          <p className="text-xs uppercase tracking-[0.18em] text-[#C8F135]">{prompt.title}</p>
+        <article className="mt-4 rounded-2xl border border-[#ea580c]/20 bg-[#ea580c]/10 px-3 py-3">
+          <p className="text-xs uppercase tracking-[0.18em] text-[#ea580c]">{prompt.title}</p>
           <p className="mt-1 text-sm leading-6">{prompt.message}</p>
           {prompt.actionLabel ? (
-            <p className="mt-2 text-xs text-[#94A0B4]">{prompt.actionLabel} · then log the set.</p>
+            <p className="mt-2 text-xs text-[#9b9993]">{prompt.actionLabel} · then log the set.</p>
           ) : null}
         </article>
       )}
 
-      <p className="mt-2 text-sm text-[#94A0B4]" aria-live="polite">
+      <p className="mt-2 text-sm text-[#9b9993]" aria-live="polite">
         {status}
       </p>
     </section>

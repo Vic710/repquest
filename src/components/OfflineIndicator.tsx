@@ -46,7 +46,7 @@ export function OfflineIndicator() {
         role="status"
         aria-live="polite"
       >
-        <span className="rounded-full border border-[#C8F135]/40 bg-[#090b10]/95 px-4 py-2 text-xs font-medium text-[#C8F135] shadow-lg backdrop-blur-sm">
+        <span className="rounded-full border border-[#ea580c]/40 bg-[#090b10]/95 px-4 py-2 text-xs font-medium text-[#ea580c] shadow-lg backdrop-blur-sm">
           {syncedMessage}
         </span>
       </div>
@@ -69,7 +69,7 @@ export function OfflineIndicator() {
       role="status"
       aria-live="polite"
     >
-      <span className="rounded-full border border-white/15 bg-[#090b10]/95 px-4 py-2 text-xs font-medium text-[#94A0B4] shadow-lg backdrop-blur-sm">
+      <span className="rounded-full border border-white/15 bg-[#090b10]/95 px-4 py-2 text-xs font-medium text-[#9b9993] shadow-lg backdrop-blur-sm">
         {label}
       </span>
     </div>

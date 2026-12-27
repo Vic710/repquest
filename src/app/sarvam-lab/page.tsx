@@ -7,7 +7,7 @@ export default function SarvamLabPage() {
       <div className="mx-auto flex w-full max-w-[390px] flex-col gap-3 md:max-w-3xl">
         <Link
           href="/"
-          className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[#C8F135]"
+          className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[#ea580c]"
         >
           ← Back to RepQuest
         </Link>

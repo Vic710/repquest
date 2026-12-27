@@ -13,7 +13,7 @@ export function FormHubSegment({
     <div
       role="tablist"
       aria-label="Form hub"
-      className="mb-3 flex flex-row flex-wrap gap-2 rounded-2xl border border-white/[0.08] bg-[#0A0B0E]/80 p-1.5"
+      className="mb-3 flex flex-row flex-wrap gap-2 rounded-2xl border border-white/[0.08] bg-[#111110]/80 p-1.5"
     >
       <button
         type="button"
@@ -22,8 +22,8 @@ export function FormHubSegment({
         onClick={() => onChange("guide")}
         className={`min-h-[44px] flex-1 rounded-xl px-3 py-2 text-xs font-semibold leading-snug sm:text-sm ${
           mode === "guide"
-            ? "bg-[#C8F135] text-[#0A0C10]"
-            : "text-[#94A0B4] hover:bg-white/5"
+            ? "bg-[#ea580c] text-white"
+            : "text-[#9b9993] hover:bg-white/5"
         }`}
       >
         Form Guide (Video + 3D)
@@ -35,8 +35,8 @@ export function FormHubSegment({
         onClick={() => onChange("live")}
         className={`min-h-[44px] flex-1 rounded-xl px-3 py-2 text-xs font-semibold leading-snug sm:text-sm ${
           mode === "live"
-            ? "bg-[#C8F135] text-[#0A0C10]"
-            : "text-[#94A0B4] hover:bg-white/5"
+            ? "bg-[#ea580c] text-white"
+            : "text-[#9b9993] hover:bg-white/5"
         }`}
       >
         Live Pose Check

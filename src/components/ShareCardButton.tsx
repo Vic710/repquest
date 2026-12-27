@@ -42,7 +42,7 @@ export function ShareCardButton({
       type="button"
       disabled={busy}
       onClick={() => void onShare()}
-      className={`min-h-[48px] w-full rounded-full border border-[#C8F135]/50 bg-[#C8F135]/10 px-4 text-sm font-bold text-[#eaffb0] disabled:opacity-50 ${className}`}
+      className={`min-h-[48px] w-full rounded-full border border-[#ea580c]/50 bg-[#ea580c]/10 px-4 text-sm font-bold text-[#fdba74] disabled:opacity-50 ${className}`}
     >
       {busy ? "Building card…" : "Share Card"}
     </button>

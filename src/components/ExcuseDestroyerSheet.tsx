@@ -213,19 +213,19 @@ export function ExcuseDestroyerSheet({
       onClick={onClose}
     >
       <div
-        className="max-h-[92vh] w-full max-w-lg overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-3xl border border-white/[0.08] bg-[#0A0B0E] p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-2xl sm:rounded-3xl"
+        className="max-h-[92vh] w-full max-w-lg overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-3xl border border-white/[0.08] bg-[#111110] p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-2xl sm:rounded-3xl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="excuse-destroyer-title"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="sticky top-0 z-10 -mx-4 -mt-4 mb-3 flex items-start gap-2 border-b border-white/[0.08] bg-[#0A0B0E]/95 px-4 py-3 backdrop-blur-md">
+        <div className="sticky top-0 z-10 -mx-4 -mt-4 mb-3 flex items-start gap-2 border-b border-white/[0.08] bg-[#111110]/95 px-4 py-3 backdrop-blur-md">
           <OverlayBackButton onClose={onClose} />
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9b9993]">
               Excuse Destroyer
             </p>
-            <h2 id="excuse-destroyer-title" className="text-lg font-semibold text-[#F4F6F8]">
+            <h2 id="excuse-destroyer-title" className="text-lg font-semibold text-[#f5f4f0]">
               What&apos;s the excuse today?
             </h2>
           </div>
@@ -253,7 +253,7 @@ export function ExcuseDestroyerSheet({
             value={excuse}
             onChange={(event) => setExcuse(event.target.value)}
             placeholder="Type your excuse"
-            className="min-h-[48px] flex-1 rounded-xl border border-white/[0.08] bg-[#12151C] px-4 text-base text-[#F4F6F8] outline-none focus:border-[#C8F135]/50"
+            className="min-h-[48px] flex-1 rounded-xl border border-white/[0.08] bg-[#191918] px-4 text-base text-[#f5f4f0] outline-none focus:border-[#ea580c]/50"
           />
           <button
             type="button"
@@ -267,7 +267,7 @@ export function ExcuseDestroyerSheet({
             type="button"
             disabled={busy || !excuse.trim()}
             onClick={() => void destroyExcuse(excuse)}
-            className="min-h-[48px] rounded-xl bg-[#C8F135] px-4 text-sm font-bold text-[#0A0B0E] disabled:opacity-50"
+            className="min-h-[48px] rounded-xl bg-[#ea580c] px-4 text-sm font-bold text-white disabled:opacity-50"
           >
             Go
           </button>
@@ -281,7 +281,7 @@ export function ExcuseDestroyerSheet({
 
         {result ? (
           <div className="mt-4 space-y-3">
-            <span className="inline-flex rounded-full border border-[#C8F135]/30 bg-[#C8F135]/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[#C8F135]">
+            <span className="inline-flex rounded-full border border-[#ea580c]/30 bg-[#ea580c]/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[#ea580c]">
               {excusePatternLabel(result.pattern)}
             </span>
             <p className="text-sm leading-relaxed text-[#d7dee8]">
@@ -299,23 +299,23 @@ export function ExcuseDestroyerSheet({
                 type="button"
                 disabled={busy || speaking}
                 onClick={() => void playSpoken(result.spokenReply)}
-                className="min-h-[44px] rounded-full border border-[#C8F135]/40 px-3 text-xs font-semibold text-[#C8F135]"
+                className="min-h-[44px] rounded-full border border-[#ea580c]/40 px-3 text-xs font-semibold text-[#ea580c]"
               >
                 {speaking ? "Playing" : "Replay voice"}
               </button>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.08] bg-[#12151C] p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#191918] p-4">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-[#9b9993]">
                 2-minute micro-quest
               </p>
-              <p className="mt-1 font-semibold text-[#F4F6F8]">
+              <p className="mt-1 font-semibold text-[#f5f4f0]">
                 {microQuestTitle(result.microQuest)}
               </p>
-              <p className="mt-1 text-sm text-[#94A0B4]">
+              <p className="mt-1 text-sm text-[#9b9993]">
                 {microQuestTargetLine(result.microQuest)}
               </p>
-              <p className="mt-1 text-xs text-[#94A0B4]">{result.microQuest.label}</p>
+              <p className="mt-1 text-xs text-[#9b9993]">{result.microQuest.label}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -325,12 +325,12 @@ export function ExcuseDestroyerSheet({
                   );
                   onClose();
                 }}
-                className="mt-3 min-h-[48px] w-full rounded-xl bg-[#C8F135] text-sm font-bold text-[#0A0B0E]"
+                className="mt-3 min-h-[48px] w-full rounded-xl bg-[#ea580c] text-sm font-bold text-white"
               >
                 Start 2-min version
               </button>
             </div>
-            <p className="text-[11px] text-[#94A0B4]">
+            <p className="text-[11px] text-[#9b9993]">
               {result.source === "sarvam" ? "Coach response" : "Local coach fallback"}
             </p>
           </div>

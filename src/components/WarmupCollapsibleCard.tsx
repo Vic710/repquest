@@ -9,7 +9,7 @@ export function WarmupCollapsibleCard({ languageCode }: { languageCode: Language
   const panelId = useId();
 
   return (
-    <article className="mb-4 overflow-x-hidden rounded-[28px] border border-white/10 bg-[#0d1118]/90 p-4 shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
+    <article className="mb-4 overflow-x-hidden rounded-2xl border border-white/10 bg-[#191918]/90 p-4 shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
       <button
         type="button"
         aria-expanded={open}
@@ -18,7 +18,7 @@ export function WarmupCollapsibleCard({ languageCode }: { languageCode: Language
         className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-2xl text-left focus-visible:ring-2 focus-visible:ring-emerald-400"
       >
         <div className="min-w-0 flex-1">
-          <p className="text-xs uppercase tracking-[0.24em] text-[#C8F135]">Before you train</p>
+          <p className="text-xs uppercase tracking-[0.24em] text-[#ea580c]">Before you train</p>
           <h2 className="font-[family-name:var(--font-bebas)] text-3xl leading-none">
             3-Min Joint Warm-Up
           </h2>
@@ -31,7 +31,7 @@ export function WarmupCollapsibleCard({ languageCode }: { languageCode: Language
         </span>
       </button>
       {!open ? (
-        <p className="mt-2 text-sm leading-6 text-[#94A0B4]">
+        <p className="mt-2 text-sm leading-6 text-[#9b9993]">
           Push &amp; wrist prep, pull &amp; scapular prep, or legs &amp; core mobility — tap to expand and
           run with spoken coach cues.
         </p>

@@ -117,11 +117,11 @@ export function TodaysSessionCard({
   return (
     <>
       {dayOneSession && onStartDayOne && dayOnePlan ? (
-        <section className="rq-card rounded-2xl border border-[#C8F135]/30 bg-[#C8F135]/10 p-4">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C8F135]">
+        <section className="rq-card rounded-2xl border border-[#ea580c]/30 bg-[#ea580c]/10 p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ea580c]">
             Week 1 · Day 1
           </p>
-          <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-tight text-[#F4F6F8]">
+          <h2 className="mt-1 font-[family-name:var(--font-bebas)] text-3xl leading-tight text-[#f5f4f0]">
             {formatActiveWorkoutTitle(dayOneSession.title)}
           </h2>
           <button
@@ -133,7 +133,7 @@ export function TodaysSessionCard({
           </button>
           {previewExercises.length > 0 ? (
             <div className="mt-4 border-t border-white/[0.08] pt-3">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#94A0B4]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9b9993]">
                 Today&apos;s session
               </p>
               <ul className="mt-2 space-y-2">
@@ -142,9 +142,9 @@ export function TodaysSessionCard({
                     key={exercise.exerciseId}
                     className="flex items-center justify-between gap-2 text-sm"
                   >
-                    <span className="min-w-0 text-[#F4F6F8]">
+                    <span className="min-w-0 text-[#f5f4f0]">
                       <span className="font-medium">{exercise.name}</span>
-                      <span className="ml-1.5 tabular-nums text-[#94A0B4]">
+                      <span className="ml-1.5 tabular-nums text-[#9b9993]">
                         {formatPrescription(exercise)}
                       </span>
                     </span>
@@ -152,7 +152,7 @@ export function TodaysSessionCard({
                       <button
                         type="button"
                         onClick={() => onSeeExerciseForm(exercise)}
-                        className="shrink-0 text-xs font-semibold text-[#C8F135] underline-offset-2 hover:underline"
+                        className="shrink-0 text-xs font-semibold text-[#ea580c] underline-offset-2 hover:underline"
                       >
                         See form
                       </button>
@@ -167,35 +167,35 @@ export function TodaysSessionCard({
       {!showDayOneHero ? (
       <section className="rq-card rq-glow-hero rq-ambient-radial rounded-2xl p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-[#F4F6F8]">Today&apos;s quest</h2>
+        <h2 className="text-base font-semibold text-[#f5f4f0]">Today&apos;s quest</h2>
         {unlockedSkillLabel ? (
-          <span className="rounded-full border border-[#C8F135]/40 bg-[#C8F135]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#C8F135]">
+          <span className="rounded-full border border-[#ea580c]/40 bg-[#ea580c]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#ea580c]">
             Unlocked {unlockedSkillLabel}
           </span>
         ) : null}
       </div>
-      <p className="mt-1 tabular-nums text-sm text-[#94A0B4]">{setsLine}</p>
+      <p className="mt-1 tabular-nums text-sm text-[#9b9993]">{setsLine}</p>
 
-      <div className="mt-4 rounded-2xl border border-white/[0.08] bg-[#0A0B0E]/60 p-3">
-        <p className="text-sm font-semibold text-[#F4F6F8]">{questTitle}</p>
-        <p className="mt-1 text-xs text-[#94A0B4]">{beatLast.label}</p>
+      <div className="mt-4 rounded-2xl border border-white/[0.08] bg-[#111110]/60 p-3">
+        <p className="text-sm font-semibold text-[#f5f4f0]">{questTitle}</p>
+        <p className="mt-1 text-xs text-[#9b9993]">{beatLast.label}</p>
         <div className="mt-3 flex items-center justify-center gap-3">
           <button
             type="button"
             aria-label="Decrease"
             onClick={() => step(-1)}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/[0.08] text-xl font-bold text-[#F4F6F8]"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/[0.08] text-xl font-bold text-[#f5f4f0]"
           >
             −
           </button>
-          <span className="min-w-[3rem] text-center font-[family-name:var(--font-bebas)] text-4xl tabular-nums text-[#C8F135]">
+          <span className="min-w-[3rem] text-center font-[family-name:var(--font-bebas)] text-4xl tabular-nums text-[#ea580c]">
             {entryValue}
           </span>
           <button
             type="button"
             aria-label="Increase"
             onClick={() => step(1)}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/[0.08] text-xl font-bold text-[#F4F6F8]"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/[0.08] text-xl font-bold text-[#f5f4f0]"
           >
             +
           </button>
@@ -218,7 +218,7 @@ export function TodaysSessionCard({
           onClick={() => void onCompleteChallenge()}
           className="rq-btn-secondary inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-xs font-medium tabular-nums"
         >
-          <CheckCircleIcon size={16} className="text-[#C8F135]" />
+          <CheckCircleIcon size={16} className="text-[#ea580c]" />
           {challengeDone ? "Challenge done" : `2-min challenge · +25 XP`}
         </button>
         {!onboardingCompleted && showSecondaryGoalChip ? (
@@ -251,7 +251,7 @@ export function TodaysSessionCard({
           </button>
         ) : null}
       </div>
-      <p className="mt-2 text-xs text-[#94A0B4]">{challenge.title}</p>
+      <p className="mt-2 text-xs text-[#9b9993]">{challenge.title}</p>
       {recoveryOpen && onStartRecovery && onRecoveryQuickComplete ? (
         <div className="mt-3">
           <RecoveryModeCard
