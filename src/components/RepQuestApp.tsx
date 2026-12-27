@@ -4,6 +4,8 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppTopBar } from "@/components/AppTopBar";
 import { OnboardingFlow } from "@/components/OnboardingFlow";
+import { sampleWorkoutPlanDay } from "@/lib/homePreOnboarding";
+import type { OnboardingPrimaryFocus } from "@/lib/onboardingFlow";
 import { CelebrationToast } from "@/components/CelebrationToast";
 import { fetchAthleteStateOnce, seedAthleteStateCache } from "@/components/fetchAthleteState";
 import { fetchCachedJson } from "@/lib/clientFetchCache";
@@ -107,7 +109,8 @@ export function RepQuestApp() {
   const [sarvamLabOpen, setSarvamLabOpen] = useState(false);
   const [walkthroughOpen, setWalkthroughOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
-  const [onboardingSessionDismissed, setOnboardingSessionDismissed] = useState(false);
+  const [onboardingInitialFocus, setOnboardingInitialFocus] =
+    useState<OnboardingPrimaryFocus | null>(null);
   const pendingUndoRef = useRef<UndoToastState | null>(null);
   const [activeSession, setActiveSession] = useState<ActiveWorkoutSession | null>(null);
   const [pausedWorkout, setPausedWorkout] = useState<PausedWorkoutBundle | null>(null);
@@ -135,13 +138,6 @@ export function RepQuestApp() {
   });
 
   useOverlayBackNav(showShortcuts, () => setShowShortcuts(false), "keyboard-shortcuts");
-
-  useEffect(() => {
-    if (!journey?.userProfile) return;
-    if (journey.userProfile.onboardingCompleted) return;
-    if (onboardingSessionDismissed) return;
-    setOnboardingOpen(true);
-  }, [journey?.userProfile, onboardingSessionDismissed]);
 
   useEffect(() => {
     const bundle = hydratePausedWorkoutBundle();
@@ -381,6 +377,16 @@ export function RepQuestApp() {
     setAnnounce(`Starting ${session.title}`);
   }
 
+  function openPlanBuilder(primaryFocus?: OnboardingPrimaryFocus) {
+    setOnboardingInitialFocus(primaryFocus ?? null);
+    setOnboardingOpen(true);
+  }
+
+  function trySampleWorkout() {
+    const day = sampleWorkoutPlanDay();
+    launchActiveWorkout(sessionFromPlanDay(day, planLanguage));
+  }
+
   function resumePausedWorkout() {
     if (!pausedWorkout) return;
     setResumedWorkout(pausedWorkout.workout);
@@ -506,6 +512,8 @@ export function RepQuestApp() {
       onOpenSarvamLab={() => setSarvamLabOpen(true)}
       onChangeView={openView}
       onStartWorkout={launchActiveWorkout}
+      onOpenPlanBuilder={openPlanBuilder}
+      onTrySampleWorkout={trySampleWorkout}
       formMovementPick={formMovementPick}
       onFormMovementPick={setFormMovementPick}
       onLaunchBossFight={setBossFight}
@@ -575,6 +583,8 @@ export function RepQuestApp() {
           onOpenSarvamLab={() => setSarvamLabOpen(true)}
           onChangeView={openView}
           onStartWorkout={launchActiveWorkout}
+          onOpenPlanBuilder={openPlanBuilder}
+          onTrySampleWorkout={trySampleWorkout}
           formMovementPick={formMovementPick}
           onFormMovementPick={setFormMovementPick}
           onLaunchBossFight={setBossFight}
@@ -606,14 +616,15 @@ export function RepQuestApp() {
 
       <OnboardingFlow
         open={onboardingOpen && !journey?.userProfile.onboardingCompleted}
+        initialPrimaryFocus={onboardingInitialFocus}
         onClose={() => {
           setOnboardingOpen(false);
-          setOnboardingSessionDismissed(true);
+          setOnboardingInitialFocus(null);
         }}
         onComplete={(state) => {
           setJourney(state);
           setOnboardingOpen(false);
-          setOnboardingSessionDismissed(true);
+          setOnboardingInitialFocus(null);
         }}
         onStartDayOne={(session) => launchActiveWorkout(session)}
       />
