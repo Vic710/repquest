@@ -24,6 +24,7 @@ import {
   type ActiveWorkoutMachineState,
 } from "@/lib/activeWorkout";
 import { useScreenWakeLock } from "@/lib/useScreenWakeLock";
+import { triggerHaptic } from "@/lib/haptics";
 import { ShareCardButton } from "@/components/ShareCardButton";
 import { playCoachVoiceCue } from "@/components/coachVoicePlayback";
 import type { SetSource } from "@/lib/retention";
@@ -125,6 +126,7 @@ export function ActiveWorkoutPlayer({
     restEndHandled.current = true;
     const upcoming = nextExerciseAfterRest(session, machine);
     void (async () => {
+      triggerHaptic("tick");
       if (upcoming) await playHype(upcoming, targetRepsForExercise(upcoming));
       setMachine((state) => advanceAfterRest(session, state));
     })();

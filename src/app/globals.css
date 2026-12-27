@@ -108,6 +108,29 @@ button,
   overflow: hidden;
 }
 
+/* Wide letter-spacing on uppercase eyebrows clips the first glyph inside overflow-hidden ancestors. */
+.rq-eyebrow {
+  display: block;
+  overflow: visible;
+  padding-inline: 0.28em;
+  margin-inline: -0.12em;
+  width: fit-content;
+  max-width: calc(100% + 0.24em);
+}
+
+.rq-display-title {
+  overflow: visible;
+  padding-inline: 0.08em;
+  margin-inline: -0.04em;
+}
+
+p.text-xs.uppercase[class*="tracking-"],
+p.text-\[10px\].uppercase[class*="tracking-"] {
+  padding-inline: 0.22em;
+  margin-inline: -0.08em;
+  overflow: visible;
+}
+
 .rq-ripple {
   position: absolute;
   border-radius: 999px;

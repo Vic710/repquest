@@ -5,7 +5,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppTopBar } from "@/components/AppTopBar";
 import { OnboardingFlow } from "@/components/OnboardingFlow";
 import { CelebrationToast } from "@/components/CelebrationToast";
-import { fetchAthleteStateOnce } from "@/components/fetchAthleteState";
+import { fetchAthleteStateOnce, seedAthleteStateCache } from "@/components/fetchAthleteState";
+import { fetchCachedJson } from "@/lib/clientFetchCache";
+import { scheduleTabWarmup } from "@/lib/tabPreload";
 import {
   CalendarIcon,
   GitBranchIcon,
@@ -152,6 +154,7 @@ export function RepQuestApp() {
       .then((data) => {
         if (!cancelled && data) {
           setJourney(data);
+          scheduleTabWarmup();
         }
       })
       .catch(() => undefined);
@@ -181,6 +184,7 @@ export function RepQuestApp() {
     state: AthleteSnapshot;
   }) {
     setJourney(payload.state);
+    seedAthleteStateCache(payload.state);
     const amount = payload.log.holdSeconds
       ? `${payload.log.holdSeconds}s ${payload.log.exerciseName}`
       : `${payload.log.reps} ${payload.log.exerciseName}`;
@@ -202,10 +206,8 @@ export function RepQuestApp() {
   }
 
   async function refreshState() {
-    const response = await fetch("/api/state");
-    if (!response.ok) return;
-    const data = (await response.json()) as AthleteSnapshot;
-    setJourney(data);
+    const data = await fetchCachedJson<AthleteSnapshot>("/api/state");
+    if (data) setJourney(data);
   }
 
   async function undoLog(logId: string) {
@@ -215,6 +217,7 @@ export function RepQuestApp() {
     if (!response.ok) return;
     const data = (await response.json()) as { state: AthleteSnapshot };
     setJourney(data.state);
+    seedAthleteStateCache(data.state);
     setUndo(null);
     setAnnounce("Set undone. XP, streak, and PRs were recalculated.");
   }
@@ -260,6 +263,7 @@ export function RepQuestApp() {
     if (!response.ok) return;
     const saved = (await response.json()) as { state: AthleteSnapshot };
     setJourney(saved.state);
+    seedAthleteStateCache(saved.state);
     setAnnounce(`Day ${dayNumber} marked complete.`);
   }
 
@@ -347,6 +351,7 @@ export function RepQuestApp() {
 
   function applyServerState(state: AthleteSnapshot) {
     setJourney(state);
+    seedAthleteStateCache(state);
   }
 
   async function applyPlanLanguage(language: LanguageCode) {
@@ -441,6 +446,7 @@ export function RepQuestApp() {
               if (res.ok) {
                 const data = (await res.json()) as { state: AthleteSnapshot };
                 setJourney(data.state);
+                seedAthleteStateCache(data.state);
               }
             });
           }}
@@ -461,6 +467,7 @@ export function RepQuestApp() {
             if (response.ok) {
               const data = (await response.json()) as { state: AthleteSnapshot };
               setJourney(data.state);
+              seedAthleteStateCache(data.state);
               setAnnounce("Recovery logged — +20 XP, streak protected.");
             }
           }}
@@ -490,7 +497,10 @@ export function RepQuestApp() {
       view={dashboardViewForTab(tab)}
       hideNav
       snapshot={journey}
-      onSnapshot={setJourney}
+      onSnapshot={(state) => {
+        setJourney(state);
+        seedAthleteStateCache(state);
+      }}
       onPersistedLog={notePersistedLog}
       onAnnounce={setAnnounce}
       onOpenSarvamLab={() => setSarvamLabOpen(true)}
@@ -556,7 +566,10 @@ export function RepQuestApp() {
           view={view}
           hideNav
           snapshot={journey}
-          onSnapshot={setJourney}
+          onSnapshot={(state) => {
+            setJourney(state);
+            seedAthleteStateCache(state);
+          }}
           onPersistedLog={notePersistedLog}
           onAnnounce={setAnnounce}
           onOpenSarvamLab={() => setSarvamLabOpen(true)}

@@ -187,7 +187,7 @@ export function BossFight({
 
   function triggerFlash(kind: "clean" | "no_rep") {
     setFlash(kind);
-    triggerHaptic(kind === "no_rep" ? "tick" : "log");
+    if (kind !== "no_rep") triggerHaptic("log");
     window.setTimeout(() => setFlash(null), kind === "no_rep" ? 700 : 420);
   }
 
