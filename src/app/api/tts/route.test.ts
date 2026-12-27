@@ -55,8 +55,9 @@ describe("POST /api/tts", () => {
     isSarvamConfigured.mockReturnValue(true);
     speakClonedVoice.mockRejectedValue(new Error("clone down"));
     synthesizeSpeech.mockResolvedValue({
-      audioBase64: "wav-audio",
+      audioBase64: "mp3-audio",
       modelUsed: "bulbul:v4-flash",
+      mimeType: "audio/mpeg",
     });
 
     const response = await POST(
@@ -72,8 +73,35 @@ describe("POST /api/tts", () => {
     );
 
     expect(response.status).toBe(200);
-    const data = (await response.json()) as { voiceMode: string };
+    const data = (await response.json()) as { voiceMode: string; mimeType: string };
     expect(data.voiceMode).toBe("bulbul");
+    expect(data.mimeType).toBe("audio/mpeg");
     expect(synthesizeSpeech).toHaveBeenCalled();
+  });
+
+  it("passes validated speaker to synthesizeSpeech", async () => {
+    isSarvamConfigured.mockReturnValue(false);
+    synthesizeSpeech.mockResolvedValue({
+      audioBase64: "mp3",
+      modelUsed: "bulbul:v4-flash",
+      mimeType: "audio/mpeg",
+    });
+
+    const response = await POST(
+      new Request("http://localhost/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: "Drive up",
+          language_code: "en-IN",
+          speaker: "sanchita_en_companion",
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(synthesizeSpeech).toHaveBeenCalledWith(
+      expect.objectContaining({ speaker: "sanchita_en_companion" }),
+    );
   });
 });
