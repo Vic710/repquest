@@ -22,6 +22,7 @@ import {
   type ProgressLogSlice,
   type SevenDayBar,
 } from "@/lib/progress";
+import { ADAPTIVE_MODE_SHORT } from "@/lib/adaptive";
 import {
   COACH_PERSONA_LABELS,
   EQUIPMENT_LABELS,
@@ -215,6 +216,11 @@ export function AthleteProfileCard({
         <span className="rounded-full bg-white/5 px-3 py-1.5 text-[#e2e8f0]">
           Vibe · {COACH_PERSONA_LABELS[userProfile.coachPersona]}
         </span>
+        {userProfile.adaptiveMode !== "none" ? (
+          <span className="rounded-full border border-violet-400/30 bg-violet-500/15 px-3 py-1.5 text-violet-100">
+            Adaptive · {ADAPTIVE_MODE_SHORT[userProfile.adaptiveMode]}
+          </span>
+        ) : null}
       </div>
 
       {onEditSetup ? (

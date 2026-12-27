@@ -19,6 +19,17 @@ export const EQUIPMENT_OPTIONS = ["none", "pullup_bar", "full_park"] as const;
 
 export type EquipmentOption = (typeof EQUIPMENT_OPTIONS)[number];
 
+export const ADAPTIVE_PROFILE_MODES = [
+  "none",
+  "wheelchair-seated",
+  "lower-limb",
+  "wrist-friendly",
+  "upper-limb",
+  "joint-safe",
+] as const;
+
+export type AdaptiveProfileMode = (typeof ADAPTIVE_PROFILE_MODES)[number];
+
 export interface UserProfile {
   userId: string;
   goal: ResolutionGoal;
@@ -29,6 +40,7 @@ export interface UserProfile {
   dailyChallengeCompletedDate: string | null;
   sessionMinutes: number;
   primaryFocus: string;
+  adaptiveMode: AdaptiveProfileMode;
   updatedAt: string;
 }
 
@@ -41,6 +53,7 @@ export const DEFAULT_USER_PROFILE: Omit<UserProfile, "userId" | "updatedAt"> = {
   dailyChallengeCompletedDate: null,
   sessionMinutes: 30,
   primaryFocus: "first_pullup",
+  adaptiveMode: "none",
 };
 
 export function isResolutionGoal(value: unknown): value is ResolutionGoal {
@@ -53,6 +66,10 @@ export function isCoachPersona(value: unknown): value is CoachPersona {
 
 export function isEquipmentOption(value: unknown): value is EquipmentOption {
   return EQUIPMENT_OPTIONS.includes(value as EquipmentOption);
+}
+
+export function isAdaptiveProfileMode(value: unknown): value is AdaptiveProfileMode {
+  return ADAPTIVE_PROFILE_MODES.includes(value as AdaptiveProfileMode);
 }
 
 export function parseUserLanguage(value: unknown, fallback: LanguageCode): LanguageCode {

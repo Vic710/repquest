@@ -3,9 +3,11 @@ import type { AthleteLevel } from "@/lib/retention";
 import { resolvePlanDayForAthlete } from "@/lib/athletePlan";
 import type { PlanDay, ResolutionGoal as PlanResolutionGoal } from "@/lib/workoutPlans";
 import {
+  type AdaptiveProfileMode,
   type CoachPersona,
   type EquipmentOption,
   type ResolutionGoal,
+  isAdaptiveProfileMode,
   mapResolutionGoalToAthleteGoal,
 } from "@/lib/userProfile";
 
@@ -43,6 +45,7 @@ export interface OnboardingDraft {
   sessionMinutes: OnboardingSessionMinutes;
   language: LanguageCode;
   coachPersona: CoachPersona;
+  adaptiveMode: AdaptiveProfileMode;
 }
 
 export const SKIP_ONBOARDING_DRAFT: OnboardingDraft = {
@@ -53,6 +56,7 @@ export const SKIP_ONBOARDING_DRAFT: OnboardingDraft = {
   sessionMinutes: 30,
   language: "en-IN",
   coachPersona: "encouraging",
+  adaptiveMode: "none",
 };
 
 export const ONBOARDING_LANGUAGE_OPTIONS: {
@@ -167,6 +171,7 @@ export function profilePayloadFromOnboardingDraft(
     weeklyDaysTarget: draft.weeklyDays,
     dailyTargetSets: 3,
     athleteGoal: mapResolutionGoalToAthleteGoal(goal),
+    adaptiveMode: isAdaptiveProfileMode(draft.adaptiveMode) ? draft.adaptiveMode : "none",
   };
 }
 

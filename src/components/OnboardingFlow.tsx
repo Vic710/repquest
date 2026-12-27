@@ -8,6 +8,7 @@ import type { AthleteSnapshot } from "@/lib/athlete-state";
 import { sessionFromPlanDay } from "@/lib/activeWorkout";
 import type { LanguageCode } from "@/lib/types";
 import type { CoachPersona, EquipmentOption } from "@/lib/userProfile";
+import { ADAPTIVE_MODE_LABELS, ADAPTIVE_MODES } from "@/lib/adaptive";
 import { COACH_PERSONA_LABELS, EQUIPMENT_LABELS } from "@/lib/userProfile";
 import {
   ONBOARDING_GREETING_SAMPLES,
@@ -358,6 +359,19 @@ export function OnboardingFlow({
                     selected={draft.weeklyDays === days}
                     onClick={() => setDraft((d) => ({ ...d, weeklyDays: days as OnboardingWeeklyDays }))}
                     label={days === 5 ? "5+" : String(days)}
+                  />
+                ))}
+              </div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#94A0B4]">
+                Any accessibility or joint needs?
+              </p>
+              <div className="mb-4 flex flex-wrap gap-2">
+                {ADAPTIVE_MODES.map((mode) => (
+                  <Chip
+                    key={mode}
+                    selected={draft.adaptiveMode === mode}
+                    onClick={() => setDraft((d) => ({ ...d, adaptiveMode: mode }))}
+                    label={ADAPTIVE_MODE_LABELS[mode]}
                   />
                 ))}
               </div>

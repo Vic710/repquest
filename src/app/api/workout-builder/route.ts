@@ -1,4 +1,7 @@
-import { requireSignedInCaller, verifiedRateLimitCallerId } from "@/lib/caller";
+import { adaptiveCoachingPrompt } from "@/lib/adaptive";
+import { requireAthleteId, requireSignedInCaller, verifiedRateLimitCallerId } from "@/lib/caller";
+import { isAdaptiveProfileMode } from "@/lib/userProfile";
+import { ensureUserProfile } from "@/lib/userProfileDb";
 import { isLanguageCode, languageInstruction } from "@/lib/languages";
 import { extractJsonObject } from "@/lib/parse";
 import { enforceRateLimit, readLimitedBytes } from "@/lib/rate-limit";
@@ -48,9 +51,17 @@ export async function POST(request: Request) {
       );
     }
 
+    const athleteId = await requireAthleteId(request);
+    if (athleteId instanceof Response) return athleteId;
+    const profile = ensureUserProfile(athleteId);
+    const adaptiveMode =
+      isAdaptiveProfileMode(profile.adaptiveMode) ? profile.adaptiveMode : "none";
+    const adaptiveBlock =
+      adaptiveMode === "none" ? "" : adaptiveCoachingPrompt(adaptiveMode);
+
     const language: LanguageCode = isLanguageCode(String(body.language ?? ""))
       ? (body.language as LanguageCode)
-      : "en-IN";
+      : (profile.language ?? "en-IN");
     const fallback = fallbackWorkout({ equipment, durationMin, focus, level });
 
     const guard = { level, focus, equipment };
@@ -70,6 +81,7 @@ export async function POST(request: Request) {
             "You are RepQuest, building a short bodyweight workout.",
             "Use only the grounded fallback exercises unless a safer regression is required.",
             workoutBuilderLevelRules(level),
+            adaptiveBlock,
             "Return ONLY JSON with keys: title, warmupNote, exercises, coachIntro.",
             "exercises is an array of { name, sets, repsOrSeconds, restSec, cue }.",
             languageInstruction(language),

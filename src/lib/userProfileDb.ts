@@ -17,6 +17,7 @@ import {
   parseUserLanguage,
   isCoachPersona,
   isEquipmentOption,
+  isAdaptiveProfileMode,
   isResolutionGoal,
   type UserProfile,
 } from "@/lib/userProfile";
@@ -48,6 +49,9 @@ function mapRow(row: Record<string, unknown>): UserProfile {
         ? row.session_minutes
         : Number(row.session_minutes) || 30,
     primaryFocus: String(row.primary_focus ?? "first_pullup"),
+    adaptiveMode: isAdaptiveProfileMode(row.adaptive_mode)
+      ? row.adaptive_mode
+      : "none",
     updatedAt: String(row.updated_at),
   };
 }
@@ -76,8 +80,8 @@ export function ensureUserProfile(userId: string): UserProfile {
       `INSERT INTO user_profile (
         user_id, goal, coach_persona, equipment, language,
         onboarding_completed, daily_challenge_completed_date,
-        session_minutes, primary_focus, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        session_minutes, primary_focus, adaptive_mode, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       userId,
@@ -89,6 +93,7 @@ export function ensureUserProfile(userId: string): UserProfile {
       null,
       DEFAULT_USER_PROFILE.sessionMinutes,
       DEFAULT_USER_PROFILE.primaryFocus,
+      DEFAULT_USER_PROFILE.adaptiveMode,
       stamp,
     );
   return getUserProfile(userId)!;
@@ -114,6 +119,7 @@ export function saveUserProfile(
       | "dailyChallengeCompletedDate"
       | "sessionMinutes"
       | "primaryFocus"
+      | "adaptiveMode"
     >
   >,
 ): UserProfile {
@@ -128,7 +134,7 @@ export function saveUserProfile(
       `UPDATE user_profile SET
         goal = ?, coach_persona = ?, equipment = ?, language = ?,
         onboarding_completed = ?, daily_challenge_completed_date = ?,
-        session_minutes = ?, primary_focus = ?, updated_at = ?
+        session_minutes = ?, primary_focus = ?, adaptive_mode = ?, updated_at = ?
       WHERE user_id = ?`,
     )
     .run(
@@ -140,6 +146,7 @@ export function saveUserProfile(
       next.dailyChallengeCompletedDate,
       next.sessionMinutes,
       next.primaryFocus,
+      next.adaptiveMode,
       next.updatedAt,
       userId,
     );
@@ -284,6 +291,9 @@ export function mergeUserProfilePatch(
       : typeof body.primaryFocus === "string" && body.primaryFocus.trim()
         ? body.primaryFocus.trim()
         : current.primaryFocus,
+    adaptiveMode: isAdaptiveProfileMode(body.adaptiveMode)
+      ? body.adaptiveMode
+      : current.adaptiveMode,
   });
 
   const athleteGoals: AthleteGoal[] = [

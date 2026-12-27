@@ -21,14 +21,23 @@ import {
   type CoachPersona,
   type ResolutionGoal,
 } from "@/lib/userProfile";
+import { adaptiveCoachingPrompt } from "@/lib/adaptive";
+import { isAdaptiveProfileMode } from "@/lib/userProfile";
 import { ensureUserProfile } from "@/lib/userProfileDb";
 import type { CoachRequest, LanguageCode } from "@/lib/types";
+
+function appendAdaptiveSafety(prompt: string, adaptiveMode: string): string {
+  if (!isAdaptiveProfileMode(adaptiveMode) || adaptiveMode === "none") return prompt;
+  const extra = adaptiveCoachingPrompt(adaptiveMode);
+  return extra ? `${prompt}\n${extra}` : prompt;
+}
 
 function setSystemPrompt(
   language: LanguageCode,
   context: string,
   persona: CoachPersona,
   resolutionGoal: ResolutionGoal,
+  adaptiveMode: string,
 ): string {
   const base = [
     "You are RepQuest, a strict but encouraging calisthenics coach.",
@@ -45,7 +54,10 @@ function setSystemPrompt(
     "Knowledge base context:",
     context,
   ].join("\n");
-  return appendPersonaToSystemPrompt(base, persona, resolutionGoal);
+  return appendAdaptiveSafety(
+    appendPersonaToSystemPrompt(base, persona, resolutionGoal),
+    adaptiveMode,
+  );
 }
 
 function weeklyBriefSystemPrompt(language: LanguageCode): string {
@@ -81,6 +93,7 @@ function doubtSystemPrompt(
   context: string,
   persona: CoachPersona,
   resolutionGoal: ResolutionGoal,
+  adaptiveMode: string,
 ): string {
   const base = [
     "You are RepQuest, a calisthenics coach answering form and progression doubts.",
@@ -92,7 +105,10 @@ function doubtSystemPrompt(
     "Knowledge base context:",
     context,
   ].join("\n");
-  return appendPersonaToSystemPrompt(base, persona, resolutionGoal);
+  return appendAdaptiveSafety(
+    appendPersonaToSystemPrompt(base, persona, resolutionGoal),
+    adaptiveMode,
+  );
 }
 
 export async function POST(request: Request) {
@@ -127,6 +143,7 @@ export async function POST(request: Request) {
       ? bodyPersona
       : (storedProfile?.coachPersona ?? "encouraging");
     const resolutionGoal = storedProfile?.goal ?? "first-10-pullups";
+    const adaptiveMode = storedProfile?.adaptiveMode ?? "none";
 
     const language: LanguageCode = isLanguageCode(body.language_code ?? "")
       ? (body.language_code as LanguageCode)
@@ -172,7 +189,7 @@ export async function POST(request: Request) {
         messages: [
           {
             role: "system",
-            content: doubtSystemPrompt(language, context, persona, resolutionGoal),
+            content: doubtSystemPrompt(language, context, persona, resolutionGoal, adaptiveMode),
           },
           { role: "user", content: text },
         ],
@@ -198,7 +215,7 @@ export async function POST(request: Request) {
       messages: [
         {
           role: "system",
-          content: setSystemPrompt(language, context, persona, resolutionGoal),
+          content: setSystemPrompt(language, context, persona, resolutionGoal, adaptiveMode),
         },
         { role: "user", content: text },
       ],

@@ -432,6 +432,19 @@ export function RepQuestApp() {
             languageCode={journey?.profile.preferredLanguage ?? "en-IN"}
             coachPersona={journey?.userProfile?.coachPersona ?? "encouraging"}
             equipment={journey?.userProfile?.equipment ?? "none"}
+            adaptiveMode={journey?.userProfile?.adaptiveMode ?? "none"}
+            onAdaptiveModeChange={(mode) => {
+              void fetch("/api/profile", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ adaptiveMode: mode }),
+              }).then(async (res) => {
+                if (res.ok) {
+                  const data = (await res.json()) as { state: AthleteSnapshot };
+                  setJourney(data.state);
+                }
+              });
+            }}
             completedDays={journey?.completedDays ?? []}
             onCompleteSet={completeGuidedSet}
             onCompleteDay={(dayNumber) => {
