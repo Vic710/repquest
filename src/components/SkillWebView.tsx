@@ -346,6 +346,7 @@ export function SkillWebView({
       <div
         ref={containerRef}
         className="skill-web-surface relative h-[min(52vh,420px)] w-full max-w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#080A0E]"
+        data-no-tab-swipe=""
         style={{
           backgroundImage:
             "radial-gradient(ellipse at center, rgba(234, 88, 12, 0.14) 0%, transparent 55%)",

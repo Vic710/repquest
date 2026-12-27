@@ -127,7 +127,10 @@ export function TutorialViewer(props: TutorialViewerProps) {
 
   if (webglFailed) {
     return (
-      <div className="rq-stage-3d relative h-[320px] w-full overflow-hidden rounded-xl md:h-[380px]">
+      <div
+        className="rq-stage-3d relative h-[320px] w-full overflow-hidden rounded-xl md:h-[380px]"
+        data-no-tab-swipe=""
+      >
         <Preview3DFallback />
       </div>
     );
@@ -136,6 +139,7 @@ export function TutorialViewer(props: TutorialViewerProps) {
   return (
     <div
       className="rq-stage-3d relative h-[320px] w-full overflow-hidden rounded-xl md:h-[380px]"
+      data-no-tab-swipe=""
       style={{ width: "100%" }}
     >
       <div
