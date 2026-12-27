@@ -48,10 +48,12 @@ export function ProgressJourney({
   snapshot,
   language,
   onDeleteLog,
+  onStartTodayWorkout,
 }: {
   snapshot: AthleteSnapshot | null;
   language?: LanguageCode;
   onDeleteLog?: (logId: string) => void;
+  onStartTodayWorkout?: () => void;
 }) {
   const [exportStatus, setExportStatus] = useState("");
   const [patchedSnapshot, setPatchedSnapshot] = useState<AthleteSnapshot | null>(null);
@@ -127,14 +129,17 @@ export function ProgressJourney({
               Freezes {hydrated.profile.streakFreezes}
             </span>
           </div>
+          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#94A0B4]">
+            Last 30 days
+          </p>
           <div className="grid grid-cols-10 gap-1 sm:grid-cols-[repeat(15,minmax(0,1fr))]">
             {hydrated.heatmap.map((day) => {
-              const intensity = day.sets === 0 ? 0.08 : 0.25 + (day.sets / maxSets) * 0.75;
+              const intensity = day.sets === 0 ? 0.22 : 0.35 + (day.sets / maxSets) * 0.65;
               return (
                 <div
                   key={day.date}
                   title={`${day.date}: ${day.sets} sets · ${day.xp} XP`}
-                  className="aspect-square rounded-md"
+                  className={`aspect-square rounded-md ${day.sets === 0 ? "ring-1 ring-inset ring-white/10" : ""}`}
                   style={{ background: `rgba(200, 241, 53, ${intensity})` }}
                 />
               );
@@ -155,12 +160,13 @@ export function ProgressJourney({
           <p className="mt-2 text-sm text-[#94A0B4]">
             Log your first set from Home to unlock PRs, charts, and your weekly coach brief.
           </p>
-          <a
-            href="/"
+          <button
+            type="button"
+            onClick={() => onStartTodayWorkout?.()}
             className="mt-4 inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#C8F135] px-6 text-sm font-bold text-[#0A0C10]"
           >
-            Log your first set
-          </a>
+            Start today&apos;s workout
+          </button>
         </section>
       )}
 

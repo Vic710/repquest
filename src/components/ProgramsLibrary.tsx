@@ -198,11 +198,7 @@ function ProgramCard({
           onClick={onToggleEvidence}
           className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left text-xs text-[#94A0B4]"
         >
-          <span
-            className={`font-medium text-[#c5d0e0] ${
-              evidenceOpen || expanded ? "leading-relaxed" : "line-clamp-2"
-            }`}
-          >
+          <span className="line-clamp-2 font-medium leading-snug text-[#c5d0e0]">
             Why it works: {program.evidenceSummary}
           </span>
           {evidenceOpen ? <ChevronUpIcon size={16} /> : <ChevronDownIcon size={16} />}

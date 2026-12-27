@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircleIcon, HeartPulseIcon, MicIcon, TargetIcon } from "@/components/Icons";
+import { CheckCircleIcon, HeartPulseIcon, TargetIcon } from "@/components/Icons";
 import { RecoveryModeCard } from "@/components/RecoveryModeCard";
 import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
 import { formatActiveWorkoutTitle, sessionFromPlanDay } from "@/lib/activeWorkout";
@@ -139,6 +139,7 @@ export function TodaysSessionCard({
           </button>
         </section>
       ) : null}
+      {!showDayOneHero ? (
       <section className="rq-card rounded-2xl p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-[#F4F6F8]">Today&apos;s quest</h2>
@@ -174,30 +175,14 @@ export function TodaysSessionCard({
             +
           </button>
         </div>
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3">
           <button
             type="button"
             onClick={logQuest}
-            className="rq-btn-primary min-h-[48px] flex-1 rounded-xl px-4 text-sm font-semibold"
+            className="rq-btn-primary min-h-[48px] w-full rounded-xl px-4 text-sm font-semibold"
           >
             Log quest set
           </button>
-          {onSpeak ? (
-            <button
-              type="button"
-              onClick={onSpeak}
-              disabled={speakBusy}
-              className={`flex min-h-[48px] min-w-[48px] shrink-0 flex-col items-center justify-center rounded-xl border px-2 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-[#C8F135]/50 disabled:opacity-50 ${
-                isRecording
-                  ? "border-red-400/50 bg-red-500/20 text-red-100"
-                  : "border-[#C8F135]/40 bg-[#C8F135]/10 text-[#eaffb0]"
-              }`}
-              aria-label={isRecording ? "Stop speaking" : "Speak to log a set"}
-            >
-              <MicIcon size={20} />
-              <span className="mt-0.5 text-[10px] leading-none sm:text-xs">Speak</span>
-            </button>
-          ) : null}
         </div>
       </div>
 
@@ -257,6 +242,7 @@ export function TodaysSessionCard({
         </div>
       ) : null}
     </section>
+      ) : null}
     </>
   );
 }

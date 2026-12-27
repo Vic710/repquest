@@ -728,15 +728,20 @@ export function LiveWorkoutSession({
                       setHoldCountdown(3);
                       setHoldPhase("countdown");
                     }}
-                    className="min-h-[48px] w-full rounded-full border border-[#C8F135]/50 bg-[#C8F135]/10 text-sm font-bold text-[#C8F135]"
+                    className="min-h-[48px] w-full rounded-full border border-white/15 bg-transparent text-sm font-bold text-[#F4F6F8]"
                   >
                     Start hold
                   </button>
                 ) : null}
                 {holdPhase === "countdown" ? (
-                  <p className="text-center font-[family-name:var(--font-bebas)] text-5xl tabular-nums text-[#C8F135]">
-                    {holdCountdown || "Go!"}
-                  </p>
+                  <div className="text-center">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
+                      Get ready
+                    </p>
+                    <p className="mt-1 font-[family-name:var(--font-bebas)] text-5xl tabular-nums text-[#C8F135]">
+                      {holdCountdown || "Go!"}
+                    </p>
+                  </div>
                 ) : null}
                 {holdPhase === "holding" ? (
                   <button
@@ -787,7 +792,7 @@ export function LiveWorkoutSession({
                     key={option.label}
                     type="button"
                     onClick={() => setSelectedRpe(option.value)}
-                    className={`min-h-[40px] rounded-full px-3 text-xs font-semibold ${
+                    className={`min-h-[44px] rounded-full px-3 text-xs font-semibold ${
                       selectedRpe === option.value
                         ? "bg-[#C8F135] text-[#0A0C10]"
                         : "border border-white/[0.08] text-[#94A0B4]"
