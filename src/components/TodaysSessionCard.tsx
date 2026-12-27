@@ -21,6 +21,7 @@ export function TodaysSessionCard({
   onCompleteChallenge,
   challengeBusy,
   onboardingCompleted,
+  showSecondaryGoalChip = true,
   onOpenGoalSetup,
   languageCode,
   coachPersona,
@@ -46,6 +47,7 @@ export function TodaysSessionCard({
   onCompleteChallenge: () => Promise<{ alreadyCompleted: boolean } | void>;
   challengeBusy?: boolean;
   onboardingCompleted: boolean;
+  showSecondaryGoalChip?: boolean;
   onOpenGoalSetup: () => void;
   languageCode: LanguageCode;
   coachPersona: CoachPersona;
@@ -159,7 +161,7 @@ export function TodaysSessionCard({
           <CheckCircleIcon size={16} className="text-[#C8F135]" />
           {challengeDone ? "Challenge done" : `2-min challenge · +25 XP`}
         </button>
-        {!onboardingCompleted ? (
+        {!onboardingCompleted && showSecondaryGoalChip ? (
           <button
             type="button"
             onClick={onOpenGoalSetup}

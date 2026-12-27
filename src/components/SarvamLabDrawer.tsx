@@ -5,6 +5,7 @@ import { OverlayBackdrop, OverlayBackButton } from "@/components/OverlayChrome";
 import { SlidersIcon } from "@/components/Icons";
 import { ToolsDeveloperPanel } from "@/components/PipelineStrip";
 import { ClonedVoiceToggle } from "@/components/ClonedVoiceToggle";
+import { CoachVoicePicker } from "@/components/CoachVoicePicker";
 import { SarvamStudioPanel } from "@/components/SarvamStudioPanel";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import { isLanguageCode } from "@/lib/languages";
@@ -18,6 +19,7 @@ export function SarvamLabDrawer({
   onRefreshState,
   onStartWorkout,
   onResetDemo,
+  onStartTour,
 }: {
   open: boolean;
   languageCode: LanguageCode;
@@ -25,6 +27,7 @@ export function SarvamLabDrawer({
   onRefreshState?: (state: AthleteSnapshot) => void;
   onStartWorkout?: (session: ActiveWorkoutSession) => void;
   onResetDemo?: () => void;
+  onStartTour?: () => void;
 }) {
   useOverlayBackNav(open, onClose, "sarvam-lab-drawer");
 
@@ -63,6 +66,16 @@ export function SarvamLabDrawer({
           </div>
         </div>
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-3">
+          {onStartTour ? (
+            <button
+              type="button"
+              onClick={onStartTour}
+              className="mb-3 min-h-[44px] w-full rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10]"
+            >
+              Take App Tour
+            </button>
+          ) : null}
+          <CoachVoicePicker languageCode={studioLanguage} />
           <SarvamStudioPanel
             languageCode={studioLanguage}
             onRefreshState={onRefreshState}

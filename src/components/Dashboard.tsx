@@ -17,6 +17,7 @@ import {
 import { SkillRoadmapPanel } from "@/components/SkillRoadmapView";
 import { ClonedVoiceToggle } from "@/components/ClonedVoiceToggle";
 import { ExcuseDestroyerSheet } from "@/components/ExcuseDestroyerSheet";
+import { FormHubSegment } from "@/components/FormHubSegment";
 import { TodaysSessionCard } from "@/components/TodaysSessionCard";
 import type { ActiveWorkoutSession } from "@/lib/activeWorkout";
 import {
@@ -502,8 +503,27 @@ export function Dashboard({
   }, [libraryPick]);
 
   useEffect(() => {
-    if (view !== "form") setFormPanelModePick(null);
+    if (view !== "form" && view !== "tutorial") setFormPanelModePick(null);
   }, [view]);
+
+  const formHubMode = view === "tutorial" ? "guide" : "live";
+  const switchFormHub = useCallback(
+    (mode: "guide" | "live") => {
+      if (mode === "guide") {
+        navigateTo("tutorial");
+        commitScreen({ rqTab: "tutorial", rqSkillNode: selectedNodeId });
+        void fetch("/api/events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ eventType: "tutorial_viewed" }),
+        });
+      } else {
+        navigateTo("form");
+        commitScreen({ rqTab: "form", rqFormPanel: formPanelModePick ?? "live" });
+      }
+    },
+    [commitScreen, formPanelModePick, navigateTo, selectedNodeId],
+  );
 
   const handleRoadmapPractice3D = useCallback(
     (node: SkillNode, entry: SkillRoadmapEntry) => {
@@ -1285,11 +1305,10 @@ export function Dashboard({
       <nav className={`mx-auto flex max-w-7xl flex-wrap gap-2 px-4 pt-2 ${hideNav ? "hidden" : ""}`}>
         {(
           [
-            ["dashboard", "Dashboard"],
-            ["form", "Camera Form Check"],
-            ["tutorial", "3D Tutorial"],
-            ["tree", "Skill Tree / RAG"],
-            ["progress", "Progress & Journey"],
+            ["dashboard", "Home"],
+            ["form", "Form"],
+            ["tree", "Skills"],
+            ["progress", "Progress"],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -1297,16 +1316,11 @@ export function Dashboard({
             type="button"
             onClick={() => {
               navigateTo(id);
-              if (id === "tutorial") {
-                void fetch("/api/events", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ eventType: "tutorial_viewed" }),
-                });
-              }
             }}
-            className={`rounded-full px-4 py-2 text-sm font-semibold ${
-              view === id ? "bg-[#C8F135] text-[#0A0C10]" : "border border-white/10 bg-white/5"
+            className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold ${
+              view === id || (id === "form" && view === "tutorial")
+                ? "bg-[#C8F135] text-[#0A0C10]"
+                : "border border-white/10 bg-white/5"
             }`}
           >
             {label}
@@ -1445,6 +1459,7 @@ export function Dashboard({
               return { alreadyCompleted: Boolean(data?.alreadyCompleted) };
             }}
             onboardingCompleted={journey?.userProfile?.onboardingCompleted ?? false}
+            showSecondaryGoalChip={journey?.userProfile?.onboardingCompleted ?? false}
             onOpenGoalSetup={() => setShowQuickSetup(true)}
             languageCode={player.language}
             coachPersona={journey?.userProfile?.coachPersona ?? "encouraging"}
@@ -1477,7 +1492,39 @@ export function Dashboard({
           </div>
         ) : null}
 
-        {view === "form" ? (
+        {view === "form" || view === "tutorial" ? (
+          <section className="space-y-3">
+            <FormHubSegment mode={formHubMode} onChange={switchFormHub} />
+            {view === "tutorial" ? (
+          <div className="rq-card overflow-x-hidden rounded-[28px] p-4 md:p-5">
+            <h2 className="font-[family-name:var(--font-bebas)] text-4xl">
+              {CORE_TUTORIAL_MOVES.find((item) => item.id === tutorialMove)?.label ?? selectedNode.name}
+            </h2>
+            <div className="rq-pill-scroll mt-3">
+              {CORE_TUTORIAL_MOVES.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTutorialMovePick(item.id)}
+                  className={`min-h-[44px] shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${
+                    tutorialMove === item.id
+                      ? "bg-[#C8F135] text-[#0A0C10]"
+                      : "border border-white/15 bg-white/5 text-[#eaffb0]"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <Exercise3DViewerLazy
+              move={tutorialMove}
+              proxyReference={isProxiedTutorialRig(selectedNode.id, tutorialMove)}
+              onOpenFormChecker={(exerciseId) => {
+                openFormChecker(exerciseId as FormMovementId);
+              }}
+            />
+          </div>
+            ) : (
           <FormCheckerLazy
             busy={formBusy}
             critique={formCritique}
@@ -1538,6 +1585,8 @@ export function Dashboard({
               );
             }}
           />
+            )}
+          </section>
         ) : null}
 
         {view === "progress" ? (
@@ -1555,37 +1604,6 @@ export function Dashboard({
                 });
             }}
           />
-        ) : null}
-
-        {view === "tutorial" ? (
-          <section className="rq-card overflow-x-hidden rounded-[28px] p-4 md:p-5">
-            <h2 className="font-[family-name:var(--font-bebas)] text-4xl">
-              {CORE_TUTORIAL_MOVES.find((item) => item.id === tutorialMove)?.label ?? selectedNode.name}
-            </h2>
-            <div className="rq-pill-scroll mt-3">
-              {CORE_TUTORIAL_MOVES.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setTutorialMovePick(item.id)}
-                  className={`min-h-[44px] shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${
-                    tutorialMove === item.id
-                      ? "bg-[#C8F135] text-[#0A0C10]"
-                      : "border border-white/15 bg-white/5 text-[#eaffb0]"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-            <Exercise3DViewerLazy
-              move={tutorialMove}
-              proxyReference={isProxiedTutorialRig(selectedNode.id, tutorialMove)}
-              onOpenFormChecker={(exerciseId) => {
-                openFormChecker(exerciseId as FormMovementId);
-              }}
-            />
-          </section>
         ) : null}
 
         <section className={`grid gap-3 lg:grid-cols-12 ${view === "dashboard" ? "" : "hidden"}`}>

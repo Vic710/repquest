@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppTopBar } from "@/components/AppTopBar";
+import { AppWalkthrough, hasSeenWalkthrough } from "@/components/AppWalkthrough";
 import { CelebrationToast } from "@/components/CelebrationToast";
 import { Dashboard } from "@/components/Dashboard";
 import { fetchAthleteStateOnce } from "@/components/fetchAthleteState";
@@ -12,7 +13,6 @@ import {
   GitBranchIcon,
   HomeIcon,
   TargetIcon,
-  VideoIcon,
 } from "@/components/Icons";
 import {
   LiveWorkoutSession,
@@ -31,11 +31,6 @@ import {
 } from "@/components/GuidedWorkoutMode";
 import { UndoToast, type UndoToastState } from "@/components/UndoToast";
 import type { BossFightLaunch } from "@/components/BossFight";
-
-const BossFightLazy = dynamic(
-  () => import("@/components/BossFight").then((mod) => ({ default: mod.BossFight })),
-  { ssr: false },
-);
 import { WarmupCollapsibleCard } from "@/components/WarmupCollapsibleCard";
 import { ProgramsLibrary } from "@/components/ProgramsLibrary";
 import { WorkoutBuilderCard } from "@/components/WorkoutBuilderCard";
@@ -49,14 +44,25 @@ import { commitAppScreen, type AppView } from "@/lib/rqBackNav";
 import { useAppScreenHistoryRestore, useSeedAppHistory } from "@/lib/useAppScreenHistory";
 import { useOverlayBackNav } from "@/lib/useOverlayBackNav";
 
-const NAV: { id: AppView; label: string }[] = [
-  { id: "dashboard", label: "Dashboard" },
-  { id: "form", label: "Form Check" },
-  { id: "tutorial", label: "3D Tutorial" },
-  { id: "tree", label: "Skill Tree / RAG" },
-  { id: "plan", label: "30-Day Plan" },
-  { id: "progress", label: "Progress & Journey" },
+const BossFightLazy = dynamic(
+  () => import("@/components/BossFight").then((mod) => ({ default: mod.BossFight })),
+  { ssr: false },
+);
+
+type PrimaryTab = "dashboard" | "plan" | "form" | "tree" | "progress";
+
+const DESKTOP_NAV: { id: PrimaryTab; label: string }[] = [
+  { id: "dashboard", label: "Home" },
+  { id: "plan", label: "Plan" },
+  { id: "form", label: "Form" },
+  { id: "tree", label: "Skills" },
+  { id: "progress", label: "Progress" },
 ];
+
+function tabForNavHighlight(view: AppView): PrimaryTab {
+  if (view === "tutorial") return "form";
+  return view;
+}
 
 export function RepQuestApp() {
   useSeedAppHistory({ rqTab: "dashboard" });
@@ -67,6 +73,7 @@ export function RepQuestApp() {
   const [announce, setAnnounce] = useState("");
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [sarvamLabOpen, setSarvamLabOpen] = useState(false);
+  const [walkthroughOpen, setWalkthroughOpen] = useState(false);
   const [activeSession, setActiveSession] = useState<ActiveWorkoutSession | null>(null);
   const [pausedWorkout, setPausedWorkout] = useState<PausedWorkoutBundle | null>(null);
   const [resumedWorkout, setResumedWorkout] = useState<PausedWorkoutBundle["workout"] | undefined>(
@@ -84,6 +91,12 @@ export function RepQuestApp() {
   });
 
   useOverlayBackNav(showShortcuts, () => setShowShortcuts(false), "keyboard-shortcuts");
+
+  useEffect(() => {
+    if (!hasSeenWalkthrough()) {
+      setWalkthroughOpen(true);
+    }
+  }, []);
 
   useEffect(() => {
     try {
@@ -200,34 +213,23 @@ export function RepQuestApp() {
     setAnnounce(`Day ${dayNumber} marked complete.`);
   }
 
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      const target = event.target as HTMLElement | null;
-      const tag = target?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
-        return;
+  const navHighlight = tabForNavHighlight(view);
+
+  const openPrimaryTab = useCallback((tab: PrimaryTab) => {
+    const next: AppView = tab;
+    if (next === view || (tab === "form" && view === "tutorial")) {
+      if (tab === "form" && view !== "form") {
+        setView("form");
+        commitAppScreen({ rqTab: "form" });
       }
-      if (event.key >= "1" && event.key <= "6") {
-        const next = NAV[Number(event.key) - 1];
-        if (next) setView(next.id);
-      } else if (event.key === "m" || event.key === "M") {
-        setView("dashboard");
-        window.dispatchEvent(new Event("repquest:toggle-mic"));
-      } else if (event.key === "?") {
-        setShowShortcuts((value) => !value);
-      }
+      return;
     }
-    function onAnnounceEvent(event: Event) {
-      const detail = (event as CustomEvent<string>).detail;
-      if (detail) setAnnounce(detail);
+    setView(next);
+    commitAppScreen({ rqTab: next });
+    if (next === "plan" || next === "progress") {
+      void refreshState();
     }
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("repquest:announce", onAnnounceEvent);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("repquest:announce", onAnnounceEvent);
-    };
-  }, []);
+  }, [view]);
 
   function openView(next: AppView) {
     if (next === view) return;
@@ -245,17 +247,45 @@ export function RepQuestApp() {
     }
   }
 
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
+        return;
+      }
+      if (event.key >= "1" && event.key <= "5") {
+        const next = DESKTOP_NAV[Number(event.key) - 1];
+        if (next) openPrimaryTab(next.id);
+      } else if (event.key === "m" || event.key === "M") {
+        setView("dashboard");
+        window.dispatchEvent(new Event("repquest:toggle-mic"));
+      } else if (event.key === "?") {
+        setShowShortcuts((value) => !value);
+      }
+    }
+    function onAnnounceEvent(event: Event) {
+      const detail = (event as CustomEvent<string>).detail;
+      if (detail) setAnnounce(detail);
+    }
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("repquest:announce", onAnnounceEvent);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("repquest:announce", onAnnounceEvent);
+    };
+  }, [openPrimaryTab]);
+
   const goal = journey?.profile.goal;
   const level = journey?.profile.level;
   const mobileNav: {
-    id: AppView;
+    id: PrimaryTab;
     label: string;
     Icon: typeof HomeIcon;
   }[] = [
     { id: "dashboard", label: "Home", Icon: HomeIcon },
     { id: "plan", label: "Plan", Icon: CalendarIcon },
     { id: "form", label: "Form", Icon: TargetIcon },
-    { id: "tutorial", label: "Guide", Icon: VideoIcon },
     { id: "tree", label: "Skills", Icon: GitBranchIcon },
     { id: "progress", label: "Progress", Icon: BarChartIcon },
   ];
@@ -320,13 +350,13 @@ export function RepQuestApp() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#0A0C10] max-md:pb-[calc(108px+env(safe-area-inset-bottom,0px))] md:pb-8">
       <nav className="mx-auto hidden max-w-7xl flex-wrap gap-2 px-4 pt-2 md:flex">
-        {NAV.map((item) => (
+        {DESKTOP_NAV.map((item) => (
           <button
             key={item.id}
             type="button"
-            onClick={() => openView(item.id)}
+            onClick={() => openPrimaryTab(item.id)}
             className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-emerald-400 ${
-              view === item.id ? "bg-[#C8F135] text-[#0A0C10]" : "border border-white/10 bg-white/5"
+              navHighlight === item.id ? "bg-[#C8F135] text-[#0A0C10]" : "border border-white/10 bg-white/5"
             }`}
           >
             {item.label}
@@ -435,7 +465,19 @@ export function RepQuestApp() {
         onRefreshState={applyServerState}
         onStartWorkout={launchActiveWorkout}
         onResetDemo={() => devResetRef.current?.()}
+        onStartTour={() => {
+          setSarvamLabOpen(false);
+          setWalkthroughOpen(true);
+        }}
       />
+
+      <AppWalkthrough
+        open={walkthroughOpen}
+        onClose={() => setWalkthroughOpen(false)}
+        onJumpToTab={openView}
+        onOpenTools={() => setSarvamLabOpen(true)}
+      />
+
       {activeSession ? (
         <LiveWorkoutSession
           session={activeSession}
@@ -465,14 +507,14 @@ export function RepQuestApp() {
         {announce}
       </div>
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-[#0A0C10]/90 backdrop-blur-md pb-[env(safe-area-inset-bottom)] md:hidden">
-        <div className="grid grid-cols-6">
+        <div className="grid grid-cols-5">
           {mobileNav.map((item) => (
             <button
               key={item.id}
               type="button"
-              onClick={() => openView(item.id)}
-              className={`flex min-h-[56px] select-none flex-col items-center justify-center gap-0.5 text-[11px] font-medium focus-visible:ring-2 focus-visible:ring-[#C8F135]/40 ${
-                view === item.id ? "text-[#C8F135]" : "text-[#94A0B4]"
+              onClick={() => openPrimaryTab(item.id)}
+              className={`flex min-h-[56px] select-none flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium focus-visible:ring-2 focus-visible:ring-[#C8F135]/40 ${
+                navHighlight === item.id ? "text-[#C8F135]" : "text-[#94A0B4]"
               }`}
             >
               <item.Icon size={20} aria-hidden />
@@ -489,7 +531,7 @@ export function RepQuestApp() {
       {showShortcuts ? (
         <div className="fixed bottom-20 left-4 z-50 rounded-2xl border border-white/10 bg-[#121722] px-4 py-3 text-xs text-[#d7e0ee] shadow-2xl md:bottom-4">
           <p className="font-semibold text-white">Keyboard shortcuts</p>
-          <p>1–6 switch tabs</p>
+          <p>1–5 switch tabs</p>
           <p>M toggles the mic</p>
           <p>Esc closes dialogs</p>
           <p>? toggles this help</p>
