@@ -20,6 +20,9 @@ import { ExcuseDestroyerSheet } from "@/components/ExcuseDestroyerSheet";
 import { FormHubSegment } from "@/components/FormHubSegment";
 import { DailyChallengeCard } from "@/components/DailyChallengeCard";
 import { TodaysSessionCard } from "@/components/TodaysSessionCard";
+import { HomeLeaderboardCard } from "@/components/home/HomeLeaderboardCard";
+import { HomeSkillMilestoneCard } from "@/components/home/HomeSkillMilestoneCard";
+import { HomeWeekConsistencyStrip } from "@/components/home/HomeWeekConsistencyStrip";
 import { sessionFromPlanDay, type ActiveWorkoutSession } from "@/lib/activeWorkout";
 import { resolvePlanDayForAthlete } from "@/lib/athletePlan";
 import { preferFormHubLive, setFormHubPreferLive } from "@/lib/formHubPref";
@@ -515,6 +518,13 @@ export function Dashboard({
     () => buildRoadmapForTrack(track, progressLogSlices, player.masteredNodeIds),
     [track, progressLogSlices, player.masteredNodeIds],
   );
+  const skillMilestoneEntry = useMemo(() => {
+    const inProgress = roadmapEntries.find((entry) => entry.status === "in_progress");
+    if (inProgress) return inProgress;
+    const available = roadmapEntries.find((entry) => entry.status === "available");
+    if (available) return available;
+    return roadmapEntries.find((entry) => entry.nodeId === questNode.id) ?? null;
+  }, [roadmapEntries, questNode.id]);
   const [libraryQuery, setLibraryQuery] = useState("");
   const [libraryMuscle, setLibraryMuscle] = useState("");
   const [libraryLevel, setLibraryLevel] = useState("");
@@ -1701,6 +1711,12 @@ export function Dashboard({
                 | null;
               return { alreadyCompleted: Boolean(data?.alreadyCompleted) };
             }}
+          />
+          <HomeWeekConsistencyStrip snapshot={journey} />
+          <HomeLeaderboardCard />
+          <HomeSkillMilestoneCard
+            entry={skillMilestoneEntry}
+            onOpenSkillWeb={() => navigateTo("tree")}
           />
           <article className="rq-card rounded-2xl p-4 md:p-3">
             <details ref={logAnotherDetailsRef} className="group">

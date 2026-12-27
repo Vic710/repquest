@@ -4,7 +4,7 @@ import type { ProgressLogSlice } from "@/lib/progress";
 
 export const SHARE_CARD_WIDTH = 1080;
 export const SHARE_CARD_HEIGHT = 1350;
-export const SHARE_CARD_FOOTER = "repquest.apps.grok.bot · Powered by Sarvam AI";
+export const SHARE_CARD_FOOTER = "repquest.apps.grok.bot";
 
 export interface ShareCardModel {
   rankLabel: string;
