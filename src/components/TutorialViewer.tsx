@@ -2,23 +2,27 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Grid, OrbitControls } from "@react-three/drei";
-import { useEffect, useRef, useState } from "react";
+import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Group, PerspectiveCamera } from "three";
 import type { LanguageCode } from "@/lib/types";
 import { speakWithPreferredVoice } from "@/lib/ttsClient";
 import {
-  CAMERA_PRESETS,
+  ORBIT_CONTROL_LIMITS,
+  cameraPresetForMove,
   CORE_TUTORIAL_MOVES,
   FORM_GUIDE_BY_MOVE,
   TARGET_MUSCLES,
   formMovementIdFromTutorial,
   getVideoTutorialForMove,
   highlightForMove,
+  jointAngleHudLines,
   movementPhaseLabel,
+  poseFor,
   youtubeEmbedSrc,
   youtubeThumbnailUrl,
   type CameraPresetId,
   type TutorialMove,
+  type TutorialPose,
 } from "@/lib/tutorialMoves";
 
 export type { TutorialMove };
@@ -32,6 +36,8 @@ export {
   isProxiedTutorialRig,
 } from "@/lib/tutorialMoves";
 
+export { poseFor, CAMERA_PRESETS, ORBIT_CONTROL_LIMITS } from "@/lib/tutorialMoves";
+
 type ViewMode = "video" | "beta3d";
 
 interface TutorialViewerProps {
@@ -44,19 +50,25 @@ interface TutorialViewerProps {
   onPhaseChange?: (phase: number) => void;
 }
 
-function CameraRig({ preset }: { preset: CameraPresetId }) {
+function CameraRig({ preset, move }: { preset: CameraPresetId; move: TutorialMove }) {
   const { camera } = useThree();
+  const spec = cameraPresetForMove(preset, move);
   useEffect(() => {
-    const spec = CAMERA_PRESETS[preset];
     camera.position.set(spec.position[0], spec.position[1], spec.position[2]);
     if ("fov" in camera) {
       (camera as PerspectiveCamera).fov = spec.fov;
       camera.updateProjectionMatrix();
     }
     camera.lookAt(spec.target[0], spec.target[1], spec.target[2]);
-  }, [camera, preset]);
-  const target = CAMERA_PRESETS[preset].target;
-  return <OrbitControls enablePan={false} target={target} minDistance={0.9} maxDistance={3.2} />;
+  }, [camera, preset, move, spec.position, spec.target, spec.fov]);
+  return (
+    <OrbitControls
+      enablePan={false}
+      target={spec.target}
+      minDistance={ORBIT_CONTROL_LIMITS.minDistance}
+      maxDistance={ORBIT_CONTROL_LIMITS.maxDistance}
+    />
+  );
 }
 
 function JointRing({ position, active }: { position: [number, number, number]; active: boolean }) {
@@ -72,12 +84,114 @@ function JointRing({ position, active }: { position: [number, number, number]; a
   );
 }
 
+const METAL_DARK = "#2a3140";
+
+function LimbSegment({
+  length,
+  radius,
+  active,
+  position,
+}: {
+  length: number;
+  radius: number;
+  active: boolean;
+  position: [number, number, number];
+}) {
+  const color = active ? "#C8F135" : "#9ca3af";
+  return (
+    <mesh position={position}>
+      <capsuleGeometry args={[radius, length, 6, 12]} />
+      <meshStandardMaterial
+        color={color}
+        emissive={active ? "#C8F135" : "#374151"}
+        emissiveIntensity={active ? 0.55 : 0.12}
+        metalness={0.28}
+        roughness={0.42}
+      />
+    </mesh>
+  );
+}
+
+function SceneProps({ move }: { move: TutorialMove }) {
+  const prop = poseFor(move, 0).prop;
+  if (prop === "none") return null;
+  if (prop === "pullup-bar") {
+    return (
+      <group>
+        <mesh position={[-0.55, 1.88, 0]} castShadow>
+          <boxGeometry args={[0.06, 0.36, 0.06]} />
+          <meshStandardMaterial color={METAL_DARK} metalness={0.85} roughness={0.25} />
+        </mesh>
+        <mesh position={[0.55, 1.88, 0]} castShadow>
+          <boxGeometry args={[0.06, 0.36, 0.06]} />
+          <meshStandardMaterial color={METAL_DARK} metalness={0.85} roughness={0.25} />
+        </mesh>
+        <mesh position={[0, 2.04, 0]} castShadow>
+          <boxGeometry args={[1.35, 0.05, 0.05]} />
+          <meshStandardMaterial color={METAL_DARK} metalness={0.9} roughness={0.2} />
+        </mesh>
+      </group>
+    );
+  }
+  if (prop === "parallel-bars") {
+    const barY = move === "l-sit" ? 0.72 : 1.02;
+    return (
+      <group>
+        <mesh position={[-0.28, barY, 0]} castShadow>
+          <boxGeometry args={[0.05, 0.04, 0.45]} />
+          <meshStandardMaterial color={METAL_DARK} metalness={0.88} roughness={0.22} />
+        </mesh>
+        <mesh position={[0.28, barY, 0]} castShadow>
+          <boxGeometry args={[0.05, 0.04, 0.45]} />
+          <meshStandardMaterial color={METAL_DARK} metalness={0.88} roughness={0.22} />
+        </mesh>
+      </group>
+    );
+  }
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 0]} receiveShadow>
+      <planeGeometry args={[2.4, 1.4]} />
+      <meshStandardMaterial color="#1a2233" metalness={0.15} roughness={0.75} />
+    </mesh>
+  );
+}
+
+function applyPoseToRig(
+  body: Group | null,
+  lUpper: Group | null,
+  lFore: Group | null,
+  rUpper: Group | null,
+  rFore: Group | null,
+  lThigh: Group | null,
+  lShin: Group | null,
+  rThigh: Group | null,
+  rShin: Group | null,
+  pose: TutorialPose,
+) {
+  if (body) {
+    body.position.y = pose.rootY;
+    body.rotation.set(pose.bodyRotX, pose.bodyRotY, pose.bodyRotZ);
+  }
+  if (lUpper) lUpper.rotation.z = pose.upperArmL;
+  if (lFore) lFore.rotation.z = pose.forearmL;
+  if (rUpper) rUpper.rotation.z = pose.upperArmR;
+  if (rFore) rFore.rotation.z = pose.forearmR;
+  if (lThigh) lThigh.rotation.x = pose.thighL;
+  if (lShin) lShin.rotation.x = pose.shinL;
+  if (rThigh) rThigh.rotation.x = pose.thighR;
+  if (rShin) rShin.rotation.x = pose.shinR;
+}
+
 function Figure({ move, playing, speed, phase, highlight, onPhaseChange }: TutorialViewerProps) {
-  const group = useRef<Group>(null);
-  const leftArm = useRef<Group>(null);
-  const rightArm = useRef<Group>(null);
-  const leftLeg = useRef<Group>(null);
-  const rightLeg = useRef<Group>(null);
+  const body = useRef<Group>(null);
+  const lUpper = useRef<Group>(null);
+  const lFore = useRef<Group>(null);
+  const rUpper = useRef<Group>(null);
+  const rFore = useRef<Group>(null);
+  const lThigh = useRef<Group>(null);
+  const lShin = useRef<Group>(null);
+  const rThigh = useRef<Group>(null);
+  const rShin = useRef<Group>(null);
   const clock = useRef(phase);
   const lastPhaseEmitRef = useRef(0);
   const lastPhaseLabelRef = useRef("");
@@ -98,15 +212,18 @@ function Figure({ move, playing, speed, phase, highlight, onPhaseChange }: Tutor
       clock.current = phase;
     }
     const pose = poseFor(move, clock.current);
-    if (group.current) {
-      group.current.position.y = pose.rootY - 0.12;
-      group.current.rotation.x = pose.tilt;
-      group.current.rotation.y = Math.sin(clock.current * Math.PI * 2) * 0.08;
-    }
-    if (leftArm.current) leftArm.current.rotation.z = pose.arm;
-    if (rightArm.current) rightArm.current.rotation.z = -pose.arm;
-    if (leftLeg.current) leftLeg.current.rotation.x = pose.leg;
-    if (rightLeg.current) rightLeg.current.rotation.x = pose.leg;
+    applyPoseToRig(
+      body.current,
+      lUpper.current,
+      lFore.current,
+      rUpper.current,
+      rFore.current,
+      lThigh.current,
+      lShin.current,
+      rThigh.current,
+      rShin.current,
+      pose,
+    );
   });
 
   const initial = poseFor(move, phase);
@@ -114,116 +231,158 @@ function Figure({ move, playing, speed, phase, highlight, onPhaseChange }: Tutor
   const armActive = highlight === "elbow" || highlight === "shoulder";
 
   return (
-    <group
-      ref={group}
-      position={[0, initial.rootY - 0.12, 0]}
-      rotation={[initial.tilt, 0, 0]}
-      scale={1.72}
-    >
-      <mesh position={[0, 1.38, 0]}>
-        <sphereGeometry args={[0.14, 24, 24]} />
-        <meshStandardMaterial color="#e5e7eb" metalness={0.2} roughness={0.35} />
-      </mesh>
-      <mesh position={[0, 0.98, 0]}>
-        <capsuleGeometry args={[0.19, 0.52, 8, 16]} />
-        <meshStandardMaterial color="#3f4654" metalness={0.35} roughness={0.45} />
-      </mesh>
-      <group ref={leftArm} position={[-0.3, 1.06, 0]} rotation={[0, 0, initial.arm]}>
-        <LimbMesh active={armActive} />
-        <JointRing position={[0, -0.22, 0]} active={armActive} />
+    <>
+      <SceneProps move={move} />
+      <group ref={body} position={[0, initial.rootY, 0]} rotation={[initial.bodyRotX, 0, 0]} scale={1}>
+        <mesh position={[0, 1.1, 0]}>
+          <capsuleGeometry args={[0.17, 0.42, 8, 16]} />
+          <meshStandardMaterial color="#3f4654" metalness={0.35} roughness={0.45} />
+        </mesh>
+        <mesh position={[0, 0.9, 0]}>
+          <capsuleGeometry args={[0.14, 0.08, 6, 12]} />
+          <meshStandardMaterial color="#4b5563" metalness={0.3} roughness={0.5} />
+        </mesh>
+        <mesh position={[0, 1.38, 0]}>
+          <sphereGeometry args={[0.12, 20, 20]} />
+          <meshStandardMaterial color="#e5e7eb" metalness={0.2} roughness={0.35} />
+        </mesh>
+
+        <group ref={lUpper} position={[-0.22, 1.14, 0]} rotation={[0, 0, initial.upperArmL]}>
+          <LimbSegment length={0.22} radius={0.055} active={armActive} position={[0, -0.14, 0]} />
+          <JointRing position={[0, 0, 0]} active={armActive} />
+          <group ref={lFore} position={[0, -0.28, 0]} rotation={[0, 0, initial.forearmL]}>
+            <LimbSegment length={0.2} radius={0.048} active={armActive} position={[0, -0.12, 0]} />
+            <JointRing position={[0, 0, 0]} active={armActive} />
+          </group>
+        </group>
+
+        <group ref={rUpper} position={[0.22, 1.14, 0]} rotation={[0, 0, initial.upperArmR]}>
+          <LimbSegment length={0.22} radius={0.055} active={armActive} position={[0, -0.14, 0]} />
+          <JointRing position={[0, 0, 0]} active={armActive} />
+          <group ref={rFore} position={[0, -0.28, 0]} rotation={[0, 0, initial.forearmR]}>
+            <LimbSegment length={0.2} radius={0.048} active={armActive} position={[0, -0.12, 0]} />
+            <JointRing position={[0, 0, 0]} active={armActive} />
+          </group>
+        </group>
+
+        <group ref={lThigh} position={[-0.1, 0.84, 0]} rotation={[initial.thighL, 0, 0]}>
+          <LimbSegment length={0.26} radius={0.062} active={hipActive} position={[0, -0.16, 0]} />
+          <JointRing position={[0, 0, 0]} active={hipActive} />
+          <group ref={lShin} position={[0, -0.32, 0]} rotation={[initial.shinL, 0, 0]}>
+            <LimbSegment length={0.24} radius={0.052} active={hipActive} position={[0, -0.14, 0]} />
+            <JointRing position={[0, 0, 0]} active={hipActive} />
+          </group>
+        </group>
+
+        <group ref={rThigh} position={[0.1, 0.84, 0]} rotation={[initial.thighR, 0, 0]}>
+          <LimbSegment length={0.26} radius={0.062} active={hipActive} position={[0, -0.16, 0]} />
+          <JointRing position={[0, 0, 0]} active={hipActive} />
+          <group ref={rShin} position={[0, -0.32, 0]} rotation={[initial.shinR, 0, 0]}>
+            <LimbSegment length={0.24} radius={0.052} active={hipActive} position={[0, -0.14, 0]} />
+            <JointRing position={[0, 0, 0]} active={hipActive} />
+          </group>
+        </group>
       </group>
-      <group ref={rightArm} position={[0.3, 1.06, 0]} rotation={[0, 0, -initial.arm]}>
-        <LimbMesh active={armActive} />
-        <JointRing position={[0, -0.22, 0]} active={armActive} />
-      </group>
-      <JointRing position={[-0.3, 1.06, 0]} active={armActive} />
-      <JointRing position={[0.3, 1.06, 0]} active={armActive} />
-      <group ref={leftLeg} position={[-0.11, 0.48, 0]} rotation={[initial.leg, 0, 0]}>
-        <LimbMesh active={hipActive} />
-        <JointRing position={[0, -0.24, 0]} active={hipActive} />
-      </group>
-      <group ref={rightLeg} position={[0.11, 0.48, 0]} rotation={[initial.leg, 0, 0]}>
-        <LimbMesh active={hipActive} />
-        <JointRing position={[0, -0.24, 0]} active={hipActive} />
-      </group>
-      <JointRing position={[-0.11, 0.48, 0]} active={hipActive} />
-      <JointRing position={[0.11, 0.48, 0]} active={hipActive} />
-    </group>
+    </>
   );
 }
 
-function LimbMesh({ active }: { active: boolean }) {
-  const color = active ? "#C8F135" : "#9ca3af";
-  return (
-    <mesh>
-      <capsuleGeometry args={[0.07, 0.4, 6, 12]} />
-      <meshStandardMaterial
-        color={color}
-        emissive={active ? "#C8F135" : "#374151"}
-        emissiveIntensity={active ? 0.55 : 0.12}
-        metalness={0.25}
-        roughness={0.4}
-      />
-    </mesh>
-  );
-}
+class Preview3DErrorBoundary extends Component<
+  { children: ReactNode; onError: () => void },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
 
-function poseFor(move: TutorialMove, phase: number) {
-  const wave = (1 - Math.cos(phase * Math.PI * 2)) / 2;
-  switch (move) {
-    case "pull-up":
-      return { rootY: 0.16 + wave * 0.16, arm: 0.2 + wave * 1.4, leg: 0.1, tilt: 0 };
-    case "push-up":
-      return { rootY: 0.15, arm: 0.4 + wave * 0.8, leg: 1.4, tilt: 0 };
-    case "dip":
-      return { rootY: 0.35 - wave * 0.25, arm: 0.3 + wave * 1.1, leg: 0.2, tilt: 0 };
-    case "squat":
-      return { rootY: 0.22 - wave * 0.14, arm: 0.75, leg: 0.2 + wave * 1.15, tilt: 0 };
-    case "plank":
-      return { rootY: 0.12, arm: 1.2, leg: 1.48, tilt: 0 };
-    case "pike-push-up":
-      return { rootY: 0.18, arm: 0.35 + wave * 0.95, leg: 0.95, tilt: 0 };
-    case "l-sit":
-      return { rootY: 0.06, arm: 0.92, leg: -1.35, tilt: -0.08 };
-    case "handstand":
-      return { rootY: 0.15, arm: 3.0, leg: 3.0, tilt: 0 };
-    case "pistol":
-      return { rootY: 0.2, arm: 0.8, leg: 0.2 + wave * 1.2, tilt: 0 };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch() {
+    this.props.onError();
+  }
+
+  render() {
+    if (this.state.hasError) return null;
+    return this.props.children;
   }
 }
 
+function Preview3DFallback() {
+  return (
+    <div className="flex h-full min-h-[300px] flex-col items-center justify-center gap-2 px-4 text-center md:min-h-[400px]">
+      <p className="text-sm font-semibold text-[#e2e8f0]">3D preview unavailable</p>
+      <p className="max-w-xs text-xs leading-relaxed text-[#94A0B4]">
+        This device paused WebGL. Reload the page or switch to Coach Video — your form checkpoints are
+        still below.
+      </p>
+    </div>
+  );
+}
+
 export function TutorialViewer(props: TutorialViewerProps) {
-  const spec = CAMERA_PRESETS[props.cameraPreset];
+  const spec = cameraPresetForMove(props.cameraPreset, props.move);
+  const [webglFailed, setWebglFailed] = useState(false);
+  const pose = poseFor(props.move, props.phase);
+  const hudLines = jointAngleHudLines(props.move, pose);
+
+  if (webglFailed) {
+    return (
+      <div className="relative h-[300px] w-full overflow-hidden rounded-xl bg-[#070b12] md:h-[400px]">
+        <Preview3DFallback />
+      </div>
+    );
+  }
+
   return (
     <div
       className="relative h-[300px] w-full overflow-hidden rounded-xl bg-[#070b12] md:h-[400px]"
       style={{ width: "100%" }}
     >
-      <Canvas
-        frameloop={props.playing ? "always" : "demand"}
-        camera={{
-          position: spec.position,
-          fov: spec.fov,
-          near: 0.1,
-          far: 20,
-        }}
-        style={{ width: "100%", height: "100%", display: "block" }}
+      <div
+        className="pointer-events-none absolute left-2 top-2 z-10 max-w-[calc(100%-1rem)] rounded-lg border border-white/10 bg-black/55 px-2 py-1.5 backdrop-blur-sm"
+        aria-live="polite"
       >
-        <color attach="background" args={["#070b12"]} />
-        <ambientLight intensity={0.42} />
-        <directionalLight position={[4, 6, 3]} intensity={2.1} />
-        <directionalLight position={[-3, 4, -2]} intensity={0.9} color="#93c5fd" />
-        <pointLight position={[0, 2.2, 2]} intensity={0.35} color="#C8F135" />
-        <Figure {...props} />
-        <Grid
-          args={[6, 6]}
-          cellColor="#1e293b"
-          sectionColor="#334155"
-          fadeDistance={8}
-          position={[0, -0.02, 0]}
-        />
-        <CameraRig preset={props.cameraPreset} />
-      </Canvas>
+        {hudLines.map((line) => (
+          <p key={line} className="text-[10px] font-semibold leading-snug text-[#eaffb0]">
+            {line}
+          </p>
+        ))}
+      </div>
+      <Preview3DErrorBoundary onError={() => setWebglFailed(true)}>
+        <Canvas
+          frameloop={props.playing ? "always" : "demand"}
+          camera={{
+            position: spec.position,
+            fov: spec.fov,
+            near: 0.1,
+            far: 30,
+          }}
+          style={{ width: "100%", height: "100%", display: "block" }}
+          onCreated={({ gl }) => {
+            const canvas = gl.domElement;
+            const onLost = (event: Event) => {
+              event.preventDefault();
+              setWebglFailed(true);
+            };
+            canvas.addEventListener("webglcontextlost", onLost, { once: true });
+          }}
+        >
+          <color attach="background" args={["#070b12"]} />
+          <ambientLight intensity={0.45} />
+          <directionalLight position={[4, 6, 3]} intensity={2.1} />
+          <directionalLight position={[-3, 4, -2]} intensity={0.9} color="#93c5fd" />
+          <pointLight position={[0, 2.2, 2]} intensity={0.35} color="#C8F135" />
+          <Figure {...props} />
+          <Grid
+            args={[8, 8]}
+            cellColor="#1e293b"
+            sectionColor="#334155"
+            fadeDistance={12}
+            position={[0, 0, 0]}
+          />
+          <CameraRig preset={props.cameraPreset} move={props.move} />
+        </Canvas>
+      </Preview3DErrorBoundary>
     </div>
   );
 }
@@ -377,6 +536,46 @@ export interface Exercise3DViewerProps {
   onOpenFormChecker?: (exerciseId: string) => void;
 }
 
+function SegmentedControl<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-[#94A0B4]">
+        {label}
+      </span>
+      <div
+        className="inline-flex shrink-0 flex-wrap gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1"
+        role="group"
+        aria-label={label}
+      >
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            onClick={() => onChange(option.value)}
+            className={`min-h-[44px] shrink-0 rounded-lg px-3 text-xs font-semibold ${
+              value === option.value
+                ? "bg-[#C8F135] text-[#0A0C10]"
+                : "text-[#94A0B4] hover:text-[#e2e8f0]"
+            }`}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const SPEED_OPTIONS = [0.5, 1, 1.5] as const;
 const CAMERA_OPTIONS: { id: CameraPresetId; label: string }[] = [
   { id: "side", label: "Side" },
@@ -472,58 +671,42 @@ export function Exercise3DViewer({
               ))}
             </div>
           ) : null}
-          <div className="mt-3 flex max-w-full flex-wrap items-center gap-2">
-            <span className="rounded-full border border-[#C8F135]/40 bg-[#C8F135]/10 px-3 py-1.5 text-xs font-semibold text-[#eaffb0]">
-              {phaseLabel}
-            </span>
-            <div className="rq-pill-scroll flex flex-wrap gap-1">
-              {CAMERA_OPTIONS.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => setCameraPreset(option.id)}
-                  className={`min-h-[40px] shrink-0 rounded-full px-3 text-xs font-semibold ${
-                    cameraPreset === option.id
-                      ? "bg-white/15 text-[#F4F6F8]"
-                      : "border border-white/10 text-[#94A0B4]"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            <div className="rq-pill-scroll flex-1">
-              {SPEED_OPTIONS.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => setSpeed(option)}
-                  className={`min-h-[44px] shrink-0 rounded-full px-4 py-2 text-xs font-semibold ${
-                    speed === option
-                      ? "bg-[#C8F135] text-[#0A0C10]"
-                      : "border border-white/15 bg-white/5 text-[#eaffb0]"
-                  }`}
-                >
-                  {option}×
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => setPlaying((value) => !value)}
-              className="min-h-[44px] shrink-0 rounded-full border border-white/15 px-4 py-2 text-xs font-semibold"
-            >
-              {playing ? "Pause" : "Play"}
-            </button>
-            {formId && onOpenFormChecker ? (
+          <div className="mt-3 flex flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="shrink-0 rounded-full border border-[#C8F135]/40 bg-[#C8F135]/10 px-3 py-1.5 text-xs font-semibold text-[#eaffb0]">
+                {phaseLabel}
+              </span>
               <button
                 type="button"
-                onClick={() => onOpenFormChecker(formId)}
-                className="min-h-[44px] shrink-0 rounded-full bg-[#C8F135] px-4 py-2 text-xs font-bold text-[#0A0C10]"
+                onClick={() => setPlaying((value) => !value)}
+                className="min-h-[44px] shrink-0 rounded-full border border-white/15 px-4 py-2 text-xs font-semibold"
               >
-                Check my form →
+                {playing ? "Pause" : "Play"}
               </button>
-            ) : null}
+              {formId && onOpenFormChecker ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenFormChecker(formId)}
+                  className="min-h-[44px] shrink-0 rounded-full bg-[#C8F135] px-4 py-2 text-xs font-bold text-[#0A0C10]"
+                >
+                  Check my form →
+                </button>
+              ) : null}
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+              <SegmentedControl
+                label="Camera"
+                options={CAMERA_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
+                value={cameraPreset}
+                onChange={setCameraPreset}
+              />
+              <SegmentedControl
+                label="Speed"
+                options={SPEED_OPTIONS.map((s) => ({ value: String(s), label: `${s}×` }))}
+                value={String(speed)}
+                onChange={(v) => setSpeed(Number(v) as (typeof SPEED_OPTIONS)[number])}
+              />
+            </div>
           </div>
           <div className="mt-3">
             <TutorialViewer
@@ -536,19 +719,27 @@ export function Exercise3DViewer({
               onPhaseChange={setPhase}
             />
           </div>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.01}
-            value={phase}
-            onChange={(event) => {
-              setPlaying(false);
-              setPhase(Number(event.target.value));
-            }}
-            className="mt-3 h-11 w-full max-w-full"
-            aria-label="Scrub animation phase"
-          />
+          <div className="mt-3">
+            <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-[#94A0B4]">
+              <span className="font-semibold uppercase tracking-wide">Phase</span>
+              <span className="truncate text-right text-[#e2e8f0]">
+                {phaseLabel} · {Math.round(phase * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={phase}
+              onChange={(event) => {
+                setPlaying(false);
+                setPhase(Number(event.target.value));
+              }}
+              className="touch-none h-11 w-full max-w-full cursor-pointer"
+              aria-label="Scrub animation phase"
+            />
+          </div>
         </>
       )}
     </div>

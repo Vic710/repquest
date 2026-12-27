@@ -1564,7 +1564,7 @@ export function Dashboard({
             <h2 className="font-[family-name:var(--font-bebas)] text-4xl">
               {CORE_TUTORIAL_MOVES.find((item) => item.id === tutorialMove)?.label ?? selectedNode.name}
             </h2>
-            <div className="rq-pill-scroll mt-3">
+            <div className="rq-pill-scroll mt-3 pr-6">
               {CORE_TUTORIAL_MOVES.map((item) => (
                 <button
                   key={item.id}

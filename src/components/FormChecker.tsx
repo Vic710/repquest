@@ -618,7 +618,7 @@ export function FormChecker({
         return (
           <>
             <div className="rq-chip-scroll-fade mb-3">
-              <div className="rq-pill-scroll flex max-w-full flex-nowrap gap-2 overflow-x-auto">
+              <div className="rq-pill-scroll flex max-w-full flex-nowrap gap-2 overflow-x-auto pr-6">
                 {FORM_MOVEMENTS.map((item) => (
                   <button
                     key={item.id}

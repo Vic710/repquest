@@ -198,38 +198,261 @@ export function youtubeThumbnailUrl(videoId: string): string {
 
 export type CameraPresetId = "side" | "front" | "threeQuarter";
 
-const CAMERA_TARGET: [number, number, number] = [0, 0.95, 0];
-/** Pull camera back so the full figure fits mobile 3D preview frames. */
-const CAMERA_DISTANCE_SCALE = 1.6;
+/** OrbitControls distance limits for the 3D Angle Preview. */
+export const ORBIT_CONTROL_LIMITS = { minDistance: 1.8, maxDistance: 6.5 } as const;
 
-function scaledCameraPosition(position: [number, number, number]): [number, number, number] {
-  return [
-    CAMERA_TARGET[0] + (position[0] - CAMERA_TARGET[0]) * CAMERA_DISTANCE_SCALE,
-    CAMERA_TARGET[1] + (position[1] - CAMERA_TARGET[1]) * CAMERA_DISTANCE_SCALE,
-    CAMERA_TARGET[2] + (position[2] - CAMERA_TARGET[2]) * CAMERA_DISTANCE_SCALE,
-  ];
-}
-
-const CAMERA_BASE: Record<
-  CameraPresetId,
-  { position: [number, number, number]; target: [number, number, number]; fov: number }
-> = {
-  side: { position: [1.55, 1.05, 0.25], target: CAMERA_TARGET, fov: 34 },
-  front: { position: [0.05, 1.05, 1.65], target: CAMERA_TARGET, fov: 34 },
-  threeQuarter: { position: [1.15, 1.12, 1.15], target: CAMERA_TARGET, fov: 34 },
-};
+const UPRIGHT_TARGET: [number, number, number] = [0, 0.85, 0];
+const FLOOR_TARGET: [number, number, number] = [0, 0.35, 0];
 
 export const CAMERA_PRESETS: Record<
   CameraPresetId,
   { position: [number, number, number]; target: [number, number, number]; fov: number }
 > = {
-  side: { ...CAMERA_BASE.side, position: scaledCameraPosition(CAMERA_BASE.side.position) },
-  front: { ...CAMERA_BASE.front, position: scaledCameraPosition(CAMERA_BASE.front.position) },
-  threeQuarter: {
-    ...CAMERA_BASE.threeQuarter,
-    position: scaledCameraPosition(CAMERA_BASE.threeQuarter.position),
-  },
+  side: { position: [3.35, 1.05, 0.35], target: UPRIGHT_TARGET, fov: 42 },
+  front: { position: [0.08, 1.0, 3.65], target: UPRIGHT_TARGET, fov: 42 },
+  threeQuarter: { position: [2.55, 1.2, 2.55], target: UPRIGHT_TARGET, fov: 42 },
 };
+
+export function cameraLookTarget(move: TutorialMove): [number, number, number] {
+  if (move === "push-up" || move === "plank" || move === "pike-push-up") {
+    return FLOOR_TARGET;
+  }
+  return UPRIGHT_TARGET;
+}
+
+export function cameraPresetForMove(
+  preset: CameraPresetId,
+  move: TutorialMove,
+): { position: [number, number, number]; target: [number, number, number]; fov: number } {
+  const base = CAMERA_PRESETS[preset];
+  const target = cameraLookTarget(move);
+  const dy = target[1] - UPRIGHT_TARGET[1];
+  return {
+    ...base,
+    position: [base.position[0], base.position[1] + dy, base.position[2]],
+    target,
+  };
+}
+
+export type TutorialProp = "none" | "pullup-bar" | "parallel-bars" | "floor-mat";
+
+export interface TutorialPose {
+  rootY: number;
+  bodyRotX: number;
+  bodyRotY: number;
+  bodyRotZ: number;
+  upperArmL: number;
+  forearmL: number;
+  upperArmR: number;
+  forearmR: number;
+  thighL: number;
+  shinL: number;
+  thighR: number;
+  shinR: number;
+  prop: TutorialProp;
+}
+
+function animWave(phase: number): number {
+  return (1 - Math.cos(phase * Math.PI * 2)) / 2;
+}
+
+function rad(deg: number): number {
+  return (deg * Math.PI) / 180;
+}
+
+export function poseFor(move: TutorialMove, phase: number): TutorialPose {
+  const w = animWave(phase);
+  const idle = (partial: Partial<TutorialPose> & Pick<TutorialPose, "prop">): TutorialPose => ({
+    rootY: 0.85,
+    bodyRotX: 0,
+    bodyRotY: 0,
+    bodyRotZ: 0,
+    upperArmL: -0.15,
+    forearmL: -0.35,
+    upperArmR: 0.15,
+    forearmR: 0.35,
+    thighL: 0.05,
+    shinL: 0.08,
+    thighR: -0.05,
+    shinR: -0.08,
+    ...partial,
+  });
+
+  switch (move) {
+    case "pull-up": {
+      const elbow = rad(25 + w * 95);
+      return idle({
+        rootY: 1.45,
+        upperArmL: -rad(155),
+        forearmL: -rad(155) + elbow,
+        upperArmR: rad(155),
+        forearmR: rad(155) - elbow,
+        thighL: rad(8),
+        shinL: rad(12),
+        thighR: -rad(8),
+        shinR: -rad(12),
+        prop: "pullup-bar",
+      });
+    }
+    case "push-up": {
+      const elbow = rad(15 + w * 75);
+      return idle({
+        rootY: 0.38,
+        bodyRotX: -rad(90),
+        upperArmL: -rad(70),
+        forearmL: -rad(70) + elbow,
+        upperArmR: rad(70),
+        forearmR: rad(70) - elbow,
+        thighL: rad(178),
+        shinL: rad(175),
+        thighR: rad(178),
+        shinR: rad(175),
+        prop: "floor-mat",
+      });
+    }
+    case "dip": {
+      const elbow = rad(20 + w * 85);
+      return idle({
+        rootY: 0.92,
+        upperArmL: -rad(28),
+        forearmL: -rad(28) + elbow,
+        upperArmR: rad(28),
+        forearmR: rad(28) - elbow,
+        thighL: rad(4),
+        shinL: rad(6),
+        thighR: -rad(4),
+        shinR: -rad(6),
+        prop: "parallel-bars",
+      });
+    }
+    case "squat": {
+      const knee = rad(15 + w * 85);
+      return idle({
+        rootY: 0.82 - w * 0.22,
+        upperArmL: -rad(55),
+        forearmL: -rad(35),
+        upperArmR: rad(55),
+        forearmR: rad(35),
+        thighL: rad(18 + w * 65),
+        shinL: -rad(100) + knee,
+        thighR: -rad(18 + w * 65),
+        shinR: rad(100) - knee,
+        prop: "none",
+      });
+    }
+    case "plank": {
+      return idle({
+        rootY: 0.36,
+        bodyRotX: -rad(90),
+        upperArmL: -rad(88),
+        forearmL: -rad(12),
+        upperArmR: rad(88),
+        forearmR: rad(12),
+        thighL: rad(175),
+        shinL: rad(172),
+        thighR: rad(175),
+        shinR: rad(172),
+        prop: "floor-mat",
+      });
+    }
+    case "pike-push-up": {
+      const elbow = rad(18 + w * 62);
+      return idle({
+        rootY: 0.52,
+        bodyRotX: -rad(58),
+        upperArmL: -rad(125),
+        forearmL: -rad(125) + elbow,
+        upperArmR: rad(125),
+        forearmR: rad(125) - elbow,
+        thighL: rad(145),
+        shinL: rad(160),
+        thighR: rad(145),
+        shinR: rad(160),
+        prop: "floor-mat",
+      });
+    }
+    case "l-sit": {
+      return idle({
+        rootY: 0.58,
+        upperArmL: -rad(12),
+        forearmL: rad(8),
+        upperArmR: rad(12),
+        forearmR: -rad(8),
+        thighL: rad(88),
+        shinL: rad(2),
+        thighR: -rad(88),
+        shinR: -rad(2),
+        prop: "parallel-bars",
+      });
+    }
+    case "handstand": {
+      return idle({
+        rootY: 0.88,
+        bodyRotX: rad(180),
+        upperArmL: -rad(168),
+        forearmL: -rad(8),
+        upperArmR: rad(168),
+        forearmR: rad(8),
+        thighL: rad(175),
+        shinL: rad(178),
+        thighR: rad(175),
+        shinR: rad(178),
+        prop: "floor-mat",
+      });
+    }
+    case "pistol": {
+      const knee = rad(12 + w * 105);
+      return idle({
+        rootY: 0.84 - w * 0.28,
+        upperArmL: -rad(48),
+        forearmL: -rad(28),
+        upperArmR: rad(48),
+        forearmR: rad(28),
+        thighL: rad(22 + w * 72),
+        shinL: -rad(105) + knee,
+        thighR: rad(6),
+        shinR: rad(8),
+        prop: "none",
+      });
+    }
+  }
+}
+
+function jointAngleDeg(upper: number, forearm: number): number {
+  return Math.round(Math.abs((upper - forearm) * 180) / Math.PI);
+}
+
+function hipAngleDeg(thigh: number, shin: number): number {
+  return Math.round(Math.abs(180 - ((thigh - shin) * 180) / Math.PI));
+}
+
+export function jointAngleHudLines(move: TutorialMove, pose: TutorialPose): string[] {
+  const lines: string[] = [];
+  const elbow = jointAngleDeg(pose.upperArmL, pose.forearmL);
+  const hip = hipAngleDeg(pose.thighL, pose.shinL);
+
+  if (move === "pull-up" || move === "dip" || move === "push-up" || move === "pike-push-up") {
+    lines.push(`Elbow ${elbow}° · Target ≤90°`);
+  }
+  if (
+    move === "squat" ||
+    move === "pistol" ||
+    move === "plank" ||
+    move === "l-sit" ||
+    move === "handstand"
+  ) {
+    const target =
+      move === "plank" || move === "handstand" ? "Straight line" : move === "l-sit" ? "≈90° seat" : "Depth control";
+    lines.push(`Hip ${hip}° · ${target}`);
+  }
+  if (move === "handstand" || move === "pike-push-up") {
+    lines.push(`Shoulder stack · Head between arms`);
+  }
+  if (lines.length === 0) {
+    lines.push(`Elbow ${elbow}° · Hip ${hip}°`);
+  }
+  return lines;
+}
 
 export function movementPhaseLabel(move: TutorialMove, phase: number): string {
   if (move === "plank" || move === "l-sit" || move === "handstand") return "Isometric · Hold";
