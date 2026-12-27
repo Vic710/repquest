@@ -139,7 +139,7 @@ const QuickSetupModalLazy = dynamic(
   { ssr: false },
 );
 
-type AppView = "dashboard" | "form" | "tutorial" | "tree" | "progress";
+type AppView = "dashboard" | "form" | "tutorial" | "tree" | "plan" | "progress";
 
 const MANUAL_EXERCISES = [
   { id: "pull-ups", name: "Pull-Ups", hold: false },
@@ -1357,9 +1357,10 @@ export function Dashboard({
         {(
           [
             ["dashboard", "Home"],
+            ["plan", "Plan"],
             ["form", "Form"],
             ["tree", "Skills"],
-            ["progress", "Progress"],
+            ["progress", "Profile"],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -1370,7 +1371,11 @@ export function Dashboard({
                 navigateTo(preferFormHubLive() ? "form" : "tutorial");
                 return;
               }
-              navigateTo(id);
+              if (id === "plan") {
+                onChangeView?.("plan");
+                return;
+              }
+              navigateTo(id as "dashboard" | "form" | "tree" | "progress" | "tutorial");
             }}
             className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold ${
               view === id || (id === "form" && view === "tutorial")
@@ -1383,7 +1388,7 @@ export function Dashboard({
         ))}
       </nav>
 
-      <main className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-2 md:gap-2 md:py-1.5">
+      <main className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-3 md:gap-5 md:py-4">
         <section className="rq-card hidden flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2 text-sm md:flex md:py-1">
           <div className="hidden flex-wrap gap-2 md:flex">
             {RANK_LADDER.map((rank) => (
@@ -1654,10 +1659,18 @@ export function Dashboard({
         ) : null}
 
         {view === "progress" ? (
+          <>
+            <header className="px-0.5">
+              <h1 className="font-[family-name:var(--font-bebas)] text-4xl leading-none text-[#F8FAFC]">
+                Profile
+              </h1>
+              <p className="mt-1 text-sm text-[#94A0B4]">Your athlete card, progress, and leaderboard.</p>
+            </header>
           <ProgressJourneyLazy
             snapshot={journey}
             language={player.language}
             onStartTodayWorkout={startTodayPlanWorkout}
+            onEditSetup={() => setShowQuickSetup(true)}
             onDeleteLog={(logId) => {
               void fetch(`/api/logs/${encodeURIComponent(logId)}`, { method: "DELETE" })
                 .then((response) => (response.ok ? response.json() : null))
@@ -1669,6 +1682,7 @@ export function Dashboard({
                 });
             }}
           />
+          </>
         ) : null}
 
         {view === "dashboard" ? (
@@ -1850,13 +1864,13 @@ export function Dashboard({
         ) : null}
 
         {view === "tree" ? (
-        <section className="rq-card rounded-[28px] p-6">
-          <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <section className="rq-card rounded-[28px] p-5 md:p-6">
+          <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#94A0B4]">
-                Skill roadmap
-              </p>
-              <h2 className="mt-1 text-lg font-semibold text-[#F4F6F8]">Progression path</h2>
+              <h2 className="font-[family-name:var(--font-bebas)] text-4xl leading-none text-[#F8FAFC]">
+                Skills
+              </h2>
+              <p className="mt-1 text-sm text-[#94A0B4]">Tap a node to practice, verify, or log sets.</p>
             </div>
             {roadmapSubView === "list" ? (
               <div className="flex flex-wrap gap-2">

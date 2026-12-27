@@ -95,6 +95,27 @@ export function CommunityLeaderboard() {
         </div>
       </div>
 
+      {!loading && entries.length >= 3 ? (
+        <div className="mt-4 grid grid-cols-3 items-end gap-2 text-center">
+          {[
+            { entry: entries[1], medal: "Silver", color: "#CBD5E1", height: "h-16" },
+            { entry: entries[0], medal: "Gold", color: "#FACC15", height: "h-20" },
+            { entry: entries[2], medal: "Bronze", color: "#F59E0B", height: "h-14" },
+          ].map(({ entry, medal, color, height }) => (
+            <div
+              key={entry.id}
+              className={`rounded-2xl border border-white/[0.08] bg-[#12151C]/90 px-2 py-3 ${height} flex flex-col justify-end`}
+            >
+              <p className="text-[10px] font-bold uppercase tracking-wide" style={{ color }}>
+                {medal}
+              </p>
+              <p className="mt-1 truncate text-xs font-semibold text-[#F8FAFC]">@{entry.handle}</p>
+              <p className="text-[10px] text-[#94A0B4]">{entry.xp.toLocaleString()} XP</p>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
       <ul className="mt-4 space-y-2">
         {loading ? (
           <li className="text-sm text-[#94A0B4]">Loading entries…</li>
@@ -114,7 +135,17 @@ export function CommunityLeaderboard() {
             >
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2 font-semibold text-[#F4F6F8]">
-                  <span className="inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-full bg-[#C8F135]/15 px-2 text-xs font-bold tabular-nums text-[#C8F135]">
+                  <span
+                    className={`inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-full px-2 text-xs font-bold tabular-nums ${
+                      index === 0
+                        ? "bg-[#FACC15]/20 text-[#FACC15]"
+                        : index === 1
+                          ? "bg-white/10 text-[#CBD5E1]"
+                          : index === 2
+                            ? "bg-[#F59E0B]/20 text-[#F59E0B]"
+                            : "bg-[#C8F135]/15 text-[#C8F135]"
+                    }`}
+                  >
                     #{index + 1}
                   </span>
                   @{entry.handle}

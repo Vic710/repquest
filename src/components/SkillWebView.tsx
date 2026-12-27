@@ -50,6 +50,23 @@ function progressLabel(node: SkillWebNodeState): string {
 }
 
 const MOBILE_SKILL_WEB_ZOOM = 1.85;
+const ZOOM_MIN = 0.55;
+const ZOOM_MAX = 2.6;
+
+function shortNodeLabel(label: string, maxChars: number): string {
+  if (label.length <= maxChars) return label;
+  const chunk = label.slice(0, maxChars);
+  const breakAt = chunk.lastIndexOf(" ");
+  if (breakAt > 5) return `${label.slice(0, breakAt)}…`;
+  return `${label.slice(0, maxChars - 1)}…`;
+}
+
+function pointerDistance(
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+): number {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
 
 function panOffsetForNode(
   node: SkillWebNodeState,
@@ -101,7 +118,23 @@ export function SkillWebView({
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [panSmooth, setPanSmooth] = useState(false);
-  const dragRef = useRef<{ x: number; y: number; active: boolean } | null>(null);
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const panStartRef = useRef<{
+    panX: number;
+    panY: number;
+    originX: number;
+    originY: number;
+  } | null>(null);
+  const pinchStartRef = useRef<{
+    distance: number;
+    zoom: number;
+    panX: number;
+    panY: number;
+    midX: number;
+    midY: number;
+  } | null>(null);
+  const panRef = useRef(pan);
+  const zoomRef = useRef(zoom);
   const containerRef = useRef<HTMLDivElement>(null);
   const mobileFocusedRef = useRef(false);
   const [activeTutorial, setActiveTutorial] = useState<SkillTutorial | null>(null);
@@ -177,22 +210,83 @@ export function SkillWebView({
     return graph.nodes.filter((node) => node.branch === pillar || node.id === "foundation");
   }, [graph.nodes, pillar]);
 
+  useEffect(() => {
+    panRef.current = pan;
+  }, [pan]);
+  useEffect(() => {
+    zoomRef.current = zoom;
+  }, [zoom]);
+
   const onPointerDown = (event: React.PointerEvent) => {
     if (event.button !== 0) return;
-    dragRef.current = { x: event.clientX - pan.x, y: event.clientY - pan.y, active: true };
-    (event.target as HTMLElement).setPointerCapture?.(event.pointerId);
+    event.currentTarget.setPointerCapture(event.pointerId);
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    setPanSmooth(false);
+    const points = [...pointersRef.current.values()];
+    if (points.length === 1) {
+      panStartRef.current = {
+        panX: panRef.current.x,
+        panY: panRef.current.y,
+        originX: event.clientX,
+        originY: event.clientY,
+      };
+      pinchStartRef.current = null;
+    } else if (points.length === 2) {
+      panStartRef.current = null;
+      const [a, b] = points;
+      pinchStartRef.current = {
+        distance: pointerDistance(a, b),
+        zoom: zoomRef.current,
+        panX: panRef.current.x,
+        panY: panRef.current.y,
+        midX: (a.x + b.x) / 2,
+        midY: (a.y + b.y) / 2,
+      };
+    }
   };
 
   const onPointerMove = (event: React.PointerEvent) => {
-    if (!dragRef.current?.active) return;
-    setPan({
-      x: event.clientX - dragRef.current.x,
-      y: event.clientY - dragRef.current.y,
-    });
+    if (!pointersRef.current.has(event.pointerId)) return;
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const points = [...pointersRef.current.values()];
+    if (points.length >= 2 && pinchStartRef.current) {
+      const [a, b] = points;
+      const dist = pointerDistance(a, b);
+      const scale = dist / pinchStartRef.current.distance;
+      const nextZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, pinchStartRef.current.zoom * scale));
+      setZoom(nextZoom);
+      const midX = (a.x + b.x) / 2;
+      const midY = (a.y + b.y) / 2;
+      setPan({
+        x: pinchStartRef.current.panX + (midX - pinchStartRef.current.midX),
+        y: pinchStartRef.current.panY + (midY - pinchStartRef.current.midY),
+      });
+      return;
+    }
+    if (points.length === 1 && panStartRef.current) {
+      setPan({
+        x: panStartRef.current.panX + (event.clientX - panStartRef.current.originX),
+        y: panStartRef.current.panY + (event.clientY - panStartRef.current.originY),
+      });
+    }
   };
 
-  const onPointerUp = () => {
-    if (dragRef.current) dragRef.current.active = false;
+  const onPointerUp = (event: React.PointerEvent) => {
+    pointersRef.current.delete(event.pointerId);
+    if (pointersRef.current.size < 2) pinchStartRef.current = null;
+    if (pointersRef.current.size === 0) {
+      panStartRef.current = null;
+      return;
+    }
+    if (pointersRef.current.size === 1) {
+      const point = [...pointersRef.current.values()][0];
+      panStartRef.current = {
+        panX: panRef.current.x,
+        panY: panRef.current.y,
+        originX: point.x,
+        originY: point.y,
+      };
+    }
   };
 
   const fitView = useCallback(() => {
@@ -201,8 +295,8 @@ export function SkillWebView({
     mobileFocusedRef.current = false;
   }, []);
 
-  const zoomIn = () => setZoom((value) => Math.min(2.2, value + 0.15));
-  const zoomOut = () => setZoom((value) => Math.max(0.55, value - 0.15));
+  const zoomIn = () => setZoom((value) => Math.min(ZOOM_MAX, value + 0.15));
+  const zoomOut = () => setZoom((value) => Math.max(ZOOM_MIN, value - 0.15));
 
   const entry = selected ? roadmapEntryFromWebNode(selected, logs, masteredNodeIds) : null;
   const skillNode = useMemo(() => {
@@ -247,11 +341,34 @@ export function SkillWebView({
             Next unlock
           </span>
         )}
-        <span className="ml-auto flex items-center gap-1">
+      </div>
+
+      <div
+        ref={containerRef}
+        className="skill-web-surface relative h-[min(52vh,420px)] w-full max-w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#080A0E]"
+        style={{
+          backgroundImage:
+            "radial-gradient(ellipse at center, rgba(200,241,53,0.08) 0%, transparent 55%)",
+        }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onPointerLeave={onPointerUp}
+        onWheel={(event) => {
+          event.preventDefault();
+          setPanSmooth(false);
+          setZoom((value) => {
+            const factor = event.deltaY > 0 ? 0.94 : 1.06;
+            return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, value * factor));
+          });
+        }}
+      >
+        <div className="absolute bottom-2 right-2 z-10 flex items-center gap-1">
           <button
             type="button"
             onClick={zoomOut}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/[0.08] text-sm font-bold"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/[0.12] bg-black/55 text-sm font-bold backdrop-blur-sm"
             aria-label="Zoom out"
           >
             −
@@ -259,7 +376,7 @@ export function SkillWebView({
           <button
             type="button"
             onClick={zoomIn}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/[0.08] text-sm font-bold"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/[0.12] bg-black/55 text-sm font-bold backdrop-blur-sm"
             aria-label="Zoom in"
           >
             +
@@ -267,25 +384,11 @@ export function SkillWebView({
           <button
             type="button"
             onClick={fitView}
-            className="min-h-[44px] rounded-full border border-white/[0.08] px-3 py-2 text-xs font-semibold"
+            className="min-h-[44px] rounded-full border border-white/[0.12] bg-black/55 px-3 text-xs font-semibold backdrop-blur-sm"
           >
-            Fit all
+            Fit
           </button>
-        </span>
-      </div>
-
-      <div
-        ref={containerRef}
-        className="relative h-[min(52vh,420px)] w-full max-w-full touch-pan-y overflow-hidden rounded-2xl border border-white/[0.08] bg-[#080A0E]"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse at center, rgba(200,241,53,0.06) 0%, transparent 55%)",
-        }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerLeave={onPointerUp}
-      >
+        </div>
         <svg
           viewBox={`0 0 ${SKILL_WEB_WIDTH} ${SKILL_WEB_HEIGHT}`}
           className="h-full w-full max-w-full"
@@ -297,6 +400,20 @@ export function SkillWebView({
             transition: panSmooth ? "transform 0.38s ease-out" : undefined,
           }}
         >
+          <defs>
+            <filter id="skill-glow-lime" x="-50%" y="-50%" width="200%" height="200%">
+              <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#C8F135" floodOpacity="0.65" />
+            </filter>
+            <filter id="skill-glow-emerald" x="-50%" y="-50%" width="200%" height="200%">
+              <feDropShadow dx="0" dy="0" stdDeviation="5" floodColor="#22C55E" floodOpacity="0.7" />
+            </filter>
+            <filter id="skill-glow-gold" x="-50%" y="-50%" width="200%" height="200%">
+              <feDropShadow dx="0" dy="0" stdDeviation="4.5" floodColor="#FACC15" floodOpacity="0.75" />
+            </filter>
+            <filter id="skill-glow-violet" x="-50%" y="-50%" width="200%" height="200%">
+              <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#A855F7" floodOpacity="0.65" />
+            </filter>
+          </defs>
           <SkillWebEdges graph={graph} visible={visibleNodes} selectedId={selected?.id} related={related} />
           {visibleNodes.map((node) => (
             <SkillWebNodeGlyph
@@ -304,6 +421,7 @@ export function SkillWebView({
               node={node}
               selected={node.id === selected?.id}
               highlighted={related.has(node.id)}
+              recommended={nextRecommended?.id === node.id}
               onSelect={() => onSelectNode(node.id)}
             />
           ))}
@@ -417,20 +535,35 @@ function SkillWebNodeGlyph({
   node,
   selected,
   highlighted,
+  recommended,
   onSelect,
 }: {
   node: SkillWebNodeState;
   selected: boolean;
   highlighted: boolean;
+  recommended?: boolean;
   onSelect: () => void;
 }) {
   const radius = node.id === "foundation" ? 26 : 18;
+  const isElite =
+    node.branch === "skills" ||
+    /muscle|lever|handstand|planche|front lever/i.test(node.label);
   const fill =
     node.status === "unlocked"
-      ? "#C8F135"
+      ? "#22C55E"
       : node.status === "in_progress" || node.status === "available"
         ? "#12151C"
         : "#1A1F2B";
+  const glowFilter =
+    node.status === "unlocked"
+      ? "url(#skill-glow-emerald)"
+      : selected || recommended
+        ? "url(#skill-glow-lime)"
+        : isElite
+          ? "url(#skill-glow-violet)"
+          : node.target >= 10 && node.unit === "reps"
+            ? "url(#skill-glow-gold)"
+            : undefined;
   const stroke =
     selected || highlighted
       ? "#C8F135"
@@ -491,23 +624,15 @@ function SkillWebNodeGlyph({
         fill={fill}
         stroke={stroke}
         strokeWidth={selected ? 2.5 : 1.75}
-        style={node.status === "unlocked" ? { filter: "drop-shadow(0 0 6px rgba(200,241,53,0.45))" } : undefined}
+        style={glowFilter ? { filter: glowFilter } : undefined}
       />
       {node.verified ? (
         <circle cx={node.x + radius - 4} cy={node.y - radius + 4} r={4} fill="#C8F135" stroke="#0A0C10" strokeWidth={1} />
       ) : null}
       {(() => {
         const showFull = selected || highlighted || node.status === "in_progress" || node.status === "available";
-        const labelText = showFull
-          ? node.label
-          : node.label.length > 14
-            ? (() => {
-                const chunk = node.label.slice(0, 14);
-                const breakAt = chunk.lastIndexOf(" ");
-                return breakAt > 5 ? `${node.label.slice(0, breakAt)}…` : `${node.label.slice(0, 13)}…`;
-              })()
-            : node.label;
-        const labelWidth = Math.min(showFull ? 188 : 132, labelText.length * (showFull ? 6.4 : 6.8) + 16);
+        const labelText = showFull ? node.label : shortNodeLabel(node.label, 18);
+        const labelWidth = Math.min(showFull ? 204 : 156, labelText.length * (showFull ? 6.2 : 6.5) + 18);
         const labelY = node.y + radius + 14;
         const labelFontSize = showFull ? 12 : 12;
         return (

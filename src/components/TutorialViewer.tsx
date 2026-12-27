@@ -48,6 +48,7 @@ interface TutorialViewerProps {
   highlight: string;
   cameraPreset: CameraPresetId;
   onPhaseChange?: (phase: number) => void;
+  onTogglePlay?: () => void;
 }
 
 function CameraRig({ preset, move }: { preset: CameraPresetId; move: TutorialMove }) {
@@ -74,11 +75,11 @@ function CameraRig({ preset, move }: { preset: CameraPresetId; move: TutorialMov
 function JointRing({ position, active }: { position: [number, number, number]; active: boolean }) {
   return (
     <mesh position={position}>
-      <sphereGeometry args={[0.055, 16, 16]} />
+      <sphereGeometry args={[active ? 0.062 : 0.05, 16, 16]} />
       <meshStandardMaterial
-        color={active ? "#C8F135" : "#4b5563"}
-        emissive={active ? "#C8F135" : "#1f2937"}
-        emissiveIntensity={active ? 0.85 : 0.15}
+        color={active ? "#C8F135" : "#F8FAFC"}
+        emissive={active ? "#C8F135" : "#94a3b8"}
+        emissiveIntensity={active ? 1.1 : 0.35}
       />
     </mesh>
   );
@@ -97,7 +98,7 @@ function LimbSegment({
   active: boolean;
   position: [number, number, number];
 }) {
-  const color = active ? "#C8F135" : "#9ca3af";
+  const color = active ? "#C8F135" : "#CBD5E1";
   return (
     <mesh position={position}>
       <capsuleGeometry args={[radius, length, 6, 12]} />
@@ -198,7 +199,8 @@ function Figure({ move, playing, speed, phase, highlight, onPhaseChange }: Tutor
 
   useFrame((_, delta) => {
     if (playing) {
-      clock.current = (clock.current + delta * speed * 0.35) % 1;
+      const step = Math.min(delta, 0.05);
+      clock.current = (clock.current + step * speed * 0.38) % 1;
       if (onPhaseChange) {
         const label = movementPhaseLabel(move, clock.current);
         const now = performance.now();
@@ -309,7 +311,7 @@ class Preview3DErrorBoundary extends Component<
 
 function Preview3DFallback() {
   return (
-    <div className="flex h-full min-h-[300px] flex-col items-center justify-center gap-2 px-4 text-center md:min-h-[400px]">
+      <div className="flex h-full min-h-[320px] flex-col items-center justify-center gap-2 px-4 text-center md:min-h-[380px]">
       <p className="text-sm font-semibold text-[#e2e8f0]">3D preview unavailable</p>
       <p className="max-w-xs text-xs leading-relaxed text-[#94A0B4]">
         This device paused WebGL. Reload the page or switch to Coach Video — your form checkpoints are
@@ -327,7 +329,7 @@ export function TutorialViewer(props: TutorialViewerProps) {
 
   if (webglFailed) {
     return (
-      <div className="relative h-[300px] w-full overflow-hidden rounded-xl bg-[#070b12] md:h-[400px]">
+      <div className="rq-stage-3d relative h-[320px] w-full overflow-hidden rounded-xl md:h-[380px]">
         <Preview3DFallback />
       </div>
     );
@@ -335,11 +337,11 @@ export function TutorialViewer(props: TutorialViewerProps) {
 
   return (
     <div
-      className="relative h-[300px] w-full overflow-hidden rounded-xl bg-[#070b12] md:h-[400px]"
+      className="rq-stage-3d relative h-[320px] w-full overflow-hidden rounded-xl md:h-[380px]"
       style={{ width: "100%" }}
     >
       <div
-        className="pointer-events-none absolute left-2 top-2 z-10 max-w-[calc(100%-1rem)] rounded-lg border border-white/10 bg-black/55 px-2 py-1.5 backdrop-blur-sm"
+        className="pointer-events-none absolute left-2 top-2 z-10 max-w-[calc(100%-5.5rem)] rounded-lg border border-white/10 bg-black/55 px-2 py-1.5 backdrop-blur-sm"
         aria-live="polite"
       >
         {hudLines.map((line) => (
@@ -348,6 +350,18 @@ export function TutorialViewer(props: TutorialViewerProps) {
           </p>
         ))}
       </div>
+      {props.onTogglePlay ? (
+        <button
+          type="button"
+          onClick={props.onTogglePlay}
+          className="absolute right-2 top-2 z-10 min-h-[40px] rounded-full border border-white/15 bg-black/60 px-3 text-xs font-semibold text-[#F8FAFC] backdrop-blur-sm"
+        >
+          {props.playing ? "Pause" : "Play"}
+        </button>
+      ) : null}
+      <p className="pointer-events-none absolute bottom-2 right-2 z-10 text-[10px] font-medium text-[#94A0B4]">
+        Drag to orbit
+      </p>
       <Preview3DErrorBoundary onError={() => setWebglFailed(true)}>
         <Canvas
           frameloop={props.playing ? "always" : "demand"}
@@ -368,10 +382,11 @@ export function TutorialViewer(props: TutorialViewerProps) {
           }}
         >
           <color attach="background" args={["#070b12"]} />
-          <ambientLight intensity={0.45} />
-          <directionalLight position={[4, 6, 3]} intensity={2.1} />
-          <directionalLight position={[-3, 4, -2]} intensity={0.9} color="#93c5fd" />
-          <pointLight position={[0, 2.2, 2]} intensity={0.35} color="#C8F135" />
+          <ambientLight intensity={0.52} />
+          <directionalLight position={[4, 6, 3]} intensity={2.35} />
+          <directionalLight position={[-3.5, 4, -2.5]} intensity={1.05} color="#93c5fd" />
+          <pointLight position={[0, 2.4, 2.2]} intensity={0.55} color="#C8F135" />
+          <pointLight position={[-2.5, 1.2, -2]} intensity={0.42} color="#f8fafc" />
           <Figure {...props} />
           <Grid
             args={[8, 8]}
@@ -645,81 +660,18 @@ export function Exercise3DViewer({
       {viewMode === "video" ? (
         <CoachVideoPanel move={move} languageCode={languageCode} />
       ) : (
-        <>
-          <p className="mt-3 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-xs leading-relaxed text-[#94A0B4]">
-            Drag the stick figure to see key joint angles for this movement.
-          </p>
-          {muscles ? (
-            <div className="rq-pill-scroll mt-2 max-w-full">
-              <span className="shrink-0 text-xs uppercase tracking-wider text-[#94A0B4]">Primary</span>
-              {muscles.primary.map((label) => (
-                <span
-                  key={label}
-                  className="min-h-[36px] shrink-0 rounded-full bg-[#C8F135]/15 px-3 py-1 text-xs font-semibold text-[#eaffb0]"
-                >
-                  {label}
-                </span>
-              ))}
-              <span className="shrink-0 text-xs uppercase tracking-wider text-[#94A0B4]">Secondary</span>
-              {muscles.secondary.map((label) => (
-                <span
-                  key={label}
-                  className="min-h-[36px] shrink-0 rounded-full border border-white/15 px-3 py-1 text-xs text-[#cbd5e1]"
-                >
-                  {label}
-                </span>
-              ))}
-            </div>
-          ) : null}
-          <div className="mt-3 flex flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="shrink-0 rounded-full border border-[#C8F135]/40 bg-[#C8F135]/10 px-3 py-1.5 text-xs font-semibold text-[#eaffb0]">
-                {phaseLabel}
-              </span>
-              <button
-                type="button"
-                onClick={() => setPlaying((value) => !value)}
-                className="min-h-[44px] shrink-0 rounded-full border border-white/15 px-4 py-2 text-xs font-semibold"
-              >
-                {playing ? "Pause" : "Play"}
-              </button>
-              {formId && onOpenFormChecker ? (
-                <button
-                  type="button"
-                  onClick={() => onOpenFormChecker(formId)}
-                  className="min-h-[44px] shrink-0 rounded-full bg-[#C8F135] px-4 py-2 text-xs font-bold text-[#0A0C10]"
-                >
-                  Check my form →
-                </button>
-              ) : null}
-            </div>
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-              <SegmentedControl
-                label="Camera"
-                options={CAMERA_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
-                value={cameraPreset}
-                onChange={setCameraPreset}
-              />
-              <SegmentedControl
-                label="Speed"
-                options={SPEED_OPTIONS.map((s) => ({ value: String(s), label: `${s}×` }))}
-                value={String(speed)}
-                onChange={(v) => setSpeed(Number(v) as (typeof SPEED_OPTIONS)[number])}
-              />
-            </div>
-          </div>
-          <div className="mt-3">
-            <TutorialViewer
-              move={move}
-              playing={playing}
-              speed={speed}
-              phase={phase}
-              highlight={highlightForMove(move)}
-              cameraPreset={cameraPreset}
-              onPhaseChange={setPhase}
-            />
-          </div>
-          <div className="mt-3">
+        <div className="mt-3 space-y-4">
+          <TutorialViewer
+            move={move}
+            playing={playing}
+            speed={speed}
+            phase={phase}
+            highlight={highlightForMove(move)}
+            cameraPreset={cameraPreset}
+            onPhaseChange={setPhase}
+            onTogglePlay={() => setPlaying((value) => !value)}
+          />
+          <div>
             <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-[#94A0B4]">
               <span className="font-semibold uppercase tracking-wide">Phase</span>
               <span className="truncate text-right text-[#e2e8f0]">
@@ -740,7 +692,50 @@ export function Exercise3DViewer({
               aria-label="Scrub animation phase"
             />
           </div>
-        </>
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <SegmentedControl
+              label="Camera"
+              options={CAMERA_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
+              value={cameraPreset}
+              onChange={setCameraPreset}
+            />
+            <SegmentedControl
+              label="Speed"
+              options={SPEED_OPTIONS.map((s) => ({ value: String(s), label: `${s}×` }))}
+              value={String(speed)}
+              onChange={(v) => setSpeed(Number(v) as (typeof SPEED_OPTIONS)[number])}
+            />
+          </div>
+          {muscles ? (
+            <div className="rq-pill-scroll max-w-full pr-6">
+              {muscles.primary.map((label) => (
+                <span
+                  key={label}
+                  className="min-h-[36px] shrink-0 rounded-full bg-[#C8F135]/15 px-3 py-1 text-xs font-semibold text-[#eaffb0]"
+                >
+                  {label}
+                </span>
+              ))}
+              {muscles.secondary.map((label) => (
+                <span
+                  key={label}
+                  className="min-h-[36px] shrink-0 rounded-full border border-white/15 px-3 py-1 text-xs text-[#cbd5e1]"
+                >
+                  {label}
+                </span>
+              ))}
+            </div>
+          ) : null}
+          {formId && onOpenFormChecker ? (
+            <button
+              type="button"
+              onClick={() => onOpenFormChecker(formId)}
+              className="min-h-[48px] w-full rounded-full bg-[#C8F135] px-4 text-sm font-bold text-[#0A0C10] sm:w-auto"
+            >
+              Check my form →
+            </button>
+          ) : null}
+        </div>
       )}
     </div>
   );

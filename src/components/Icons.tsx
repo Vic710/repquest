@@ -203,6 +203,15 @@ export function RefreshIcon(props: IconProps) {
   ));
 }
 
+export function UserIcon(props: IconProps) {
+  return base(props, (
+    <>
+      <circle {...stroke} cx="12" cy="8" r="3.5" />
+      <path {...stroke} d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6" />
+    </>
+  ));
+}
+
 export function HomeIcon(props: IconProps) {
   return base(props, (
     <>

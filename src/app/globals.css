@@ -9,12 +9,24 @@
   --accent: #c8f135;
   --accent-soft: rgba(200, 241, 53, 0.12);
   --accent-dim: #a8c92e;
-  --text: #f4f6f8;
+  --text: #f8fafc;
   --muted: #94a0b4;
   --line: rgba(255, 255, 255, 0.08);
   --success: #c8f135;
   --warning: #f59e0b;
   --danger: #ef4444;
+  /* Semantic athletic palette */
+  --color-action: #c8f135;
+  --color-action-glow: rgba(200, 241, 53, 0.35);
+  --color-streak: #ff6b2c;
+  --color-streak-soft: rgba(255, 107, 44, 0.22);
+  --color-heat: #f59e0b;
+  --color-rank-gold: #facc15;
+  --color-rank-violet: #a855f7;
+  --color-mastery: #22c55e;
+  --color-mastery-glow: rgba(34, 197, 94, 0.35);
+  --color-limb: #cbd5e1;
+  --color-stage: #070b12;
 }
 
 @theme inline {
@@ -232,6 +244,68 @@ body {
 
 .rq-glow {
   box-shadow: none;
+}
+
+.rq-glow-hero {
+  box-shadow:
+    0 0 0 1px rgba(200, 241, 53, 0.08),
+    0 20px 60px rgba(0, 0, 0, 0.45),
+    0 0 48px var(--color-action-glow);
+}
+
+.rq-glow-profile {
+  box-shadow:
+    0 0 0 1px rgba(168, 85, 247, 0.12),
+    0 16px 48px rgba(0, 0, 0, 0.4),
+    0 0 56px rgba(250, 204, 21, 0.12);
+}
+
+.rq-glow-streak {
+  box-shadow: 0 0 24px var(--color-streak-soft);
+}
+
+.rq-ambient-radial {
+  background-image: radial-gradient(
+    ellipse 120% 80% at 50% -20%,
+    rgba(200, 241, 53, 0.09) 0%,
+    transparent 55%
+  );
+}
+
+.rq-badge-rank {
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.22), rgba(168, 85, 247, 0.18));
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  color: var(--color-rank-gold);
+}
+
+.rq-badge-pr {
+  background: rgba(250, 204, 21, 0.18);
+  border: 1px solid rgba(250, 204, 21, 0.4);
+  color: var(--color-rank-gold);
+}
+
+.rq-badge-mastery {
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  color: var(--color-mastery);
+}
+
+.rq-tab-active {
+  background: var(--color-action);
+  color: #0a0c10;
+}
+
+.rq-stage-3d {
+  background: var(--color-stage);
+  box-shadow:
+    inset 0 0 80px rgba(200, 241, 53, 0.06),
+    0 12px 40px rgba(0, 0, 0, 0.5);
+}
+
+.skill-web-surface {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .rq-btn-primary {
