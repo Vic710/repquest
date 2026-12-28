@@ -77,10 +77,12 @@ export function BossFight({
   languageCode,
   onClose,
   onPersistedLog,
+  onBossVictory,
 }: {
   launch: BossFightLaunch;
   languageCode: LanguageCode;
   onClose: () => void;
+  onBossVictory?: () => void;
   onPersistedLog?: (payload: {
     log: {
       id: string;
@@ -365,8 +367,9 @@ export function BossFight({
         state: AthleteSnapshot;
       };
       onPersistedLog?.(saved);
+      onBossVictory?.();
     })();
-  }, [boss.status, boss.maxHp, launch, languageCode, onPersistedLog]);
+  }, [boss.status, boss.maxHp, launch, languageCode, onBossVictory, onPersistedLog]);
 
   const hpSegments = useMemo(
     () => Array.from({ length: boss.maxHp }, (_, index) => index < boss.currentHp),

@@ -1,5 +1,7 @@
 # RepQuest — 2-minute judge demo script
 
+**Opening hook (say this first):** *"Why should real fitness coaching only be for English speakers?"* — RepQuest is Sarvam-native: Auto-Language Mirror, Saaras codemix STT, 105B gym-talk coach, Bulbul TTS, Mayura translate & transliterate, and Vision on handwritten plans — built for the way athletes actually talk on the floor.
+
 **Target length:** ~280–300 spoken words · **Frame:** 390×844 mobile · **App:** [repquest.apps.grok.bot](https://repquest.apps.grok.bot)
 
 ---
@@ -20,7 +22,7 @@
 
 *[App already open on Home — Day 1 card visible.]*
 
-"You are mid-set on the floor. Your hands are chalky, your phone is propped against the wall, and there is no spotter. Most fitness apps want taps and menus. RepQuest is built for that gym floor moment — hands-free, Hinglish-first, powered by Sarvam."
+"Why should real fitness coaching only be for English speakers? You are mid-set on the floor — hands chalky, no spotter. RepQuest is hands-free and Hinglish-first: Sarvam hears codemix, reasons in gym-talk, and answers back in your language with Bulbul."
 
 ### 0:15–0:45 — Live hands-free Hinglish voice spotter
 

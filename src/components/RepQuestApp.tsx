@@ -44,6 +44,13 @@ import { PRIMARY_TAB_ORDER, primaryTabIndex } from "@/lib/tabSwipe/physics";
 import { commitAppScreen, type AppView } from "@/lib/rqBackNav";
 import { useAppScreenHistoryRestore, useSeedAppHistory } from "@/lib/useAppScreenHistory";
 import { useOverlayBackNav } from "@/lib/useOverlayBackNav";
+import { buildRecoverySession } from "@/lib/recovery";
+import {
+  markCoachCallOffered,
+  shouldOfferCoachCallChip,
+} from "@/lib/incomingCoachCall";
+import { playCricketBossCommentary, playCricketPrCommentary } from "@/lib/playCricketCommentary";
+import type { CoachPersona } from "@/lib/userProfile";
 
 const BossFightLazy = dynamic(
   () => import("@/components/BossFight").then((mod) => ({ default: mod.BossFight })),
@@ -80,6 +87,19 @@ const SarvamLabDrawerLazy = dynamic(
 
 const AppWalkthroughLazy = dynamic(
   () => import("@/components/AppWalkthrough").then((mod) => ({ default: mod.AppWalkthrough })),
+  { ssr: false },
+);
+
+const IncomingCoachCallLazy = dynamic(
+  () => import("@/components/IncomingCoachCall").then((mod) => ({ default: mod.IncomingCoachCall })),
+  { ssr: false },
+);
+
+const ExcuseDestroyerSheetLazy = dynamic(
+  () =>
+    import("@/components/ExcuseDestroyerSheet").then((mod) => ({
+      default: mod.ExcuseDestroyerSheet,
+    })),
   { ssr: false },
 );
 
@@ -122,6 +142,9 @@ export function RepQuestApp() {
   const devResetRef = useRef<(() => void) | null>(null);
   const restoringRef = useRef(false);
   const [mobileTabSwipe, setMobileTabSwipe] = useState(false);
+  const [coachCallOpen, setCoachCallOpen] = useState(false);
+  const [excuseDestroyerOpen, setExcuseDestroyerOpen] = useState(false);
+  const [streakCoachChip, setStreakCoachChip] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
@@ -168,6 +191,34 @@ export function RepQuestApp() {
     }
   }, []);
 
+  const openCoachCallPreview = useCallback(() => {
+    setCoachCallOpen(true);
+  }, []);
+
+  const openCoachCallFromStreakChip = useCallback(() => {
+    markCoachCallOffered();
+    setStreakCoachChip(false);
+    setCoachCallOpen(true);
+  }, []);
+
+  const closeCoachCall = useCallback(() => {
+    setCoachCallOpen(false);
+  }, []);
+
+  useEffect(() => {
+    const setsToday =
+      journey?.todaySets.reduce((sum, log) => sum + log.sets, 0) ?? 0;
+    const streak = journey?.profile.currentStreak ?? 0;
+    const onboardingCompleted = journey?.userProfile?.onboardingCompleted ?? false;
+    setStreakCoachChip(
+      shouldOfferCoachCallChip({
+        onboardingCompleted,
+        setsToday,
+        streak,
+      }),
+    );
+  }, [journey]);
+
   function notePersistedLog(payload: {
     log: {
       id: string;
@@ -189,6 +240,17 @@ export function RepQuestApp() {
       logId: payload.log.id,
       message: `Logged ${amount} (+${payload.log.xpEarned} XP)`,
     };
+    if (kinds.includes("pr")) {
+      const prLang = isLanguageCode(payload.state.profile.preferredLanguage ?? "")
+        ? (payload.state.profile.preferredLanguage as LanguageCode)
+        : payload.state.player.language;
+      void playCricketPrCommentary({
+        exerciseName: payload.log.exerciseName,
+        reps: payload.log.reps,
+        holdSeconds: payload.log.holdSeconds,
+        languageCode: prLang,
+      });
+    }
     if (kinds.length > 0) {
       pendingUndoRef.current = undoPayload;
       setUndo(null);
@@ -407,12 +469,17 @@ export function RepQuestApp() {
     setActiveSession(null);
   }
 
+  const coachPersona: CoachPersona = journey?.userProfile?.coachPersona ?? "encouraging";
+  const currentStreak = journey?.profile.currentStreak ?? 0;
+
   const swipeBlocked = Boolean(
     activeSession ||
       sarvamLabOpen ||
       walkthroughOpen ||
       (onboardingOpen && !journey?.userProfile?.onboardingCompleted) ||
       bossFight ||
+      coachCallOpen ||
+      excuseDestroyerOpen ||
       showShortcuts,
   );
 
@@ -518,6 +585,7 @@ export function RepQuestApp() {
       onFormMovementPick={setFormMovementPick}
       onLaunchBossFight={setBossFight}
       devResetRef={devResetRef}
+      onPreviewCoachCall={openCoachCallPreview}
     />
   );
 
@@ -589,8 +657,22 @@ export function RepQuestApp() {
           onFormMovementPick={setFormMovementPick}
           onLaunchBossFight={setBossFight}
           devResetRef={devResetRef}
+          onPreviewCoachCall={openCoachCallPreview}
         />
       )}
+
+      {navHighlight === "dashboard" && streakCoachChip ? (
+        <div className="mx-auto max-w-7xl px-4 pt-2">
+          <button
+            type="button"
+            onClick={openCoachCallFromStreakChip}
+            className="w-full rounded-full border border-white/[0.08] bg-[#191918]/90 px-4 py-2.5 text-left text-xs text-[#9b9993] focus-visible:ring-2 focus-visible:ring-[#ea580c]/40"
+          >
+            Streak at risk —{" "}
+            <span className="font-semibold text-[#f5f4f0]">tap for a quiet coach check-in</span>
+          </button>
+        </div>
+      ) : null}
 
       {bossFight ? (
         <BossFightLazy
@@ -598,8 +680,36 @@ export function RepQuestApp() {
           languageCode={planLanguage}
           onClose={() => setBossFight(null)}
           onPersistedLog={notePersistedLog}
+          onBossVictory={() => void playCricketBossCommentary(planLanguage)}
         />
       ) : null}
+
+      <IncomingCoachCallLazy
+        open={coachCallOpen}
+        persona={coachPersona}
+        languageCode={planLanguage}
+        streak={Math.max(1, currentStreak)}
+        onDecline={closeCoachCall}
+        onStartRecovery={() => {
+          closeCoachCall();
+          launchActiveWorkout(buildRecoverySession("upper_back", planLanguage));
+        }}
+        onOpenExcuseVoice={() => {
+          closeCoachCall();
+          setExcuseDestroyerOpen(true);
+        }}
+      />
+
+      <ExcuseDestroyerSheetLazy
+        open={excuseDestroyerOpen}
+        onClose={() => setExcuseDestroyerOpen(false)}
+        languageCode={planLanguage}
+        coachPersona={coachPersona}
+        onStartMicroQuest={(session) => {
+          setExcuseDestroyerOpen(false);
+          launchActiveWorkout(session);
+        }}
+      />
 
       <SarvamLabDrawerLazy
         open={sarvamLabOpen}

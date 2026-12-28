@@ -1,12 +1,16 @@
 # RepQuest
 
+**Why should real fitness coaching only be for English speakers?**
+
+RepQuest exists because the gym floor in India runs on Hinglish, Tamil, Telugu, Marathi, and Bengali — not stiff translated menus. Sarvam’s Indic stack is the core product: **Auto-Language Mirror** (reply in the athlete’s language), **Saaras** codemix STT, **Sarvam 105B** native gym-talk coaching, **Bulbul** TTS, **Mayura** translate, transliterate, and **Sarvam Vision** on handwritten workouts — all in one hands-free calisthenics PWA.
+
 **The first hands-free Hinglish/Indic AI spotter for bodyweight athletes.**
 
 | | |
 | --- | --- |
 | **Live app** | [https://repquest.apps.grok.bot](https://repquest.apps.grok.bot) |
 | **Track** | Hit the Gym — Sarvam Year-End Hackathon 2026 |
-| **Stack** | Next.js 16 · TypeScript · SQLite · MediaPipe Pose · Three.js · 8 Sarvam AI Products · 441+ Vitest tests |
+| **Stack** | Next.js 16 · TypeScript · SQLite · MediaPipe Pose · Three.js · 8 Sarvam AI Products · 443+ Vitest tests |
 
 ## Try it in 60 seconds (judge walkthrough — zero login)
 
@@ -20,7 +24,7 @@
 
 | Criterion | Proof in app / repo |
 | --- | --- |
-| **Does it work?** | Public live app, no login wall; voice spotter → STT → coach → TTS → `POST /api/logs` in one flow; Plan set pills persist; Form runs MediaPipe in-browser; `npm test` (441+) + `npm run build` green; `GET /api/health` reports `dbReady` + `sarvamConfigured`. |
+| **Does it work?** | Public live app, no login wall; voice spotter → STT → coach → TTS → `POST /api/logs` in one flow; Plan set pills persist; Form runs MediaPipe in-browser; `npm test` (443+) + `npm run build` green; `GET /api/health` reports `dbReady` + `sarvamConfigured`. |
 | **Sarvam depth** | All **8** Sarvam products wired with dedicated API routes (table below); codemix STT, Indic TTS, Vision scan, voice clone UI in Sarvam Lab; coach/doubt/workout-builder inject adaptive safety from profile. |
 | **Usefulness** | 30-day resolution plans, adaptive modes, recovery floor, skill progression graph, evidence-backed programs, weekly balance brief, leaderboard — built for daily training, not a demo chatbot. |
 | **Originality** | Hands-free **Hinglish/Indic** gym-floor voice spotter + calisthenics **skill DAG** + on-device form angles + disability-aware plan swaps in one PWA. |
@@ -82,7 +86,7 @@ cp .env.example .env.local
 # optional for full Sarvam stack:
 # SARVAM_API_KEY=your_sarvam_api_key_here
 npm run dev    # http://localhost:3000
-npm test       # 441+ tests
+npm test       # 443+ tests
 npm run build
 ```
 

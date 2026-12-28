@@ -220,6 +220,7 @@ export function Dashboard({
   onTrySampleWorkout,
   onLaunchBossFight,
   devResetRef,
+  onPreviewCoachCall,
 }: {
   view?: AppView;
   hideNav?: boolean;
@@ -240,6 +241,7 @@ export function Dashboard({
   onTrySampleWorkout?: () => void;
   onLaunchBossFight?: (launch: import("@/components/BossFight").BossFightLaunch) => void;
   devResetRef?: React.MutableRefObject<(() => void) | null>;
+  onPreviewCoachCall?: () => void;
 } = {}) {
   const [player, setPlayer] = useState<PlayerState>(DEFAULT_PLAYER);
   const [hydrated, setHydrated] = useState(false);
@@ -1724,6 +1726,7 @@ export function Dashboard({
           <ProgressJourneyLazy
             snapshot={journey}
             language={player.language}
+            onPreviewCoachCall={onPreviewCoachCall}
             onStartTodayWorkout={startTodayPlanWorkout}
             onEditSetup={() => setShowQuickSetup(true)}
             onDeleteLog={(logId) => {
