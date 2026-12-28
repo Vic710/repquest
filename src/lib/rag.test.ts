@@ -55,6 +55,17 @@ describe("bodyweight RAG", () => {
     expect(hits.every((hit) => hit.level === "beginner")).toBe(true);
   });
 
+  it("matches muscle dropdown against primary muscles only (chest, not secondary biceps)", () => {
+    const hits = searchLibrary("", "chest");
+    expect(hits.length).toBeGreaterThan(0);
+    expect(
+      hits.every((hit) => hit.primaryMuscles.some((m) => m.toLowerCase() === "chest")),
+    ).toBe(true);
+    expect(hits.some((hit) => hit.primaryMuscles.every((m) => m.toLowerCase() !== "chest"))).toBe(
+      false,
+    );
+  });
+
   it("cites both skill-tree and corpus sources in grounding", () => {
     const grounding = retrieveGrounding("How do I fix a sagging push up?");
     expect(grounding.sourceIds.length).toBeGreaterThan(0);

@@ -14,6 +14,8 @@ export interface LeaderboardEntry {
 /** Shape returned from public leaderboard APIs (no internal userId). */
 export type PublicLeaderboardEntry = Omit<LeaderboardEntry, "userId"> & {
   isCurrentUser: boolean;
+  /** True for seeded demo rows on empty leaderboards (judges / fresh deploys). */
+  isBenchmark?: boolean;
 };
 
 export function toPublicLeaderboardEntry(
@@ -30,8 +32,28 @@ export function toPublicLeaderboardEntry(
 export function mapPublicLeaderboardEntries(
   entries: LeaderboardEntry[],
   viewerUserId: string,
+  options?: { benchmarkIds?: Set<string> },
 ): PublicLeaderboardEntry[] {
-  return entries.map((entry) => toPublicLeaderboardEntry(entry, viewerUserId));
+  const benchmarkIds = options?.benchmarkIds;
+  return entries.map((entry) => {
+    const pub = toPublicLeaderboardEntry(entry, viewerUserId);
+    if (benchmarkIds?.has(entry.id)) {
+      return { ...pub, isBenchmark: true };
+    }
+    return pub;
+  });
+}
+
+export function mergeLeaderboardWithBenchmarks(
+  real: LeaderboardEntry[],
+  benchmarks: LeaderboardEntry[],
+): LeaderboardEntry[] {
+  if (real.length === 0) return benchmarks;
+  const handles = new Set(real.map((e) => e.handle.toLowerCase()));
+  const extras = benchmarks.filter((b) => !handles.has(b.handle.toLowerCase()));
+  return [...real, ...extras].sort(
+    (a, b) => b.xp - a.xp || a.handle.localeCompare(b.handle),
+  );
 }
 
 const HANDLE_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,22}[a-zA-Z0-9]$|^[a-zA-Z0-9]{2}$/;

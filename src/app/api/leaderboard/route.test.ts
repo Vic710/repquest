@@ -70,6 +70,21 @@ describe("/api/leaderboard", () => {
     expect(badProof.status).toBe(400);
   });
 
+  it("GET seeds sample benchmarks when the table is empty", async () => {
+    const get = await GET(
+      new Request("http://localhost/api/leaderboard", {
+        headers: { "x-repquest-user": "local-athlete" },
+      }),
+    );
+    expect(get.status).toBe(200);
+    const body = (await get.json()) as {
+      entries: { handle: string; isBenchmark?: boolean }[];
+    };
+    expect(body.entries.length).toBe(4);
+    expect(body.entries[0]?.isBenchmark).toBe(true);
+    expect(body.entries.some((e) => e.handle === "Arjun_Mumbai")).toBe(true);
+  });
+
   it("GET verifiedOnly filters to proof-backed entries", async () => {
     ensureProfile("athlete-a");
     ensureProfile("athlete-b");

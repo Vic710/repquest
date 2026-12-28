@@ -160,6 +160,11 @@ export function CommunityLeaderboard() {
                     #{index + 1}
                   </span>
                   @{entry.handle}
+                  {entry.isBenchmark ? (
+                    <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#9b9993]">
+                      Sample
+                    </span>
+                  ) : null}
                   {entry.isCurrentUser ? (
                     <span className="rounded-full border border-[#ea580c]/50 bg-[#ea580c]/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#ea580c]">
                       You
