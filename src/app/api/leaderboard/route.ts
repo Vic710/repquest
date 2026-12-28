@@ -2,7 +2,8 @@ import { readJsonObjectBody } from "@/lib/apiJsonBody";
 import { guardAthleteWrite } from "@/lib/apiWriteGuard";
 import { requireAthleteId } from "@/lib/caller";
 import { listLeaderboardEntries, upsertLeaderboardEntry } from "@/lib/db";
-import { mapPublicLeaderboardEntries } from "@/lib/leaderboard";
+import { benchmarkLeaderboardEntries } from "@/lib/leaderboardBenchmarks";
+import { mapPublicLeaderboardEntries, mergeLeaderboardWithBenchmarks } from "@/lib/leaderboard";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +15,12 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const verifiedOnly = url.searchParams.get("verifiedOnly") === "1";
-  const entries = mapPublicLeaderboardEntries(
-    listLeaderboardEntries({ verifiedOnly }),
-    userId,
-  );
+  const raw = listLeaderboardEntries({ verifiedOnly });
+  const benchmarks = benchmarkLeaderboardEntries();
+  const merged =
+    raw.length === 0 ? mergeLeaderboardWithBenchmarks(raw, benchmarks) : raw;
+  const benchmarkIds = raw.length === 0 ? new Set(benchmarks.map((b) => b.id)) : undefined;
+  const entries = mapPublicLeaderboardEntries(merged, userId, { benchmarkIds });
   return Response.json(
     { entries },
     { headers: { "Cache-Control": "private, no-store" } },

@@ -3,7 +3,12 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DoubtSolverPanel } from "@/components/DoubtSolverPanel";
-import { fetchAthleteStateOnce } from "@/components/fetchAthleteState";
+import {
+  fetchAthleteStateOnce,
+  mergeAthleteSnapshotPreferNewer,
+  seedAthleteStateCache,
+} from "@/components/fetchAthleteState";
+import { isAthleteSnapshotNewer } from "@/lib/athleteSnapshotFreshness";
 import type { VideoVerifyResult } from "@/components/VideoVerifyPanel";
 import {
   CheckCircleIcon,
@@ -31,6 +36,7 @@ import {
 import type { OnboardingPrimaryFocus } from "@/lib/onboardingFlow";
 import { sessionFromPlanDay, type ActiveWorkoutSession } from "@/lib/activeWorkout";
 import { resolvePlanDayForAthlete } from "@/lib/athletePlan";
+import { resolveStarterPlanDay } from "@/lib/starterPlan";
 import { preferFormHubLive, setFormHubPreferLive } from "@/lib/formHubPref";
 import {
   generateResolutionPlan,
@@ -76,6 +82,7 @@ import type { BodyweightExercise } from "@/lib/types";
 import { getTutorialForSkill, type SkillTutorial } from "@/data/skill-tutorials";
 import { TutorialVideoModal } from "@/components/TutorialVideoModal";
 import { LANGUAGES, isLanguageCode } from "@/lib/languages";
+import { languageLabel } from "@/lib/autoLanguageMirror";
 import { formatRagSourceLabels } from "@/lib/rag";
 import {
   buildRoadmapForTrack,
@@ -247,6 +254,7 @@ export function Dashboard({
   const [transcript, setTranscript] = useState("");
   const [coach, setCoach] = useState<CoachResponse | null>(null);
   const [coachReplyText, setCoachReplyText] = useState<string | null>(null);
+  const [coachMirrorLabel, setCoachMirrorLabel] = useState<string | null>(null);
   const [coachScriptRoman, setCoachScriptRoman] = useState(true);
   const [lidBusy, setLidBusy] = useState(false);
   const [scriptBusy, setScriptBusy] = useState(false);
@@ -303,10 +311,20 @@ export function Dashboard({
   useEffect(() => {
     onSnapshotRef.current = onSnapshot;
   }, [onSnapshot]);
-  const setJourney = useCallback((next: AthleteSnapshot | null) => {
-    setJourneyState(next);
-    if (next) onSnapshotRef.current?.(next);
-  }, []);
+  const setJourney = useCallback(
+    (next: AthleteSnapshot | null) => {
+      if (!next) {
+        setJourneyState(null);
+        return;
+      }
+      const merged = mergeAthleteSnapshotPreferNewer(next, snapshot);
+      setJourneyState(merged);
+      if (!snapshot?.player || isAthleteSnapshotNewer(merged, snapshot)) {
+        onSnapshotRef.current?.(merged);
+      }
+    },
+    [snapshot],
+  );
   const [showQuickSetup, setShowQuickSetup] = useState(false);
   const [quickSetupSaving, setQuickSetupSaving] = useState(false);
   const [profileToast, setProfileToast] = useState<string | null>(null);
@@ -352,6 +370,7 @@ export function Dashboard({
         .then(
           (data: { state?: AthleteSnapshot; profile?: { language?: LanguageCode } } | null) => {
             if (data?.state?.player) {
+              seedAthleteStateCache(data.state);
               setJourney(data.state);
               setPlayer(data.state.player);
               if (data.profile?.language) {
@@ -377,14 +396,17 @@ export function Dashboard({
       setPlayer(loadPlayer());
       setHydrated(true);
     });
-    fetchAthleteStateOnce()
-      .then((data) => {
-        if (!cancelled && data?.player) {
-          setJourney(data);
-          setPlayer(data.player);
-        }
-      })
-      .catch(() => undefined);
+    if (!snapshot?.player) {
+      fetchAthleteStateOnce()
+        .then((data) => {
+          if (cancelled || !data?.player) return;
+          const merged = mergeAthleteSnapshotPreferNewer(data, snapshot);
+          if (snapshot?.player && !isAthleteSnapshotNewer(merged, snapshot)) return;
+          setJourneyState(merged);
+          setPlayer(merged.player);
+        })
+        .catch(() => undefined);
+    }
     fetch("/api/health")
       .then((response) => response.json())
       .then((data: { sarvamConfigured?: boolean }) => {
@@ -400,7 +422,7 @@ export function Dashboard({
     return () => {
       cancelled = true;
     };
-  }, [setJourney]);
+  }, [setJourney, snapshot?.player]);
 
   useEffect(() => {
     if (!snapshot?.player) return;
@@ -492,7 +514,9 @@ export function Dashboard({
     if (!journey || !showDayOneHero) return null;
     const { goal, level } = journey.profile;
     if (!isResolutionGoal(goal) || !isAthleteLevel(level)) return null;
-    return resolvePlanDayForAthlete(goal, level, 1, journey.userProfile.equipment);
+    const equipment = journey.userProfile.equipment ?? "none";
+    const profileGoal = journey.userProfile.goal;
+    return resolveStarterPlanDay(equipment, profileGoal, level);
   }, [journey, showDayOneHero]);
   const beatLastQuest = useMemo(() => {
     const history = (journey?.progressLogs ?? journey?.recentLogs ?? []).map((log) => ({
@@ -678,6 +702,7 @@ export function Dashboard({
       celebrations?: string[];
       state: AthleteSnapshot;
     };
+    seedAthleteStateCache(saved.state);
     setJourney(saved.state);
     setPlayer(saved.state.player);
     onPersistedLog?.({
@@ -726,6 +751,7 @@ export function Dashboard({
       celebrations?: string[];
       state: AthleteSnapshot;
     };
+    seedAthleteStateCache(saved.state);
     setJourney(saved.state);
     setPlayer(saved.state.player);
     setPersistedXpEarned(saved.log.xpEarned);
@@ -817,6 +843,7 @@ export function Dashboard({
     setBusy(true);
     setError(null);
     setCoach(null);
+    setCoachMirrorLabel(null);
     setPersistedXpEarned(null);
     setTranscript(text);
     setPipeline({
@@ -842,6 +869,9 @@ export function Dashboard({
       }
       const coachData = (await coachResponse.json()) as CoachResponse;
       setCoach(coachData);
+      if (coachData.languageAutoSwitched && coachData.detectedLanguage) {
+        setCoachMirrorLabel(`Detected: ${languageLabel(coachData.detectedLanguage)}`);
+      }
       if (coachData.kind === "doubt") {
         void fetch("/api/events", {
           method: "POST",
@@ -871,7 +901,7 @@ export function Dashboard({
             source,
             transcript: text,
             coachCue: coachData.coachCue,
-            languageCode: player.language,
+            languageCode: coachData.detectedLanguage ?? player.language,
             unlockedNext: coachData.unlockedNext,
           }),
         });
@@ -887,6 +917,7 @@ export function Dashboard({
             celebrations?: string[];
             state: AthleteSnapshot;
           };
+          seedAthleteStateCache(saved.state);
           setJourney(saved.state);
           setPlayer(saved.state.player);
           if (typeof saved.log?.xpEarned === "number") {
@@ -905,9 +936,10 @@ export function Dashboard({
         }
       }
 
+      const replyLanguage = coachData.detectedLanguage ?? player.language;
       const spoken = await speakWithPreferredVoice(
         coachData.coachCue,
-        player.language,
+        replyLanguage,
         audioRef,
       );
       setPipeline((current) => ({
@@ -1894,7 +1926,14 @@ export function Dashboard({
             ) : null}
             {coach ? (
               <div className="mt-3 rounded-2xl border border-white/10 bg-[#191918] px-4 py-2 text-sm leading-6 text-[#f5f4f0]">
-                <p className="text-[10px] uppercase tracking-[0.2em] text-[#ea580c]">Coach reply</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-[10px] uppercase tracking-[0.2em] text-[#ea580c]">Coach reply</p>
+                  {coachMirrorLabel ? (
+                    <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-medium text-[#9b9993]">
+                      {coachMirrorLabel}
+                    </span>
+                  ) : null}
+                </div>
                 <p className="mt-1">{coachReplyText ?? (doubtResult?.answer ?? coach.coachCue)}</p>
               </div>
             ) : null}

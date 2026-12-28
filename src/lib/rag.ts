@@ -88,10 +88,13 @@ export function retrieveCorpus(query: string, limit = 3): BodyweightExercise[] {
 }
 
 function muscleMatches(exercise: BodyweightExercise, muscle: string): boolean {
-  const trimmed = muscle.trim();
+  const trimmed = muscle.trim().toLowerCase();
   if (!trimmed) return true;
-  const hay = [...exercise.primaryMuscles, ...exercise.secondaryMuscles].join(" ");
-  return scoreQueryAgainstText(trimmed, hay, 1) >= 28;
+  const primaryHay = exercise.primaryMuscles.join(" ").toLowerCase();
+  return (
+    exercise.primaryMuscles.some((m) => m.toLowerCase() === trimmed) ||
+    scoreQueryAgainstText(trimmed, primaryHay, 1) >= 28
+  );
 }
 
 export const LIBRARY_MUSCLES: string[] = Array.from(

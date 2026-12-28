@@ -1,5 +1,5 @@
-import { resolvePlanDayForAthlete } from "@/lib/athletePlan";
 import type { OnboardingPrimaryFocus } from "@/lib/onboardingFlow";
+import { zeroEquipmentStarterPlanDay } from "@/lib/starterPlan";
 import type { ResolutionGoal } from "@/lib/userProfile";
 import { RESOLUTION_GOAL_LABELS } from "@/lib/userProfile";
 import type { PlanDay } from "@/lib/workoutPlans";
@@ -56,7 +56,7 @@ export function homeQuickStartLabel(goal: ResolutionGoal): string {
   return RESOLUTION_GOAL_LABELS[goal];
 }
 
-/** Default guided sample for visitors who skip onboarding. */
+/** Default guided sample for visitors who skip onboarding (no pull-up bar). */
 export function sampleWorkoutPlanDay(): PlanDay {
-  return resolvePlanDayForAthlete("first_pullup", "beginner", 1, "none");
+  return zeroEquipmentStarterPlanDay("beginner");
 }

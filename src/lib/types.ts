@@ -83,6 +83,8 @@ export interface CoachSetResult {
   latencyMs: number;
   modelUsed: string;
   ragNodeIds: string[];
+  detectedLanguage?: LanguageCode;
+  languageAutoSwitched?: boolean;
 }
 
 export interface CoachDoubtResult {
@@ -93,6 +95,8 @@ export interface CoachDoubtResult {
   latencyMs: number;
   modelUsed: string;
   ragNodeIds: string[];
+  detectedLanguage?: LanguageCode;
+  languageAutoSwitched?: boolean;
 }
 
 export interface CoachWeeklyBriefResult {

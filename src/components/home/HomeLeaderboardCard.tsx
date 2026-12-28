@@ -25,6 +25,11 @@ function LeaderboardRow({
       </span>
       <span className="min-w-0 flex-1 truncate font-semibold text-[#f5f4f0]">
         {entry.isCurrentUser ? "You" : `@${entry.handle}`}
+        {entry.isBenchmark ? (
+          <span className="ml-1.5 rounded-md bg-[#9b9993]/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#9b9993]">
+            Sample
+          </span>
+        ) : null}
       </span>
       <span className="shrink-0 tabular-nums text-xs font-semibold text-[#f5f4f0]">
         {entry.xp} XP
