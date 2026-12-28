@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { FlameIcon, TrophyIcon } from "@/components/Icons";
 import { nextRankProgress } from "@/lib/habit";
+import { formatActiveDaysLabel } from "@/lib/activeDaysLabel";
 import { pluralUnit } from "@/lib/plural";
 import type { AthleteSnapshot } from "@/lib/athlete-state";
 import type { SetLogRecord } from "@/lib/db";
@@ -418,7 +419,7 @@ export function ProgressAnalytics({
     }
   }
 
-  const weekSummary = `${weekBars.filter((b) => b.active).length} active days`;
+  const weekSummary = formatActiveDaysLabel(weekBars.filter((b) => b.active).length);
 
   return (
     <section className="space-y-5" aria-labelledby="progress-prs-heading">

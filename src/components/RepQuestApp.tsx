@@ -565,10 +565,11 @@ export function RepQuestApp() {
     return tab;
   }
 
-  const dashboardPanel = (tab: PrimaryTab) => (
+  const dashboardPanel = (tab: PrimaryTab, tabActive = true) => (
     <DashboardLazy
       view={dashboardViewForTab(tab)}
       hideNav
+      tabActive={tabActive}
       snapshot={journey}
       onSnapshot={(state) => {
         setJourney(state);
@@ -589,10 +590,10 @@ export function RepQuestApp() {
     />
   );
 
-  const renderSwipePanel = (index: number) => {
+  const renderSwipePanel = (index: number, tabActive: boolean) => {
     const tab = PRIMARY_TAB_ORDER[index];
     if (tab === "plan") return planPanel;
-    return dashboardPanel(tab as PrimaryTab);
+    return dashboardPanel(tab as PrimaryTab, tabActive);
   };
 
   return (
@@ -633,7 +634,7 @@ export function RepQuestApp() {
           tabCount={PRIMARY_TAB_ORDER.length}
           disabled={swipeBlocked}
           onIndexCommit={handleSwipeTabIndex}
-          renderPanel={(index) => renderSwipePanel(index)}
+          renderPanel={(index, visible) => renderSwipePanel(index, visible)}
         />
       ) : view === "plan" ? (
         planPanel
