@@ -1,6 +1,8 @@
 "use client";
 
+import { CoachThinkingIndicator } from "@/components/CoachThinkingIndicator";
 import { MicIcon, StopIcon } from "@/components/Icons";
+import { dedupeSourceChipsByName } from "@/lib/sourceChipDedupe";
 import { useEffect, useRef, useState } from "react";
 import type { LanguageCode, SttResponse, TtsResponse } from "@/lib/types";
 
@@ -74,7 +76,10 @@ export function DoubtSolverPanel({
       if (!response.ok) {
         throw new Error(data.error || "Could not solve that doubt.");
       }
-      setResult(data);
+      setResult({
+        ...data,
+        citations: dedupeSourceChipsByName(data.citations ?? []),
+      });
       setQuestion(trimmed);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not solve that doubt.");
@@ -202,9 +207,14 @@ export function DoubtSolverPanel({
           disabled={busy || !question.trim()}
           className="min-h-[44px] rounded-2xl bg-[#ea580c] px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
         >
-          Ask Coach
+          {busy ? "Thinking…" : "Ask Coach"}
         </button>
       </form>
+      {busy && !result ? (
+        <div className="mt-3">
+          <CoachThinkingIndicator />
+        </div>
+      ) : null}
       {error ? (
         <p className="mt-3 rounded-2xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
           {error}

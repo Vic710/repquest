@@ -23,10 +23,10 @@ function LeaderboardRow({
       <span className="w-6 shrink-0 text-center text-xs font-bold tabular-nums text-[#9b9993]">
         {rank}
       </span>
-      <span className="min-w-0 flex-1 truncate font-semibold text-[#f5f4f0]">
-        {entry.isCurrentUser ? "You" : `@${entry.handle}`}
+      <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate font-semibold text-[#f5f4f0]">
+        <span className="truncate">{entry.isCurrentUser ? "You" : `@${entry.handle}`}</span>
         {entry.isBenchmark ? (
-          <span className="ml-1.5 rounded-md bg-[#9b9993]/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#9b9993]">
+          <span className="ml-1.5 shrink-0 rounded-full border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-zinc-400">
             Sample
           </span>
         ) : null}
@@ -122,10 +122,10 @@ export function HomeLeaderboardCard() {
       </article>
 
       {fullOpen ? (
-        <div className="fixed inset-0 z-[70] flex flex-col">
+        <div className="fixed inset-0 z-[70] flex flex-col overflow-x-hidden">
           <OverlayBackdrop onClose={() => setFullOpen(false)} />
           <div
-            className="relative z-10 mx-auto flex h-full w-full max-w-lg flex-col overflow-hidden bg-[#111110]"
+            className="relative z-10 mx-auto flex h-full w-full max-w-lg flex-col overflow-x-hidden overflow-y-hidden bg-[#111110]"
             role="dialog"
             aria-modal="true"
             aria-labelledby="home-leaderboard-dialog-title"

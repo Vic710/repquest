@@ -91,6 +91,7 @@ interface FormCheckerProps {
   onLogVerifiedSet?: (result: VideoVerifyResult) => void;
   onVerifiedCoach?: (result: VideoVerifyResult) => void;
   onReplay: () => void;
+  tabActive?: boolean;
 }
 
 export function FormChecker({
@@ -100,6 +101,7 @@ export function FormChecker({
   audioReady,
   playing,
   error,
+  tabActive = true,
   initialMovement,
   initialPanelMode,
   onAnalyze,
@@ -469,6 +471,16 @@ export function FormChecker({
     voiceThrottlerRef.current.stop();
     voiceAudioRef.current?.pause();
   }, [liveVoice]);
+
+  useEffect(() => {
+    if (tabActive) return;
+    setLive(false);
+    setLiveDemo(false);
+    setLiveVoice(false);
+    voiceThrottlerRef.current.stop();
+    voiceAudioRef.current?.pause();
+    stopStreams();
+  }, [tabActive]);
 
   async function onUpload(file: File) {
     setLiveDemo(false);

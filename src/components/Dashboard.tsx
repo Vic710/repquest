@@ -122,6 +122,9 @@ import type {
   TranslateResponse,
   TtsResponse,
 } from "@/lib/types";
+import { CoachThinkingIndicator } from "@/components/CoachThinkingIndicator";
+import { resolveGoalTabDefaults } from "@/lib/goalTabDefaults";
+import { dedupeSourceLabelStrings } from "@/lib/sourceChipDedupe";
 import { speakWithPreferredVoice } from "@/lib/ttsClient";
 
 const Exercise3DViewerLazy = dynamic(
@@ -221,9 +224,11 @@ export function Dashboard({
   onLaunchBossFight,
   devResetRef,
   onPreviewCoachCall,
+  tabActive = true,
 }: {
   view?: AppView;
   hideNav?: boolean;
+  tabActive?: boolean;
   snapshot?: AthleteSnapshot | null;
   onSnapshot?: (snapshot: AthleteSnapshot) => void;
   onPersistedLog?: (payload: {
@@ -246,8 +251,12 @@ export function Dashboard({
   const [player, setPlayer] = useState<PlayerState>(DEFAULT_PLAYER);
   const [hydrated, setHydrated] = useState(false);
   const [sarvamConfigured, setSarvamConfigured] = useState<boolean | null>(null);
-  const [track, setTrack] = useState<SkillTrack>("pull");
-  const [selectedNodeId, setSelectedNodeId] = useState("pullup");
+  const [track, setTrack] = useState<SkillTrack>(() =>
+    resolveGoalTabDefaults({}).track,
+  );
+  const [selectedNodeId, setSelectedNodeId] = useState(
+    () => resolveGoalTabDefaults({}).skillId,
+  );
   const [draft, setDraft] = useState("");
   const [doubt, setDoubt] = useState("");
   const [recording, setRecording] = useState(false);
@@ -275,7 +284,9 @@ export function Dashboard({
     if (typeof window === "undefined") return "web";
     return window.matchMedia("(max-width: 639px)").matches ? "list" : "web";
   });
-  const [skillsWebNode, setSkillsWebNode] = useState("pullup");
+  const [skillsWebNode, setSkillsWebNode] = useState(
+    () => resolveGoalTabDefaults({}).skillWebNodeId,
+  );
   const commitScreen = useCommitAppScreen();
 
   useAppScreenHistoryRestore((state) => {
@@ -359,6 +370,37 @@ export function Dashboard({
   const formAudioRef = useRef<HTMLAudioElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const logAnotherDetailsRef = useRef<HTMLDetailsElement>(null);
+  const goalDefaultsSyncedRef = useRef(false);
+  const tabActiveRef = useRef(tabActive);
+
+  useEffect(() => {
+    tabActiveRef.current = tabActive;
+  }, [tabActive]);
+
+  useEffect(() => {
+    const userProfile = journey?.userProfile ?? snapshot?.userProfile;
+    const profile = journey?.profile ?? snapshot?.profile;
+    if (!userProfile || !profile || goalDefaultsSyncedRef.current) return;
+    goalDefaultsSyncedRef.current = true;
+    const defaults = resolveGoalTabDefaults({
+      resolutionGoal: userProfile.goal,
+      athleteGoal: profile.goal,
+      primaryFocus: userProfile.primaryFocus,
+    });
+    setTrack(defaults.track);
+    setSelectedNodeId(defaults.skillId);
+    setSkillsWebNode(defaults.skillWebNodeId);
+    if (controlledFormMovementPick == null && localFormMovementPick == null) {
+      setLocalFormMovementPick(defaults.formMovementId);
+      onFormMovementPick?.(defaults.formMovementId);
+    }
+  }, [
+    journey,
+    snapshot,
+    controlledFormMovementPick,
+    localFormMovementPick,
+    onFormMovementPick,
+  ]);
 
   const saveUserProfile = useCallback(
     (body: Record<string, unknown>, toastMessage?: string) => {
@@ -788,6 +830,10 @@ export function Dashboard({
     setCoachReplyText(cue);
     setTranscript(`Quick log · ${saved.log.exerciseName}`);
     setPipeline((current) => ({ ...current, coach: "done", tts: "active" }));
+    if (!tabActiveRef.current) {
+      setPipeline((current) => ({ ...current, tts: "skipped" }));
+      return;
+    }
     void speakWithPreferredVoice(cue, player.language, audioRef).then((spoken) => {
       setPipeline((current) => ({
         ...current,
@@ -939,18 +985,25 @@ export function Dashboard({
       }
 
       const replyLanguage = coachData.detectedLanguage ?? player.language;
-      const spoken = await speakWithPreferredVoice(
-        coachData.coachCue,
-        replyLanguage,
-        audioRef,
-      );
-      setPipeline((current) => ({
-        ...current,
-        tts: spoken.ok ? "done" : "error",
-        ttsModel: spoken.voiceMode === "cloned" ? "sarvam-voice-clone" : "bulbul:v4-flash",
-      }));
-      if (!spoken.ok) {
-        throw new Error("TTS playback failed");
+      if (tabActiveRef.current) {
+        const spoken = await speakWithPreferredVoice(
+          coachData.coachCue,
+          replyLanguage,
+          audioRef,
+        );
+        setPipeline((current) => ({
+          ...current,
+          tts: spoken.ok ? "done" : "error",
+          ttsModel: spoken.voiceMode === "cloned" ? "sarvam-voice-clone" : "bulbul:v4-flash",
+        }));
+        if (!spoken.ok) {
+          throw new Error("TTS playback failed");
+        }
+      } else {
+        setPipeline((current) => ({
+          ...current,
+          tts: "skipped",
+        }));
       }
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "Coach loop failed";
@@ -1162,12 +1215,14 @@ export function Dashboard({
           }
         }
       }
-      const spoken = await speakWithPreferredVoice(
-        coachData.coachCue,
-        player.language,
-      );
-      if (!spoken.ok) {
-        throw new Error("TTS playback failed");
+      if (tabActiveRef.current) {
+        const spoken = await speakWithPreferredVoice(
+          coachData.coachCue,
+          player.language,
+        );
+        if (!spoken.ok) {
+          throw new Error("TTS playback failed");
+        }
       }
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "Form critique failed";
@@ -1658,6 +1713,7 @@ export function Dashboard({
             audioReady={Boolean(formAudioUrl)}
             playing={formPlaying}
             error={formError}
+            tabActive={tabActive}
             initialMovement={formMovementPick ?? undefined}
             initialPanelMode={formPanelModePick ?? undefined}
             onReplay={replayFormAudio}
@@ -1916,12 +1972,17 @@ export function Dashboard({
                   disabled={busy || !draft.trim()}
                   className="min-h-[44px] w-full whitespace-nowrap rounded-2xl bg-[#ea580c] px-4 py-2 text-sm font-bold text-white focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-50 sm:w-auto"
                 >
-                  Log set
+                  {busy ? "Thinking…" : "Log set"}
                 </button>
               </div>
             </form>
               </div>
             </details>
+            {busy && !coach ? (
+              <div className="mt-3">
+                <CoachThinkingIndicator />
+              </div>
+            ) : null}
             {error ? (
               <p className="mt-3 rounded-2xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
                 {error}
@@ -2303,12 +2364,14 @@ function NodeDetail({
           disabled={busy || !doubt.trim()}
           className="w-full rounded-2xl bg-white px-4 py-2 text-sm font-bold text-[#111110] disabled:opacity-50"
         >
-          Ask AI Coach
+          {busy ? "Thinking…" : "Ask AI Coach"}
         </button>
+        {busy ? <CoachThinkingIndicator /> : null}
         <button
           type="button"
           onClick={onTranslate}
-          className="w-full rounded-2xl border border-[#ea580c]/40 px-4 py-2 text-sm font-semibold text-[#ea580c]"
+          disabled={busy}
+          className="w-full rounded-2xl border border-[#ea580c]/40 px-4 py-2 text-sm font-semibold text-[#ea580c] disabled:opacity-50"
         >
           Translate cues
         </button>
@@ -2321,7 +2384,8 @@ function NodeDetail({
         ) : null}
         {ragNodeIds.length ? (
           <p className="text-xs text-[#9b9993]">
-            Retrieved nodes · {formatRagSourceLabels(ragNodeIds).join(", ")}
+            Retrieved nodes ·{" "}
+            {dedupeSourceLabelStrings(formatRagSourceLabels(ragNodeIds)).join(", ")}
           </p>
         ) : null}
       </form>
