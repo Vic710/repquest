@@ -1,5 +1,9 @@
 # RepQuest
 
+**Why should real fitness coaching only be for English speakers?**
+
+RepQuest exists because the gym floor in India runs on Hinglish, Tamil, Telugu, Marathi, and Bengali — not stiff translated menus. Sarvam’s Indic stack is the core product: **Auto-Language Mirror** (reply in the athlete’s language), **Saaras** codemix STT, **Sarvam 105B** native gym-talk coaching, **Bulbul** TTS, **Mayura** translate, transliterate, and **Sarvam Vision** on handwritten workouts — all in one hands-free calisthenics PWA.
+
 **The first hands-free Hinglish/Indic AI spotter for bodyweight athletes.**
 
 | | |

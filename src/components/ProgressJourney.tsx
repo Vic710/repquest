@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { CommunityLeaderboard } from "@/components/CommunityLeaderboard";
+import { CoachSettingsCard } from "@/components/CoachSettingsCard";
 import { HabitSettingsCard } from "@/components/HabitSettingsCard";
 import { AthleteProfileCard, ProgressAnalytics } from "@/components/ProgressAnalytics";
 import { WeeklyCoachAndFlex } from "@/components/WeeklyCoachAndFlex";
@@ -13,6 +14,14 @@ import {
 } from "@/lib/exportData";
 import { isLanguageCode } from "@/lib/languages";
 import type { LanguageCode } from "@/lib/types";
+
+function CoachSettingsSection({ onPreviewCoachCall }: { onPreviewCoachCall?: () => void }) {
+  return (
+    <div className="pt-2">
+      <CoachSettingsCard onPreviewCoachCall={onPreviewCoachCall} />
+    </div>
+  );
+}
 
 function Collapse({
   title,
@@ -50,12 +59,14 @@ export function ProgressJourney({
   onDeleteLog,
   onStartTodayWorkout,
   onEditSetup,
+  onPreviewCoachCall,
 }: {
   snapshot: AthleteSnapshot | null;
   language?: LanguageCode;
   onDeleteLog?: (logId: string) => void;
   onStartTodayWorkout?: () => void;
   onEditSetup?: () => void;
+  onPreviewCoachCall?: () => void;
 }) {
   const [exportStatus, setExportStatus] = useState("");
   const [patchedSnapshot, setPatchedSnapshot] = useState<AthleteSnapshot | null>(null);
@@ -164,6 +175,10 @@ export function ProgressJourney({
           </button>
         </section>
       )}
+
+      <Collapse title="Coach settings" summary="Preview calls and optional PR audio" defaultOpen>
+        <CoachSettingsSection onPreviewCoachCall={onPreviewCoachCall} />
+      </Collapse>
 
       <Collapse
         title="Data & settings"
