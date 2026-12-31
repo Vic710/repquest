@@ -133,6 +133,7 @@ export function getDb(): Database.Database {
   migrateProfileColumns(db);
   migrateUserProfileSchema(db);
   migrateUserProfileExtendedColumns(db);
+  migrateDailyCheckInsTable(db);
   migrateSetLogVerification(db);
   migrateLeaderboardTable(db);
   globalStore.repquestDb = db;
@@ -183,6 +184,26 @@ function migrateUserProfileExtendedColumns(db: Database.Database): void {
       `ALTER TABLE user_profile ADD COLUMN adaptive_mode TEXT NOT NULL DEFAULT 'none'`,
     );
   }
+  if (!names.has("height_cm")) {
+    db.exec(`ALTER TABLE user_profile ADD COLUMN height_cm REAL`);
+  }
+  if (!names.has("weight_kg")) {
+    db.exec(`ALTER TABLE user_profile ADD COLUMN weight_kg REAL`);
+  }
+}
+
+function migrateDailyCheckInsTable(db: Database.Database): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS daily_checkins (
+      user_id TEXT NOT NULL,
+      date_key TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (user_id, date_key)
+    );
+    CREATE INDEX IF NOT EXISTS idx_daily_checkins_user_date
+      ON daily_checkins (user_id, date_key);
+  `);
 }
 
 function migrateLeaderboardTable(db: Database.Database): void {

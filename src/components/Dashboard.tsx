@@ -24,6 +24,7 @@ import { ClonedVoiceToggle } from "@/components/ClonedVoiceToggle";
 import { ExcuseDestroyerSheet } from "@/components/ExcuseDestroyerSheet";
 import { FormHubSegment } from "@/components/FormHubSegment";
 import { DailyChallengeCard } from "@/components/DailyChallengeCard";
+import { DailyCheckInCard } from "@/components/DailyCheckInCard";
 import { TodaysSessionCard } from "@/components/TodaysSessionCard";
 import { HomeLeaderboardCard } from "@/components/home/HomeLeaderboardCard";
 import { HomeSkillMilestoneCard } from "@/components/home/HomeSkillMilestoneCard";
@@ -1801,6 +1802,37 @@ export function Dashboard({
 
         {view === "dashboard" ? (
         <div className="flex flex-col gap-2">
+          <DailyCheckInCard
+            todayKind={journey?.dailyCheckIn?.today?.kind ?? null}
+            restDaysRemaining={journey?.dailyCheckIn?.restDaysRemaining ?? 2}
+            restDayCap={journey?.dailyCheckIn?.restDayCap ?? 2}
+            busy={quickSetupSaving}
+            onCheckIn={async (kind) => {
+              setQuickSetupSaving(true);
+              try {
+                const response = await fetch("/api/profile", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ action: "checkIn", kind }),
+                });
+                const data = (await response.json()) as {
+                  error?: string;
+                  state?: AthleteSnapshot;
+                };
+                if (!response.ok) {
+                  onAnnounce?.(data.error ?? "Could not save today's check-in.");
+                  return;
+                }
+                if (data.state?.player) {
+                  seedAthleteStateCache(data.state);
+                  setJourney(data.state);
+                  setPlayer(data.state.player);
+                }
+              } finally {
+                setQuickSetupSaving(false);
+              }
+            }}
+          />
           <DailyChallengeCard
             completedDate={journey?.userProfile?.dailyChallengeCompletedDate ?? null}
             busy={quickSetupSaving}
@@ -2080,6 +2112,10 @@ export function Dashboard({
               onPractice3D={handleRoadmapPractice3D}
               onVerifyVideo={handleRoadmapVerifyVideo}
               onAskCoach={handleRoadmapAskCoach}
+              bodyMetrics={{
+                heightCm: journey?.userProfile?.heightCm ?? null,
+                weightKg: journey?.userProfile?.weightKg ?? null,
+              }}
               onQuickLogSet={persistManualSet}
               onBossSet={handleRoadmapBossSet}
             />
@@ -2257,6 +2293,8 @@ export function Dashboard({
             equipment: journey?.userProfile?.equipment,
             language: journey?.userProfile?.language ?? player.language,
             adaptiveMode: journey?.userProfile?.adaptiveMode ?? "none",
+            heightCm: journey?.userProfile?.heightCm ?? null,
+            weightKg: journey?.userProfile?.weightKg ?? null,
           }}
           onSkip={() => setShowQuickSetup(false)}
           onSave={(input) => {

@@ -46,6 +46,8 @@ export interface OnboardingDraft {
   language: LanguageCode;
   coachPersona: CoachPersona;
   adaptiveMode: AdaptiveProfileMode;
+  heightCm: number | null;
+  weightKg: number | null;
 }
 
 export const SKIP_ONBOARDING_DRAFT: OnboardingDraft = {
@@ -57,6 +59,8 @@ export const SKIP_ONBOARDING_DRAFT: OnboardingDraft = {
   language: "en-IN",
   coachPersona: "encouraging",
   adaptiveMode: "none",
+  heightCm: null,
+  weightKg: null,
 };
 
 export const ONBOARDING_LANGUAGE_OPTIONS: {
@@ -172,6 +176,8 @@ export function profilePayloadFromOnboardingDraft(
     dailyTargetSets: 3,
     athleteGoal: mapResolutionGoalToAthleteGoal(goal),
     adaptiveMode: isAdaptiveProfileMode(draft.adaptiveMode) ? draft.adaptiveMode : "none",
+    heightCm: draft.heightCm,
+    weightKg: draft.weightKg,
   };
 }
 

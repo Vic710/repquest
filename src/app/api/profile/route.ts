@@ -10,6 +10,11 @@ import {
   ensureUserProfile,
   mergeUserProfilePatch,
 } from "@/lib/userProfileDb";
+import { activityDaysFromLogsAndCheckIns, isCheckInKind } from "@/lib/checkIn";
+import { listCheckIns, recordDailyCheckIn } from "@/lib/checkInDb";
+import { listAllSetLogs, ensureProfile, updateProfile } from "@/lib/db";
+import { streakFromWorkoutDays } from "@/lib/habit";
+import { dayStamp } from "@/lib/retention";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +59,51 @@ export async function POST(request: Request) {
         state: snapshot,
         alreadyCompleted: result.alreadyCompleted,
         xpAwarded: result.alreadyCompleted ? 0 : 20,
+      },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
+
+  if (body.action === "checkIn") {
+    if (!isCheckInKind(body.kind)) {
+      return jsonResponse(request, { error: "kind is invalid" }, { status: 400 });
+    }
+    const dateKey =
+      typeof body.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.date)
+        ? body.date
+        : todayDateKey();
+    const result = recordDailyCheckIn(userId, body.kind, dateKey);
+    if (!result.ok) {
+      return jsonResponse(
+        request,
+        {
+          error: result.error,
+          restDaysUsed: result.restDaysUsed,
+          restDaysRemaining: result.restDaysRemaining,
+        },
+        { status: 400 },
+      );
+    }
+    const athlete = ensureProfile(userId);
+    const streak = streakFromWorkoutDays(
+      activityDaysFromLogsAndCheckIns(
+        listAllSetLogs(userId).map((log) => dayStamp(log.loggedAt)),
+        listCheckIns(userId, 400),
+      ),
+      dateKey,
+    );
+    updateProfile(userId, {
+      currentStreak: streak.currentStreak,
+      longestStreak: Math.max(athlete.longestStreak, streak.longestStreak),
+    });
+    const snapshot = buildAthleteSnapshot(userId);
+    return jsonResponse(
+      request,
+      {
+        profile: snapshot.userProfile,
+        state: snapshot,
+        alreadyCompleted: result.already,
+        checkIn: result.checkIn,
       },
       { headers: { "Cache-Control": "private, no-store" } },
     );

@@ -1,6 +1,7 @@
 import { getIstDateKey } from "@/lib/dateKey";
 
 export const DAILY_CHALLENGE_XP = 25;
+export const DAILY_CHALLENGE_SECONDS = 30;
 
 export interface DailyChallenge {
   id: string;
@@ -9,65 +10,66 @@ export interface DailyChallenge {
   exerciseId: string;
   reps: number;
   holdSeconds: number | null;
+  durationSeconds: number;
   transcript: string;
 }
 
-const ROTATION: Omit<DailyChallenge, "id">[] = [
+const ROTATION: Omit<DailyChallenge, "id" | "durationSeconds">[] = [
   {
-    title: "Today's 2-Min Challenge: 15 Strict Push-Ups",
+    title: "30s challenge: 10 strict push-ups",
     exerciseName: "Push-Ups",
     exerciseId: "push-standard",
-    reps: 15,
+    reps: 10,
     holdSeconds: null,
-    transcript: "Daily micro-challenge: 15 strict push-ups",
+    transcript: "Daily micro-challenge: 10 strict push-ups",
   },
   {
-    title: "Today's 2-Min Challenge: 45s Hollow Body Plank",
-    exerciseName: "Plank Hold",
-    exerciseId: "core-plank",
+    title: "30s challenge: 30s hollow hold",
+    exerciseName: "Hollow Body Hold",
+    exerciseId: "core-hollow",
     reps: 0,
-    holdSeconds: 45,
-    transcript: "Daily micro-challenge: 45s hollow body plank",
+    holdSeconds: 30,
+    transcript: "Daily micro-challenge: 30s hollow hold",
   },
   {
-    title: "Today's 2-Min Challenge: 20 Explosive Squats",
+    title: "30s challenge: 12 air squats",
     exerciseName: "Squats",
     exerciseId: "legs-squat",
-    reps: 20,
+    reps: 12,
     holdSeconds: null,
-    transcript: "Daily micro-challenge: 20 explosive squats",
+    transcript: "Daily micro-challenge: 12 air squats",
   },
   {
-    title: "Today's 2-Min Challenge: 30s Active Dead Hang",
+    title: "30s challenge: 20s dead hang",
     exerciseName: "Dead Hang",
     exerciseId: "pull-dead-hang",
     reps: 0,
-    holdSeconds: 30,
-    transcript: "Daily micro-challenge: 30s active dead hang",
+    holdSeconds: 20,
+    transcript: "Daily micro-challenge: 20s dead hang",
   },
   {
-    title: "Today's 2-Min Challenge: 12 Diamond Push-Ups",
+    title: "30s challenge: 8 diamond push-ups",
     exerciseName: "Diamond Push-Ups",
     exerciseId: "push-diamond",
-    reps: 12,
+    reps: 8,
     holdSeconds: null,
-    transcript: "Daily micro-challenge: 12 diamond push-ups",
+    transcript: "Daily micro-challenge: 8 diamond push-ups",
   },
   {
-    title: "Today's 2-Min Challenge: 40s L-Sit Tuck Hold",
+    title: "30s challenge: 20s tuck L-sit",
     exerciseName: "L-Sit Tuck",
     exerciseId: "core-lsit",
     reps: 0,
-    holdSeconds: 40,
-    transcript: "Daily micro-challenge: 40s L-sit tuck hold",
+    holdSeconds: 20,
+    transcript: "Daily micro-challenge: 20s tuck L-sit",
   },
   {
-    title: "Today's 2-Min Challenge: 25 Air Squats",
-    exerciseName: "Squats",
-    exerciseId: "legs-squat",
-    reps: 25,
-    holdSeconds: null,
-    transcript: "Daily micro-challenge: 25 air squats",
+    title: "30s challenge: 30s plank",
+    exerciseName: "Plank Hold",
+    exerciseId: "core-plank",
+    reps: 0,
+    holdSeconds: 30,
+    transcript: "Daily micro-challenge: 30s plank",
   },
 ];
 
@@ -75,7 +77,7 @@ const ROTATION: Omit<DailyChallenge, "id">[] = [
 export function dailyChallengeForDate(dateKey: string): DailyChallenge {
   const hash = [...dateKey].reduce((sum, char) => sum + char.charCodeAt(0), 0);
   const pick = ROTATION[hash % ROTATION.length]!;
-  return { ...pick, id: `${dateKey}-${pick.exerciseId}` };
+  return { ...pick, durationSeconds: DAILY_CHALLENGE_SECONDS, id: `${dateKey}-${pick.exerciseId}` };
 }
 
 export function todayDateKey(now = new Date()): string {

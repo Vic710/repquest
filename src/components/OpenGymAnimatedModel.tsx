@@ -6,6 +6,8 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { glbModelUrlForMove, type TutorialMove } from "@/lib/tutorialMoves";
+import { applyMuscleHighlight } from "@/lib/muscleHighlight3d";
+import type { MuscleMapEntry } from "@/lib/skillMuscles";
 
 function centerModelOnFloor(object: THREE.Object3D, targetHeight = 1.65): void {
   object.position.set(0, 0, 0);
@@ -34,6 +36,7 @@ interface OpenGymAnimatedModelProps {
   speed: number;
   phase: number;
   highlight: string;
+  muscles?: MuscleMapEntry | null;
   onPhaseChange?: (phase: number) => void;
 }
 
@@ -42,6 +45,7 @@ export function OpenGymAnimatedModel({
   playing,
   speed,
   phase,
+  muscles = null,
   onPhaseChange,
 }: OpenGymAnimatedModelProps) {
   const url = glbModelUrlForMove(move) ?? "/models/opengym3d/push_up.glb";
@@ -58,10 +62,17 @@ export function OpenGymAnimatedModel({
       if (child instanceof THREE.Mesh) {
         child.castShadow = true;
         child.receiveShadow = true;
+        if (child instanceof THREE.SkinnedMesh) {
+          child.geometry = child.geometry.clone();
+          const materials = Array.isArray(child.material) ? child.material : [child.material];
+          const cloned = materials.map((material) => material.clone());
+          child.material = Array.isArray(child.material) ? cloned : cloned[0]!;
+        }
       }
     });
+    applyMuscleHighlight(clone, muscles);
     return clone;
-  }, [scene]);
+  }, [scene, muscles]);
 
   useEffect(() => {
     clock.current = phase;

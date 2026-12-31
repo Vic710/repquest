@@ -37,6 +37,8 @@ const baseSnapshot = (): AthleteSnapshot =>
       sessionMinutes: 30,
       primaryFocus: "first_pullup",
       adaptiveMode: "none",
+      heightCm: null,
+      weightKg: null,
       updatedAt: "2026-01-01T00:00:00.000Z",
     },
     player: {

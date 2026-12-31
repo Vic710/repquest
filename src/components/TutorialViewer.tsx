@@ -5,6 +5,8 @@ import { Grid, Html, OrbitControls } from "@react-three/drei";
 import { Component, Suspense, useEffect, useState, type ReactNode } from "react";
 import type { PerspectiveCamera } from "three";
 import { OpenGymAnimatedModel } from "@/components/OpenGymAnimatedModel";
+import { MuscleMap } from "@/components/MuscleMap";
+import { musclesForTutorialMove } from "@/lib/skillMuscles";
 import type { LanguageCode } from "@/lib/types";
 import { speakWithPreferredVoice } from "@/lib/ttsClient";
 import {
@@ -197,6 +199,7 @@ export function TutorialViewer(props: TutorialViewerProps) {
               speed={props.speed}
               phase={props.phase}
               highlight={props.highlight}
+              muscles={musclesForTutorialMove(props.move)}
               onPhaseChange={props.onPhaseChange}
             />
           </Suspense>
@@ -528,23 +531,11 @@ export function Exercise3DViewer({
             />
           </div>
           {muscles ? (
-            <div className="rq-pill-scroll max-w-full pr-6">
-              {muscles.primary.map((label) => (
-                <span
-                  key={label}
-                  className="min-h-[36px] shrink-0 rounded-xl bg-[#ea580c]/15 px-3 py-1 text-xs font-semibold text-[#fdba74]"
-                >
-                  {label}
-                </span>
-              ))}
-              {muscles.secondary.map((label) => (
-                <span
-                  key={label}
-                  className="min-h-[36px] shrink-0 rounded-full border border-white/15 px-3 py-1 text-xs text-[#cbd5e1]"
-                >
-                  {label}
-                </span>
-              ))}
+            <div className="rounded-xl border border-white/[0.08] bg-[#111110]/60 p-3">
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-[#9b9993]">
+                Muscles
+              </p>
+              <MuscleMap muscles={musclesForTutorialMove(move)} compact />
             </div>
           ) : null}
           {formId && onOpenFormChecker ? (

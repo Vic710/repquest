@@ -388,6 +388,48 @@ export function OnboardingFlow({
                 ))}
               </div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#9b9993]">
+                Height and weight (optional)
+              </p>
+              <p className="mb-2 text-xs text-[#9b9993]">
+                Used to grade leverage skills. Leave blank for 170 cm and 70 kg.
+              </p>
+              <div className="mb-4 grid grid-cols-2 gap-2">
+                <label className="text-xs text-[#9b9993]">
+                  Height (cm)
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={120}
+                    max={220}
+                    value={draft.heightCm ?? ""}
+                    onChange={(event) =>
+                      setDraft((d) => ({
+                        ...d,
+                        heightCm: event.target.value ? Number(event.target.value) : null,
+                      }))
+                    }
+                    className="mt-1 min-h-[44px] w-full rounded-xl border border-white/15 bg-[#191918] px-3 text-sm text-[#f5f4f0]"
+                  />
+                </label>
+                <label className="text-xs text-[#9b9993]">
+                  Weight (kg)
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={35}
+                    max={180}
+                    value={draft.weightKg ?? ""}
+                    onChange={(event) =>
+                      setDraft((d) => ({
+                        ...d,
+                        weightKg: event.target.value ? Number(event.target.value) : null,
+                      }))
+                    }
+                    className="mt-1 min-h-[44px] w-full rounded-xl border border-white/15 bg-[#191918] px-3 text-sm text-[#f5f4f0]"
+                  />
+                </label>
+              </div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#9b9993]">
                 Session length
               </p>
               <div className="mb-6 flex flex-wrap gap-2">

@@ -22,6 +22,9 @@ import {
   type UserProfile,
 } from "@/lib/userProfile";
 import { type AthleteGoal, nextStreak, rankForXp, dayStamp } from "@/lib/retention";
+import { latestActivityDate } from "@/lib/checkIn";
+import { listCheckIns } from "@/lib/checkInDb";
+import { clampHeightCm, clampWeightKg } from "@/lib/skillGrades";
 import { isAthleteLevel } from "@/lib/workoutPlans";
 import {
   isOnboardingPrimaryFocus,
@@ -52,8 +55,18 @@ function mapRow(row: Record<string, unknown>): UserProfile {
     adaptiveMode: isAdaptiveProfileMode(row.adaptive_mode)
       ? row.adaptive_mode
       : "none",
+    heightCm: clampHeightCm(row.height_cm),
+    weightKg: clampWeightKg(row.weight_kg),
     updatedAt: String(row.updated_at),
   };
+}
+
+function lastActivityDate(userId: string): string | null {
+  const lastLog = listSetLogs(userId, 1)[0];
+  return latestActivityDate(
+    lastLog ? [dayStamp(lastLog.loggedAt)] : [],
+    listCheckIns(userId, 90),
+  );
 }
 
 function parseSessionMinutes(value: unknown, fallback: number): number {
@@ -80,8 +93,8 @@ export function ensureUserProfile(userId: string): UserProfile {
       `INSERT INTO user_profile (
         user_id, goal, coach_persona, equipment, language,
         onboarding_completed, daily_challenge_completed_date,
-        session_minutes, primary_focus, adaptive_mode, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        session_minutes, primary_focus, adaptive_mode, height_cm, weight_kg, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       userId,
@@ -94,6 +107,8 @@ export function ensureUserProfile(userId: string): UserProfile {
       DEFAULT_USER_PROFILE.sessionMinutes,
       DEFAULT_USER_PROFILE.primaryFocus,
       DEFAULT_USER_PROFILE.adaptiveMode,
+      DEFAULT_USER_PROFILE.heightCm,
+      DEFAULT_USER_PROFILE.weightKg,
       stamp,
     );
   return getUserProfile(userId)!;
@@ -120,6 +135,8 @@ export function saveUserProfile(
       | "sessionMinutes"
       | "primaryFocus"
       | "adaptiveMode"
+      | "heightCm"
+      | "weightKg"
     >
   >,
 ): UserProfile {
@@ -134,7 +151,8 @@ export function saveUserProfile(
       `UPDATE user_profile SET
         goal = ?, coach_persona = ?, equipment = ?, language = ?,
         onboarding_completed = ?, daily_challenge_completed_date = ?,
-        session_minutes = ?, primary_focus = ?, adaptive_mode = ?, updated_at = ?
+        session_minutes = ?, primary_focus = ?, adaptive_mode = ?,
+        height_cm = ?, weight_kg = ?, updated_at = ?
       WHERE user_id = ?`,
     )
     .run(
@@ -147,6 +165,8 @@ export function saveUserProfile(
       next.sessionMinutes,
       next.primaryFocus,
       next.adaptiveMode,
+      next.heightCm,
+      next.weightKg,
       next.updatedAt,
       userId,
     );
@@ -171,12 +191,11 @@ export function completeDailyChallenge(
 
   const challenge = dailyChallengeForDate(dateKey);
   const athlete = ensureProfile(userId);
-  const lastLog = listSetLogs(userId, 1)[0];
   const streak = nextStreak({
     currentStreak: athlete.currentStreak,
     longestStreak: athlete.longestStreak,
     streakFreezes: athlete.streakFreezes,
-    lastWorkoutDate: lastLog ? dayStamp(lastLog.loggedAt) : null,
+    lastWorkoutDate: lastActivityDate(userId),
     today: dateKey,
   });
   const xp = athlete.xp + DAILY_CHALLENGE_XP;
@@ -225,12 +244,11 @@ export function completeRecoverySession(
 
   const profile = ensureUserProfile(userId);
   const athlete = ensureProfile(userId);
-  const lastLog = listSetLogs(userId, 1)[0];
   const streak = nextStreak({
     currentStreak: athlete.currentStreak,
     longestStreak: athlete.longestStreak,
     streakFreezes: athlete.streakFreezes,
-    lastWorkoutDate: lastLog ? dayStamp(lastLog.loggedAt) : null,
+    lastWorkoutDate: lastActivityDate(userId),
     today: dateKey,
   });
   const xp = athlete.xp + RECOVERY_SESSION_XP;
@@ -294,6 +312,18 @@ export function mergeUserProfilePatch(
     adaptiveMode: isAdaptiveProfileMode(body.adaptiveMode)
       ? body.adaptiveMode
       : current.adaptiveMode,
+    heightCm:
+      body.heightCm === null
+        ? null
+        : body.heightCm !== undefined
+          ? clampHeightCm(body.heightCm) ?? current.heightCm
+          : current.heightCm,
+    weightKg:
+      body.weightKg === null
+        ? null
+        : body.weightKg !== undefined
+          ? clampWeightKg(body.weightKg) ?? current.weightKg
+          : current.weightKg,
   });
 
   const athleteGoals: AthleteGoal[] = [

@@ -18,6 +18,7 @@ import type { SkillWebNodeState } from "@/lib/skillWeb";
 import type { SkillNode } from "@/lib/types";
 import { getTutorialForSkill, type SkillTutorial } from "@/data/skill-tutorials";
 import { TutorialVideoModal } from "@/components/TutorialVideoModal";
+import { gradeForSkill } from "@/lib/skillGrades";
 import { commitAppScreen } from "@/lib/rqBackNav";
 import { useAppScreenHistoryRestore } from "@/lib/useAppScreenHistory";
 
@@ -72,6 +73,7 @@ export function SkillRoadmapPanel({
   onViewModeChange,
   webNodeId: webNodeIdControlled,
   onWebNodeSelect,
+  bodyMetrics,
 }: {
   entries: SkillRoadmapEntry[];
   logs: ProgressLogSlice[];
@@ -96,6 +98,7 @@ export function SkillRoadmapPanel({
     skillNodeId?: string,
     options?: { recordHistory?: boolean },
   ) => void;
+  bodyMetrics?: { heightCm: number | null; weightKg: number | null } | null;
 }) {
   const [viewInternal, setViewInternal] = useState<"web" | "list">(() => {
     if (typeof window === "undefined") return "web";
@@ -159,6 +162,7 @@ export function SkillRoadmapPanel({
           onAskCoach={onAskCoach}
           onQuickLogSet={onQuickLogSet}
           onBossSet={onBossSet}
+          bodyMetrics={bodyMetrics}
         />
       ) : (
         <SkillRoadmapView
@@ -168,6 +172,7 @@ export function SkillRoadmapPanel({
           onPractice3D={onPractice3D}
           onVerifyVideo={onVerifyVideo}
           onAskCoach={onAskCoach}
+          bodyMetrics={bodyMetrics}
         />
       )}
     </div>
@@ -181,9 +186,11 @@ export function SkillRoadmapView({
   onPractice3D,
   onVerifyVideo,
   onAskCoach,
+  bodyMetrics,
 }: {
   entries: SkillRoadmapEntry[];
   selectedNodeId: string;
+  bodyMetrics?: { heightCm: number | null; weightKg: number | null } | null;
   onSelectNode: (nodeId: string) => void;
   onPractice3D: (node: SkillNode, entry: SkillRoadmapEntry) => void;
   onVerifyVideo: (node: SkillNode, entry: SkillRoadmapEntry) => void;
@@ -249,6 +256,9 @@ export function SkillRoadmapView({
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-[#f5f4f0]">{node.name}</span>
+                      <span className="rounded-md bg-[#ea580c]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#fdba74]">
+                        {gradeForSkill(entry.nodeId, bodyMetrics).effectiveGrade}
+                      </span>
                       <StatusIcon status={entry.status} verified={entry.videoVerified} />
                       <span className="text-[10px] font-semibold uppercase tracking-wide text-[#9b9993]">
                         {statusLabel(entry.status)}

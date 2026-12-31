@@ -41,6 +41,8 @@ export interface UserProfile {
   sessionMinutes: number;
   primaryFocus: string;
   adaptiveMode: AdaptiveProfileMode;
+  heightCm: number | null;
+  weightKg: number | null;
   updatedAt: string;
 }
 
@@ -54,6 +56,8 @@ export const DEFAULT_USER_PROFILE: Omit<UserProfile, "userId" | "updatedAt"> = {
   sessionMinutes: 30,
   primaryFocus: "first_pullup",
   adaptiveMode: "none",
+  heightCm: null,
+  weightKg: null,
 };
 
 export function isResolutionGoal(value: unknown): value is ResolutionGoal {
