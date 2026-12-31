@@ -10,16 +10,18 @@ export function ReleaseGate() {
   const [signedIn, setSignedIn] = useState(false);
   const [guestDemo, setGuestDemo] = useState(true);
   const [guestOpen, setGuestOpen] = useState(false);
+  const [displayName, setDisplayName] = useState<string | null>(null);
 
   async function refresh() {
     const response = await fetch("/api/auth/me");
     const data = (await response.json()) as {
       premium?: boolean;
-      user?: { emailVerified?: boolean } | null;
+      user?: { emailVerified?: boolean; displayName?: string } | null;
       guestDemo?: boolean;
     };
     setPremium(Boolean(data.premium));
     setSignedIn(Boolean(data.user?.emailVerified));
+    setDisplayName(data.user?.displayName ?? null);
     setGuestDemo(data.guestDemo !== false);
     setReady(true);
   }
@@ -37,6 +39,7 @@ export function ReleaseGate() {
   return (
     <ReleaseFunnel
       signedIn={signedIn}
+      displayName={displayName}
       guestDemo={guestDemo}
       onGuestDemo={() => setGuestOpen(true)}
       onUnlocked={() => void refresh()}

@@ -86,6 +86,16 @@ A progress bar stays visible after the welcome screen. Back returns to the previ
 - The current judge demo stays available behind `REPQUEST_GUEST_DEMO` so a public review build is not forced through checkout.
 - Web checkout only. No Play Store or App Store billing in this release path.
 
+## Claims used in the polished funnel
+
+The hang and milestone screens do not cite a population study. A line such as “people who can hang 15 seconds usually get a first pull-up in 6 to 8 weeks” is not in the sources above, so the product does not say it.
+
+What the funnel does say:
+
+- A hang time is a starting measure for the first progressions.
+- Later week numbers are plan checkpoints, labeled as projections, not promises.
+- The labor-illusion wait shows the athlete’s own answers while the plan is generated. That follows Buell and Norton’s operational-transparency finding, and the wait stays inside the 6 to 8 second range requested for this release.
+
 ## What we will not copy
 
 - Permission prompts before the first question.

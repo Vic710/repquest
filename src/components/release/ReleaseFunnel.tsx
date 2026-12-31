@@ -2,7 +2,17 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AuthPanel } from "@/components/release/AuthPanel";
+import { BarMark, CheckMark, LockMark, TargetMark } from "@/components/release/ReleaseMarks";
 import type { GeneratedPlan } from "@/lib/planGeneration";
+import {
+  buildChecklist,
+  hangInterstitial,
+  milestoneForGoal,
+  projectedProgress,
+  skillPathForGoal,
+  teaserWeeks,
+  trainingDayLabels,
+} from "@/lib/releaseFunnelModel";
 import {
   DEFAULT_RELEASE_ANSWERS,
   RELEASE_EQUIPMENT,
@@ -12,7 +22,6 @@ import {
   RELEASE_SPORTS,
   RELEASE_STEP_IDS,
   RELEASE_WEEKDAYS,
-  projectedProgress,
   type ReleaseOnboardingAnswers,
   type ReleaseStepId,
 } from "@/lib/releaseOnboarding";
@@ -20,6 +29,7 @@ import type { PublicPricing } from "@/lib/pricing";
 
 const STORAGE_KEY = "rq-release-answers";
 const STEP_KEY = "rq-release-step";
+const BUILD_MS = 7000;
 
 const INJURY_LABELS = {
   none: "None",
@@ -78,11 +88,13 @@ function loadAnswers(): ReleaseOnboardingAnswers {
 
 export function ReleaseFunnel({
   signedIn,
+  displayName,
   onUnlocked,
   onGuestDemo,
   guestDemo,
 }: {
   signedIn: boolean;
+  displayName?: string | null;
   onUnlocked: () => void;
   onGuestDemo: () => void;
   guestDemo: boolean;
@@ -90,12 +102,14 @@ export function ReleaseFunnel({
   const [step, setStep] = useState<ReleaseStepId>("welcome");
   const [answers, setAnswers] = useState<ReleaseOnboardingAnswers>(DEFAULT_RELEASE_ANSWERS);
   const [plan, setPlan] = useState<GeneratedPlan | null>(null);
-  const [buildLabel, setBuildLabel] = useState("Reading your answers");
   const [interval, setInterval] = useState<"yearly" | "monthly">("yearly");
   const [pricing, setPricing] = useState<PublicPricing | null>(null);
   const [payError, setPayError] = useState<string | null>(null);
   const [checkoutReady, setCheckoutReady] = useState(false);
   const [languageLabel, setLanguageLabel] = useState("English");
+  const [buildIndex, setBuildIndex] = useState(0);
+  const [buildPercent, setBuildPercent] = useState(0);
+  const [athleteName, setAthleteName] = useState(displayName?.trim() || "");
 
   useEffect(() => {
     setAnswers(loadAnswers());
@@ -108,6 +122,12 @@ export function ReleaseFunnel({
         setCheckoutReady(Boolean(data.checkoutReady));
       })
       .catch(() => undefined);
+    void fetch("/api/auth/me")
+      .then((response) => response.json())
+      .then((data: { user?: { displayName?: string } | null }) => {
+        if (data.user?.displayName) setAthleteName(data.user.displayName);
+      })
+      .catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -115,9 +135,19 @@ export function ReleaseFunnel({
     window.localStorage.setItem(STEP_KEY, step);
   }, [answers, step]);
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    document.querySelector("[data-funnel-scroll]")?.scrollTo({ top: 0 });
+  }, [step]);
+
   const progressIndex = Math.max(0, RELEASE_STEP_IDS.indexOf(step));
   const progressTotal = RELEASE_STEP_IDS.length - 1;
   const chart = useMemo(() => projectedProgress(answers), [answers]);
+  const checklist = useMemo(() => buildChecklist(answers, languageLabel), [answers, languageLabel]);
+  const hangCopy = useMemo(() => hangInterstitial(answers), [answers]);
+  const milestone = useMemo(() => milestoneForGoal(answers), [answers]);
+  const skillPath = useMemo(() => skillPathForGoal(answers), [answers]);
+  const weeks = useMemo(() => teaserWeeks(answers), [answers]);
 
   function go(next: ReleaseStepId) {
     setStep(next);
@@ -130,19 +160,15 @@ export function ReleaseFunnel({
 
   async function buildPlan() {
     setStep("building");
-    const labels = [
-      "Reading your self-tests",
-      "Matching equipment and injuries",
-      "Placing sessions on your days",
-      "Writing the first week",
-    ];
-    let i = 0;
-    setBuildLabel(labels[0]!);
-    const timer = window.setInterval(() => {
-      i = Math.min(labels.length - 1, i + 1);
-      setBuildLabel(labels[i]!);
-    }, 700);
+    setBuildIndex(0);
+    setBuildPercent(4);
     const started = Date.now();
+    const tick = window.setInterval(() => {
+      const elapsed = Date.now() - started;
+      const ratio = Math.min(1, elapsed / BUILD_MS);
+      setBuildPercent(Math.max(4, Math.round(ratio * 100)));
+      setBuildIndex(Math.min(checklist.length - 1, Math.floor(ratio * checklist.length)));
+    }, 120);
     try {
       const response = await fetch("/api/release/plan", {
         method: "POST",
@@ -150,17 +176,25 @@ export function ReleaseFunnel({
         body: JSON.stringify({ answers }),
       });
       const data = (await response.json()) as { plan?: GeneratedPlan; error?: string };
-      const wait = Math.max(0, 2400 - (Date.now() - started));
+      const wait = Math.max(0, BUILD_MS - (Date.now() - started));
       if (wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait));
       if (!response.ok || !data.plan) {
         setPayError(data.error ?? "Could not build the plan.");
         setStep("account");
         return;
       }
+      setBuildPercent(100);
+      setBuildIndex(checklist.length - 1);
       setPlan(data.plan);
       setStep("teaser");
+      void fetch("/api/auth/me")
+        .then((me) => me.json())
+        .then((payload: { user?: { displayName?: string } | null }) => {
+          if (payload.user?.displayName) setAthleteName(payload.user.displayName);
+        })
+        .catch(() => undefined);
     } finally {
-      window.clearInterval(timer);
+      window.clearInterval(tick);
     }
   }
 
@@ -198,12 +232,15 @@ export function ReleaseFunnel({
   }
 
   const choice = (selected: boolean) =>
-    `flex min-h-[52px] w-full items-center rounded-xl border px-4 text-left text-sm font-semibold ${
+    `flex min-h-[52px] w-full items-center gap-3 rounded-xl border px-4 text-left text-sm font-semibold ${
       selected ? "border-[#ea580c]/50 bg-[#ea580c]/15 text-[#fdba74]" : "border-white/[0.08] bg-[#191918] text-[#f5f4f0]"
     }`;
 
+  const name = athleteName || "Athlete";
+  const goalLabel = RELEASE_GOAL_LABELS[answers.goal];
+
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-[#111110]" data-onboarding-step={step}>
+    <div className="mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-[#111110]" data-onboarding-step={step}>
       <header className="px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="flex items-center justify-between">
           {step !== "welcome" && step !== "building" ? (
@@ -226,13 +263,13 @@ export function ReleaseFunnel({
               </span>
             </div>
             <div className="h-1 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full bg-[#ea580c]" style={{ width: `${(progressIndex / progressTotal) * 100}%` }} />
+              <div className="h-full bg-[#ea580c] transition-[width] duration-300" style={{ width: `${(progressIndex / progressTotal) * 100}%` }} />
             </div>
           </div>
         ) : null}
       </header>
 
-      <div className="flex-1 overflow-y-auto px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      <div data-funnel-scroll className="flex-1 overflow-y-auto px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         {step === "welcome" ? (
           <section className="py-8">
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ea580c]">RepQuest</p>
@@ -265,6 +302,7 @@ export function ReleaseFunnel({
                   go("science");
                 }}
               >
+                <TargetMark className="shrink-0 text-[#ea580c]" />
                 {RELEASE_GOAL_LABELS[goal]}
               </button>
             ))}
@@ -274,7 +312,7 @@ export function ReleaseFunnel({
         {step === "science" ? (
           <Interstitial
             kicker="Why this matters"
-            title="Progress comes from repeatable sessions."
+            title={`${goalLabel} starts from repeatable sessions.`}
             body="A written plan that matches your current reps beats adding random volume. The next screens measure where you are today."
             onContinue={() => go("pushups")}
           />
@@ -297,12 +335,7 @@ export function ReleaseFunnel({
         ) : null}
 
         {step === "proof" ? (
-          <Interstitial
-            kicker="How the plan is built"
-            title="Your answers set the starting dose."
-            body="Push-ups, pull-ups, hang, plank, and handstand tell us which progressions to start with. Nothing here is a public ranking."
-            onContinue={() => go("body")}
-          />
+          <Interstitial kicker="From your numbers" title={hangCopy.title} body={hangCopy.body} onContinue={() => go("body")} />
         ) : null}
 
         {step === "body" ? (
@@ -357,6 +390,7 @@ export function ReleaseFunnel({
                   }))
                 }
               >
+                <BarMark className="shrink-0 text-[#ea580c]" />
                 {EQUIPMENT_LABELS[item]}
               </button>
             ))}
@@ -529,70 +563,177 @@ export function ReleaseFunnel({
         ) : null}
 
         {step === "building" ? (
-          <section className="py-16 text-center">
+          <section className="py-8">
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ea580c]">Building your plan</p>
-            <h1 className="mt-3 font-[family-name:var(--font-bebas)] text-4xl text-[#f5f4f0]">{buildLabel}</h1>
-            <div className="mx-auto mt-8 h-1 w-48 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full w-2/3 animate-pulse bg-[#ea580c]" />
+            <div className="mt-4 flex items-end justify-between">
+              <h1 className="font-[family-name:var(--font-bebas)] text-4xl text-[#f5f4f0]">Matching your answers</h1>
+              <p className="font-[family-name:var(--font-bebas)] text-4xl text-[#ea580c]">{buildPercent}%</p>
             </div>
+            <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10">
+              <div className="h-full bg-[#ea580c] transition-[width] duration-150" style={{ width: `${buildPercent}%` }} />
+            </div>
+            <ul className="mt-6 space-y-2">
+              {checklist.map((line, index) => {
+                const done = index < buildIndex || buildPercent === 100;
+                const active = index === buildIndex && buildPercent < 100;
+                return (
+                  <li
+                    key={line}
+                    className={`flex items-start gap-3 rounded-xl border px-3 py-3 text-sm ${
+                      done || active
+                        ? "border-white/[0.08] bg-[#191918] text-[#f5f4f0]"
+                        : "border-transparent text-[#9b9993]"
+                    }`}
+                  >
+                    <span className={`mt-0.5 ${done ? "text-[#2e9e5b]" : "text-[#9b9993]"}`}>
+                      {done ? <CheckMark /> : <span className="block h-[18px] w-[18px] rounded-full border border-white/20" />}
+                    </span>
+                    <span className={active ? "animate-pulse" : undefined}>{line}</span>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
         ) : null}
 
         {step === "teaser" && plan ? (
-          <Question title={plan.title}>
-            <p className="text-sm leading-relaxed text-[#9b9993]">{plan.summary}</p>
-            <ul className="space-y-2">
-              {plan.why.map((line) => (
-                <li key={line} className="rounded-xl border border-white/[0.08] bg-[#191918] px-3 py-3 text-sm text-[#f5f4f0]">
-                  {line}
-                </li>
-              ))}
-            </ul>
-            <div className="rounded-xl border border-white/[0.08] bg-[#191918] p-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#9b9993]">First session</p>
-              <ul className="mt-2 space-y-1 text-sm text-[#f5f4f0]">
-                {plan.firstSession.map((block) => (
-                  <li key={block}>{block}</li>
-                ))}
-              </ul>
+          <section className="space-y-4 py-4">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ea580c]">Built for {name}</p>
+            <h1 className="font-[family-name:var(--font-bebas)] text-4xl leading-tight text-[#f5f4f0]">
+              {goalLabel} plan
+            </h1>
+            <p className="text-sm leading-relaxed text-[#9b9993]">
+              {answers.maxPushups} push-ups, {answers.maxPullups} pull-ups, {answers.deadHangSec}s hang. {answers.daysPerWeek} days, {answers.sessionMinutes} minutes.
+            </p>
+
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#9b9993]">This week</p>
+              <div className="grid grid-cols-7 gap-1">
+                {RELEASE_WEEKDAYS.map((day) => {
+                  const on = answers.trainingDays.includes(day);
+                  return (
+                    <div
+                      key={day}
+                      className={`rounded-lg px-1 py-2 text-center text-[10px] font-semibold ${
+                        on ? "bg-[#ea580c] text-white" : "bg-[#191918] text-[#9b9993]"
+                      }`}
+                    >
+                      {day.toUpperCase()}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-            <p className="text-sm text-[#9b9993]">The rest of the week stays locked until the plan is active.</p>
+
+            <div className="rounded-xl border border-white/[0.08] bg-[#191918] p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#9b9993]">Checkpoint</p>
+              <p className="mt-1 text-sm font-semibold text-[#f5f4f0]">{milestone.label}</p>
+              <p className="mt-1 text-xs text-[#9b9993]">{milestone.note}</p>
+              <div className="mt-3 flex h-16 items-end gap-1">
+                {chart.map((point) => {
+                  const max = Math.max(...chart.map((entry) => entry.score), 1);
+                  return (
+                    <div
+                      key={point.week}
+                      className={`flex-1 rounded-t-sm ${point.week === milestone.week || (milestone.week > 8 && point.week === 8) ? "bg-[#ea580c]" : "bg-white/15"}`}
+                      style={{ height: `${Math.max(18, Math.round((point.score / max) * 100))}%` }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#9b9993]">Skill path</p>
+              <ol className="space-y-2">
+                {skillPath.map((node, index) => (
+                  <li key={node.id} className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#191918] px-3 py-3">
+                    <span className="text-sm text-[#f5f4f0]">
+                      {index + 1}. {node.name}
+                    </span>
+                    <span className="rounded-md bg-[#ea580c]/15 px-2 py-1 text-xs font-semibold text-[#fdba74]">{node.grade}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div className="space-y-2">
+              {weeks.map((week) => (
+                <div
+                  key={week.week}
+                  className={`rounded-xl border border-white/[0.08] bg-[#191918] p-3 ${week.locked ? "opacity-60 blur-[1.5px]" : ""}`}
+                >
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-semibold text-[#f5f4f0]">Week {week.week}</p>
+                    {week.locked ? <LockMark className="text-[#9b9993]" /> : null}
+                  </div>
+                  <p className="mt-1 text-xs text-[#9b9993]">
+                    {week.locked ? "Locked until the plan is active" : `${trainingDayLabels(answers).join(" · ")} · ${plan.firstSession[0]}`}
+                  </p>
+                </div>
+              ))}
+            </div>
             <ContinueButton label="See plans" onClick={() => go("paywall")} />
-          </Question>
+          </section>
         ) : null}
 
         {step === "paywall" ? (
-          <Question title="Start the full plan">
+          <section className="space-y-2 py-3">
+            <h1 className="font-[family-name:var(--font-bebas)] text-3xl leading-tight text-[#f5f4f0]">
+              {name}, your {goalLabel.toLowerCase()} plan is ready.
+            </h1>
+            <ul className="space-y-1.5 text-sm text-[#f5f4f0]">
+              <li className="rounded-xl border border-white/[0.08] bg-[#191918] px-3 py-2">
+                Voice coach in {languageLabel}
+              </li>
+              <li className="rounded-xl border border-white/[0.08] bg-[#191918] px-3 py-2">Form checker with spoken cues</li>
+              <li className="rounded-xl border border-white/[0.08] bg-[#191918] px-3 py-2">
+                Plan that respects your equipment and limits
+              </li>
+              <li className="rounded-xl border border-white/[0.08] bg-[#191918] px-3 py-2">
+                {answers.daysPerWeek} sessions a week, {answers.sessionMinutes} minutes
+              </li>
+            </ul>
+            {pricing && pricing.trialDays > 0 ? (
+              <div className="rounded-xl border border-white/[0.08] bg-[#191918] p-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#9b9993]">How the trial works</p>
+                <ol className="mt-2 space-y-2">
+                  {[
+                    ["Today", "Trial starts. Full plan unlocks."],
+                    [`Day ${Math.max(1, pricing.trialDays - 2)}`, "Reminder before the trial ends."],
+                    [`Day ${pricing.trialDays}`, `${interval === "yearly" ? pricing.yearlyLabel : pricing.monthlyLabel} is charged unless you cancel.`],
+                  ].map(([when, copy]) => (
+                    <li key={when} className="flex gap-3">
+                      <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-[#ea580c]" />
+                      <span>
+                        <span className="block text-sm font-semibold text-[#f5f4f0]">{when}</span>
+                        <span className="text-xs text-[#9b9993]">{copy}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : null}
+            <button type="button" className={`${choice(interval === "yearly")} justify-between`} onClick={() => setInterval("yearly")}>
+              <span>Yearly {pricing ? `· ${pricing.yearlyLabel} · ${pricing.yearlyMonthlyLabel}/mo` : ""}</span>
+              <span className="rounded-md bg-[#ea580c] px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-white">Best value</span>
+            </button>
+            <button type="button" className={choice(interval === "monthly")} onClick={() => setInterval("monthly")}>
+              Monthly {pricing ? `· ${pricing.monthlyLabel}` : ""}
+            </button>
             <p className="text-sm text-[#9b9993]">
               {pricing
                 ? `${pricing.yearlyLabel} a year or ${pricing.monthlyLabel} a month. Cancel anytime. Access stays until the paid period ends.`
                 : "Price loads from the current plan settings."}
             </p>
-            {pricing && pricing.trialDays > 0 ? (
-              <ol className="space-y-2 text-sm text-[#f5f4f0]">
-                <li className="rounded-xl border border-white/[0.08] bg-[#191918] px-3 py-3">Today: trial starts, full plan unlocks.</li>
-                <li className="rounded-xl border border-white/[0.08] bg-[#191918] px-3 py-3">
-                  Day {Math.max(1, pricing.trialDays - 2)}: reminder before the trial ends.
-                </li>
-                <li className="rounded-xl border border-white/[0.08] bg-[#191918] px-3 py-3">
-                  Day {pricing.trialDays}: {interval === "yearly" ? pricing.yearlyLabel : pricing.monthlyLabel} is charged unless you cancel.
-                </li>
-              </ol>
-            ) : null}
-            <button type="button" className={choice(interval === "yearly")} onClick={() => setInterval("yearly")}>
-              Yearly {pricing ? `· ${pricing.yearlyLabel} · ${pricing.yearlyMonthlyLabel}/mo` : ""}
-            </button>
-            <button type="button" className={choice(interval === "monthly")} onClick={() => setInterval("monthly")}>
-              Monthly {pricing ? `· ${pricing.monthlyLabel}` : ""}
-            </button>
             {payError ? <p className="text-sm text-[#f5f4f0]">{payError}</p> : null}
             <button type="button" onClick={() => void startCheckout()} className="rq-btn-primary min-h-[52px] w-full rounded-xl text-base font-bold">
               {checkoutReady ? "Continue to payment" : "Payment setup pending"}
             </button>
             <p className="text-xs leading-relaxed text-[#9b9993]">
-              Web checkout only. No app-store billing. You can cancel from your account after purchase.
+              Web checkout only. Cancel from your account after purchase. No countdown, no hidden fee.
             </p>
-          </Question>
+          </section>
         ) : null}
       </div>
     </div>
