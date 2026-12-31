@@ -82,14 +82,17 @@ Razorpay is the default because RepQuest’s audience pays in India: UPI, cards,
 2. Complete KYC before live mode. Test mode works before KYC.
 3. Stay in **Test mode**.
 4. Open Account & Settings → API Keys and generate a test key. The key id starts with `rzp_test_`.
-5. Create two subscription plans:
-   - Monthly plan, period monthly, interval 1
-   - Yearly plan, period yearly, interval 1
+5. Billing mode. Razorpay Subscriptions only activates after KYC, so the default is **one-time Orders checkout**:
+   - `RAZORPAY_BILLING_MODE=orders` (or unset): the paywall sells a monthly pass (30 days, ₹299) or a yearly pass (365 days, ₹1,999). Each purchase is a Razorpay Order paid through Checkout. Nothing renews automatically.
+   - `RAZORPAY_BILLING_MODE=subscriptions`: auto-renewing plans. Only switch after Subscriptions is active, and then create two subscription plans:
+     - Monthly plan, period monthly, interval 1
+     - Yearly plan, period yearly, interval 1
 6. Optional trial: create the plans with a trial, or set `REPQUEST_TRIAL_DAYS` and we start the subscription after that many days. Confirm the plan settings in the dashboard before you advertise a trial.
 7. Open Webhooks, add:
    - URL: `https://your-production-host/api/billing/webhook`
    - Secret: a secret you also put in `RAZORPAY_WEBHOOK_SECRET`
-   - Events: `subscription.activated`, `subscription.charged`, `subscription.cancelled`, `subscription.completed`, `subscription.halted`, `subscription.pending`, `payment.failed`
+   - Events for orders mode: `payment.captured`, `order.paid`, `payment.failed`
+   - Extra events for subscriptions mode: `subscription.activated`, `subscription.charged`, `subscription.cancelled`, `subscription.completed`, `subscription.halted`, `subscription.pending`
 8. Set:
 
 ```bash
@@ -97,6 +100,8 @@ PAYMENT_PROVIDER=razorpay
 RAZORPAY_KEY_ID=rzp_test_xxxxxxxx
 RAZORPAY_KEY_SECRET=your-test-secret
 RAZORPAY_WEBHOOK_SECRET=your-webhook-secret
+RAZORPAY_BILLING_MODE=orders
+# Only for RAZORPAY_BILLING_MODE=subscriptions:
 RAZORPAY_PLAN_MONTHLY=plan_xxxxxxxx
 RAZORPAY_PLAN_YEARLY=plan_xxxxxxxx
 REPQUEST_PRICE_MONTHLY_PAISE=29900
@@ -184,3 +189,33 @@ REPQUEST_GUEST_DEMO=1
 - Set `APP_BASE_URL` to the public origin.
 - Do not commit `.env` or paste live secrets into the repo.
 - Do not turn release mode on for the hackathon judge URL until judging is finished. The live app publishes from `main`.
+
+## 9. One-time pass flow (orders mode)
+
+1. The signed-in, verified athlete picks yearly or monthly and taps Continue to payment. `POST /api/billing/checkout` creates a Razorpay Order for the env price and stores it in `billing_orders` with status `created`.
+2. The browser opens Razorpay Checkout with that `order_id`.
+3. On success, Checkout returns `razorpay_order_id`, `razorpay_payment_id` and `razorpay_signature` to the page, which posts them to `POST /api/billing/confirm`.
+4. The server checks that the order belongs to the signed-in user, verifies the signature (HMAC SHA256 of `order_id|payment_id` with the key secret), and re-reads the payment from Razorpay. The payment must be `captured` or `authorized`, for the same order, amount and currency.
+5. The order is marked `paid` and the `subscriptions` row becomes `active` with `current_period_end` 30 or 365 days out. If time is still left, the new pass is added after the current end. Confirming the same order twice does not extend it twice.
+6. Access ends when `current_period_end` passes. A one-time pass never renews, so cancel has nothing to stop at Razorpay; it just marks the row cancelled and keeps access until the end date.
+7. If the athlete closes Checkout, the paywall says the payment was cancelled. If Razorpay reports a failed payment, it says the payment failed. In both cases the athlete stays on the paywall and is not premium.
+8. The webhook is a backup for steps 3 to 5, for example if the browser closes before confirm. It verifies `X-Razorpay-Signature` against `RAZORPAY_WEBHOOK_SECRET`, ignores orders it did not create, re-reads the payment from Razorpay before granting, and is idempotent per event id and per order.
+9. After payment, the Plan tab shows the plan built from the quiz answers (release mode only).
+
+## 10. Status on 31 Dec 2026 (release branch only)
+
+Done:
+
+- Turso database `repquest` (Mumbai) connected. Tables, including `billing_orders`, are created on the first database request.
+- Razorpay test keys wired. Orders checkout, confirm, entitlement and webhook handling implemented and covered by unit tests.
+- Full funnel tested locally on a 390x844 viewport in release mode: quiz, email signup, plan building, teaser, paywall, yearly pass, Razorpay Checkout, test card payment, premium unlocked, entitlement row in Turso. Cancel and failed payment both return to the paywall with a message.
+- Session secret generated. Google OAuth client env wired for localhost.
+- A webhook secret was generated and stored outside the repo. When a public URL exists, create the webhook in the Razorpay dashboard (Test mode, Webhooks) with that same secret and the events listed above.
+
+Left:
+
+- Finish Razorpay KYC, then activate Subscriptions if auto-renew is wanted, create the monthly and yearly plans, and set `RAZORPAY_BILLING_MODE=subscriptions`.
+- Get a public domain. Google rejects `repquest.apps.grok.bot`, and the webhook needs a public HTTPS URL. Then add the production origin and redirect URI to the Google OAuth client.
+- Set up Resend or another mailer so email accounts are verified in production. Without it, production release mode does not auto-verify email signups.
+- Switch to live keys (`rzp_live_...`) only after KYC, and set a live webhook secret.
+- Test card note: `4111 1111 1111 1111` is treated as an international card and is declined for this Indian account. Use the domestic test card `4100 2800 0000 1007`, any future expiry, any CVV, then Success on the mock bank page. On mobile Checkout, UPI shows only a QR code, with no field for a UPI ID.

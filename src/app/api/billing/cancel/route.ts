@@ -11,16 +11,20 @@ export async function POST(request: Request) {
   if (!current?.providerSubscriptionId) {
     return Response.json({ error: "No subscription to cancel." }, { status: 400 });
   }
-  const provider = getPaymentProvider();
-  try {
-    await provider.cancelSubscription(current.providerSubscriptionId);
-  } catch {
-    return Response.json({ error: "Could not cancel right now." }, { status: 502 });
+  // One-time passes (Razorpay order ids) never renew, so there is nothing to cancel at the provider.
+  const oneTimePass = current.providerSubscriptionId.startsWith("order_");
+  if (!oneTimePass) {
+    const provider = getPaymentProvider();
+    try {
+      await provider.cancelSubscription(current.providerSubscriptionId);
+    } catch {
+      return Response.json({ error: "Could not cancel right now." }, { status: 502 });
+    }
   }
   upsertSubscription({
     ...current,
     status: "cancelled",
     cancelAtPeriodEnd: true,
   });
-  return Response.json({ ok: true });
+  return Response.json({ ok: true, accessUntil: current.currentPeriodEnd });
 }

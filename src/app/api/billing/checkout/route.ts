@@ -4,6 +4,7 @@ import { findUserById } from "@/lib/auth/store";
 import { isPlanInterval } from "@/lib/pricing";
 import { getPaymentProvider } from "@/lib/payments/provider";
 import { upsertSubscription } from "@/lib/subscriptionStore";
+import { recordBillingOrder } from "@/lib/payments/billingOrders";
 
 export const dynamic = "force-dynamic";
 
@@ -33,16 +34,27 @@ export async function POST(request: Request) {
       email: user.email,
       interval: body.interval,
     });
-    upsertSubscription({
-      userId,
-      provider: provider.id,
-      providerSubscriptionId: checkout.subscriptionId,
-      planInterval: body.interval,
-      status: "pending",
-      trialEndsAt: null,
-      currentPeriodEnd: null,
-      cancelAtPeriodEnd: false,
-    });
+    if (checkout.mode === "order" && checkout.orderId) {
+      recordBillingOrder({
+        orderId: checkout.orderId,
+        userId,
+        provider: provider.id,
+        planInterval: body.interval,
+        amountPaise: checkout.amountPaise,
+        currency: checkout.currency,
+      });
+    } else {
+      upsertSubscription({
+        userId,
+        provider: provider.id,
+        providerSubscriptionId: checkout.subscriptionId,
+        planInterval: body.interval,
+        status: "pending",
+        trialEndsAt: null,
+        currentPeriodEnd: null,
+        cancelAtPeriodEnd: false,
+      });
+    }
     return Response.json({ checkout });
   } catch {
     return Response.json({ error: "Could not start checkout." }, { status: 502 });

@@ -27,7 +27,7 @@ export function ReleaseGate() {
   }
 
   useEffect(() => {
-    void refresh();
+    queueMicrotask(() => void refresh());
   }, []);
 
   if (!ready) {

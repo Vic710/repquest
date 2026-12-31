@@ -70,7 +70,11 @@ export function upsertSubscription(record: SubscriptionRecord): void {
 
 export function subscriptionAllowsAccess(record: SubscriptionRecord | null): boolean {
   if (!record) return false;
-  if (record.status === "active" || record.status === "trialing") return true;
+  if (record.status === "active" || record.status === "trialing") {
+    // One-time passes always carry an end date; subscriptions may not.
+    if (record.currentPeriodEnd) return Date.parse(record.currentPeriodEnd) > Date.now();
+    return true;
+  }
   if (record.status === "cancelled" && record.currentPeriodEnd) {
     return Date.parse(record.currentPeriodEnd) > Date.now();
   }

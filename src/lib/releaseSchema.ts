@@ -61,6 +61,21 @@ CREATE TABLE IF NOT EXISTS generated_plans (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS billing_orders (
+  order_id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  plan_interval TEXT NOT NULL,
+  amount_paise INTEGER NOT NULL,
+  currency TEXT NOT NULL,
+  status TEXT NOT NULL,
+  payment_id TEXT,
+  created_at TEXT NOT NULL,
+  paid_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_billing_orders_user ON billing_orders (user_id);
+
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id);
 CREATE INDEX IF NOT EXISTS idx_auth_tokens_user ON auth_tokens (user_id, kind);
 `;

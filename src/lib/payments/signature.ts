@@ -21,12 +21,34 @@ export function verifyRazorpayWebhookSignature(
   return safeEqualHex(hmacSha256Hex(secret, rawBody), signature.trim());
 }
 
+/**
+ * Razorpay subscription checkout signature: HMAC SHA256 of
+ * payment_id + "|" + subscription_id with the key secret.
+ */
 export function verifyRazorpayPaymentSignature(options: {
   orderOrSubscriptionId: string;
   paymentId: string;
   signature: string;
   secret: string;
 }): boolean {
+  if (!options.orderOrSubscriptionId || !options.paymentId || !options.signature || !options.secret) {
+    return false;
+  }
   const payload = `${options.paymentId}|${options.orderOrSubscriptionId}`;
+  return safeEqualHex(hmacSha256Hex(options.secret, payload), options.signature.trim());
+}
+
+/**
+ * Razorpay Orders checkout signature: HMAC SHA256 of
+ * order_id + "|" + payment_id with the key secret.
+ */
+export function verifyRazorpayOrderSignature(options: {
+  orderId: string;
+  paymentId: string;
+  signature: string;
+  secret: string;
+}): boolean {
+  if (!options.orderId || !options.paymentId || !options.signature || !options.secret) return false;
+  const payload = `${options.orderId}|${options.paymentId}`;
   return safeEqualHex(hmacSha256Hex(options.secret, payload), options.signature.trim());
 }

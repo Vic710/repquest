@@ -51,6 +51,7 @@ import {
 } from "@/lib/incomingCoachCall";
 import { playCricketBossCommentary, playCricketPrCommentary } from "@/lib/playCricketCommentary";
 import type { CoachPersona } from "@/lib/userProfile";
+import { ReleasePlanCard } from "@/components/release/ReleasePlanCard";
 
 const BossFightLazy = dynamic(
   () => import("@/components/BossFight").then((mod) => ({ default: mod.BossFight })),
@@ -501,6 +502,7 @@ export function RepQuestApp() {
         onLanguageChange={(code) => void applyPlanLanguage(code)}
         onOpenSarvamLab={() => setSarvamLabOpen(true)}
       />
+      <ReleasePlanCard />
       <main className="mx-auto max-w-7xl overflow-x-hidden px-4 py-4">
         <GuidedWorkoutModeLazy
           key={`${goal ?? "first_pullup"}-${level ?? "beginner"}-${journey?.profile.preferredLanguage ?? "en-IN"}`}

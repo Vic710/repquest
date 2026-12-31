@@ -106,20 +106,26 @@ export function ReleaseFunnel({
   const [pricing, setPricing] = useState<PublicPricing | null>(null);
   const [payError, setPayError] = useState<string | null>(null);
   const [checkoutReady, setCheckoutReady] = useState(false);
+  const [billingMode, setBillingMode] = useState<"orders" | "subscriptions">("orders");
+  const [paying, setPaying] = useState(false);
   const [languageLabel, setLanguageLabel] = useState("English");
   const [buildIndex, setBuildIndex] = useState(0);
   const [buildPercent, setBuildPercent] = useState(0);
   const [athleteName, setAthleteName] = useState(displayName?.trim() || "");
 
   useEffect(() => {
-    setAnswers(loadAnswers());
-    const saved = window.localStorage.getItem(STEP_KEY) as ReleaseStepId | null;
-    if (saved && RELEASE_STEP_IDS.includes(saved) && saved !== "building") setStep(saved);
+    // Restore saved quiz state after mount so server and first client render match.
+    queueMicrotask(() => {
+      setAnswers(loadAnswers());
+      const saved = window.localStorage.getItem(STEP_KEY) as ReleaseStepId | null;
+      if (saved && RELEASE_STEP_IDS.includes(saved) && saved !== "building") setStep(saved);
+    });
     void fetch("/api/billing/status")
       .then((response) => response.json())
-      .then((data: { pricing?: PublicPricing; checkoutReady?: boolean }) => {
+      .then((data: { pricing?: PublicPricing; checkoutReady?: boolean; billingMode?: string }) => {
         if (data.pricing) setPricing(data.pricing);
         setCheckoutReady(Boolean(data.checkoutReady));
+        if (data.billingMode === "subscriptions") setBillingMode("subscriptions");
       })
       .catch(() => undefined);
     void fetch("/api/auth/me")
@@ -200,35 +206,105 @@ export function ReleaseFunnel({
 
   async function startCheckout() {
     setPayError(null);
-    const response = await fetch("/api/billing/checkout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ interval }),
-    });
-    const data = (await response.json()) as {
-      error?: string;
-      checkout?: { keyId: string; subscriptionId: string; name: string; description: string };
-    };
-    if (!response.ok || !data.checkout) {
-      setPayError(data.error ?? "Checkout is not ready.");
-      return;
+    setPaying(true);
+    try {
+      const response = await fetch("/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ interval }),
+      });
+      const data = (await response.json()) as {
+        error?: string;
+        checkout?: {
+          mode?: "order" | "subscription";
+          keyId: string;
+          subscriptionId: string | null;
+          orderId: string | null;
+          amountPaise: number;
+          currency: string;
+          name: string;
+          description: string;
+          prefillEmail?: string;
+        };
+      };
+      if (!response.ok || !data.checkout) {
+        setPayError(data.error ?? "Checkout is not ready.");
+        setPaying(false);
+        return;
+      }
+      await loadRazorpay();
+      type RazorpayInstance = { open: () => void; on: (event: string, cb: (response: unknown) => void) => void };
+      const RazorpayCtor = (window as unknown as { Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance }).Razorpay;
+      if (!RazorpayCtor) {
+        setPayError("Checkout could not load. Check your connection and try again.");
+        setPaying(false);
+        return;
+      }
+      const session = data.checkout;
+      const isOrder = session.mode !== "subscription";
+      let failed = false;
+      const options: Record<string, unknown> = {
+        key: session.keyId,
+        name: session.name,
+        description: session.description,
+        prefill: session.prefillEmail ? { email: session.prefillEmail } : undefined,
+        theme: { color: "#ea580c" },
+        handler: (result: Record<string, string>) => {
+          if (!isOrder) {
+            window.setTimeout(() => onUnlocked(), 1200);
+            return;
+          }
+          void confirmOrder(result);
+        },
+        modal: {
+          ondismiss: () => {
+            setPaying(false);
+            if (!failed) setPayError("Payment cancelled. You have not been charged. Choose a plan to try again.");
+          },
+        },
+      };
+      if (isOrder) {
+        options.order_id = session.orderId;
+        options.amount = session.amountPaise;
+        options.currency = session.currency;
+      } else {
+        options.subscription_id = session.subscriptionId;
+      }
+      const checkout = new RazorpayCtor(options);
+      checkout.on("payment.failed", () => {
+        failed = true;
+        setPaying(false);
+        setPayError("Payment failed. You have not been charged for this pass. Try again or use another method.");
+      });
+      checkout.open();
+    } catch {
+      setPayError("Checkout could not start. Check your connection and try again.");
+      setPaying(false);
     }
-    await loadRazorpay();
-    const RazorpayCtor = (window as unknown as { Razorpay?: new (options: Record<string, unknown>) => { open: () => void } }).Razorpay;
-    if (!RazorpayCtor) {
-      setPayError("Checkout could not load.");
-      return;
+  }
+
+  async function confirmOrder(result: Record<string, string>) {
+    try {
+      const response = await fetch("/api/billing/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          razorpay_order_id: result.razorpay_order_id,
+          razorpay_payment_id: result.razorpay_payment_id,
+          razorpay_signature: result.razorpay_signature,
+        }),
+      });
+      const data = (await response.json()) as { premium?: boolean; error?: string };
+      if (response.ok && data.premium) {
+        onUnlocked();
+        return;
+      }
+      setPayError(data.error ?? "We could not confirm this payment. Try again.");
+    } catch {
+      setPayError("We could not confirm this payment. Check your connection and try again.");
+    } finally {
+      setPaying(false);
     }
-    const checkout = new RazorpayCtor({
-      key: data.checkout.keyId,
-      subscription_id: data.checkout.subscriptionId,
-      name: data.checkout.name,
-      description: data.checkout.description,
-      handler: () => {
-        window.setTimeout(() => onUnlocked(), 1200);
-      },
-    });
-    checkout.open();
   }
 
   const choice = (selected: boolean) =>
@@ -694,7 +770,7 @@ export function ReleaseFunnel({
                 {answers.daysPerWeek} sessions a week, {answers.sessionMinutes} minutes
               </li>
             </ul>
-            {pricing && pricing.trialDays > 0 ? (
+            {billingMode === "subscriptions" && pricing && pricing.trialDays > 0 ? (
               <div className="rounded-xl border border-white/[0.08] bg-[#191918] p-3">
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#9b9993]">How the trial works</p>
                 <ol className="mt-2 space-y-2">
@@ -715,23 +791,39 @@ export function ReleaseFunnel({
               </div>
             ) : null}
             <button type="button" className={`${choice(interval === "yearly")} justify-between`} onClick={() => setInterval("yearly")}>
-              <span>Yearly {pricing ? `· ${pricing.yearlyLabel} · ${pricing.yearlyMonthlyLabel}/mo` : ""}</span>
+              <span>
+                {billingMode === "orders" ? "Yearly pass" : "Yearly"}{" "}
+                {pricing ? `· ${pricing.yearlyLabel} · ${pricing.yearlyMonthlyLabel}/mo` : ""}
+              </span>
               <span className="rounded-md bg-[#ea580c] px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-white">Best value</span>
             </button>
             <button type="button" className={choice(interval === "monthly")} onClick={() => setInterval("monthly")}>
-              Monthly {pricing ? `· ${pricing.monthlyLabel}` : ""}
+              {billingMode === "orders" ? "Monthly pass" : "Monthly"} {pricing ? `· ${pricing.monthlyLabel}` : ""}
             </button>
             <p className="text-sm text-[#9b9993]">
               {pricing
-                ? `${pricing.yearlyLabel} a year or ${pricing.monthlyLabel} a month. Cancel anytime. Access stays until the paid period ends.`
+                ? billingMode === "orders"
+                  ? `One-time payment: ${pricing.yearlyLabel} for 365 days or ${pricing.monthlyLabel} for 30 days. No auto-renewal.`
+                  : `${pricing.yearlyLabel} a year or ${pricing.monthlyLabel} a month. Cancel anytime. Access stays until the paid period ends.`
                 : "Price loads from the current plan settings."}
             </p>
-            {payError ? <p className="text-sm text-[#f5f4f0]">{payError}</p> : null}
-            <button type="button" onClick={() => void startCheckout()} className="rq-btn-primary min-h-[52px] w-full rounded-xl text-base font-bold">
-              {checkoutReady ? "Continue to payment" : "Payment setup pending"}
+            {payError ? (
+              <p role="alert" className="rounded-xl border border-[#ea580c]/40 bg-[#ea580c]/10 px-3 py-2 text-sm text-[#fdba74]">
+                {payError}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              disabled={paying}
+              onClick={() => void startCheckout()}
+              className="rq-btn-primary min-h-[52px] w-full rounded-xl text-base font-bold disabled:opacity-60"
+            >
+              {paying ? "Opening payment" : checkoutReady ? "Continue to payment" : "Payment setup pending"}
             </button>
             <p className="text-xs leading-relaxed text-[#9b9993]">
-              Web checkout only. Cancel from your account after purchase. No countdown, no hidden fee.
+              {billingMode === "orders"
+                ? "Web checkout only. Paid securely through Razorpay. No countdown, no hidden fee."
+                : "Web checkout only. Cancel from your account after purchase. No countdown, no hidden fee."}
             </p>
           </section>
         ) : null}
