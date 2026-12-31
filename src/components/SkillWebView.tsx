@@ -29,6 +29,14 @@ import { fuzzyRank, prepareQueryTokens } from "@/lib/fuzzySearch";
 import type { SkillNode } from "@/lib/types";
 import { getTutorialForSkill, type SkillTutorial } from "@/data/skill-tutorials";
 import { TutorialVideoModal } from "@/components/TutorialVideoModal";
+import { MuscleMap } from "@/components/MuscleMap";
+import { guideForSkill } from "@/data/skill-guides";
+import {
+  formatBodyMetricsLabel,
+  gradeForSkill,
+  type BodyMetrics,
+} from "@/lib/skillGrades";
+import { musclesForSkill } from "@/lib/skillMuscles";
 
 const PILLAR_FILTERS: Array<{ id: SkillWebBranch | "all"; label: string }> = [
   { id: "all", label: "All" },
@@ -95,10 +103,12 @@ export function SkillWebView({
   onAskCoach,
   onQuickLogSet,
   onBossSet,
+  bodyMetrics,
 }: {
   logs: ProgressLogSlice[];
   masteredNodeIds: string[];
   selectedNodeId: string;
+  bodyMetrics?: Partial<BodyMetrics> | null;
   onSelectNode: (nodeId: string, options?: { recordHistory?: boolean }) => void;
   onPractice3D: (node: SkillNode, entry: SkillRoadmapEntry) => void;
   onVerifyVideo: (node: SkillNode, entry: SkillRoadmapEntry) => void;
@@ -337,6 +347,9 @@ export function SkillWebView({
 
   return (
     <div className="space-y-3 overflow-x-hidden">
+      <p className="text-[11px] text-[#9b9993]">
+        Grades A–H+ · {formatBodyMetricsLabel(bodyMetrics)}
+      </p>
       <input
         type="search"
         value={skillSearch}
@@ -455,6 +468,11 @@ export function SkillWebView({
               selected={node.id === selected?.id}
               highlighted={related.has(node.id)}
               recommended={nextRecommended?.id === node.id}
+              grade={
+                node.id === "foundation"
+                  ? null
+                  : gradeForSkill(node.id, bodyMetrics).effectiveGrade
+              }
               onSelect={() => onSelectNode(node.id)}
             />
           ))}
@@ -495,6 +513,7 @@ export function SkillWebView({
           onAskCoach={() => onAskCoach(skillNode)}
           onQuickLogSet={onQuickLogSet}
           onBossSet={() => onBossSet?.(selected, entry)}
+          bodyMetrics={bodyMetrics}
         />
       ) : null}
 
@@ -573,12 +592,14 @@ function SkillWebNodeGlyph({
   selected,
   highlighted,
   recommended,
+  grade,
   onSelect,
 }: {
   node: SkillWebNodeState;
   selected: boolean;
   highlighted: boolean;
   recommended?: boolean;
+  grade?: string | null;
   onSelect: () => void;
 }) {
   const radius = node.id === "foundation" ? 26 : 18;
@@ -663,6 +684,18 @@ function SkillWebNodeGlyph({
         strokeWidth={selected ? 2.5 : 1.75}
         style={glowFilter ? { filter: glowFilter } : undefined}
       />
+      {grade ? (
+        <text
+          x={node.x}
+          y={node.y + 4}
+          textAnchor="middle"
+          fill={node.status === "unlocked" ? "#f5f4f0" : "#fdba74"}
+          fontSize={node.id === "foundation" ? 11 : 10}
+          fontWeight={700}
+        >
+          {grade}
+        </text>
+      ) : null}
       {node.verified ? (
         <circle cx={node.x + radius - 4} cy={node.y - radius + 4} r={4} fill="#ea580c" stroke="#111110" strokeWidth={1} />
       ) : null}
@@ -722,6 +755,7 @@ function SkillWebInspector({
   onAskCoach,
   onQuickLogSet,
   onBossSet,
+  bodyMetrics,
 }: {
   node: SkillWebNodeState;
   entry: SkillRoadmapEntry;
@@ -739,6 +773,7 @@ function SkillWebInspector({
     holdSeconds?: number | null;
   }) => Promise<void>;
   onBossSet?: () => void;
+  bodyMetrics?: Partial<BodyMetrics> | null;
 }) {
   const status =
     node.status === "unlocked"
@@ -770,6 +805,41 @@ function SkillWebInspector({
       </div>
 
       <p className="mt-2 text-xs text-[#9b9993]">Target · {entry.benchmarkLabel}</p>
+      {(() => {
+        const grade = gradeForSkill(node.id, bodyMetrics);
+        const guide = guideForSkill(node.id);
+        return (
+          <div className="mt-3 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-md bg-[#ea580c]/15 px-2 py-1 text-xs font-bold text-[#fdba74]">
+                Grade {grade.effectiveGrade}
+              </span>
+              {grade.adjusted ? (
+                <span className="text-[11px] text-[#9b9993]">
+                  Base {grade.baseGrade} · adjusted for height and weight
+                </span>
+              ) : (
+                <span className="text-[11px] text-[#9b9993]">
+                  {grade.leverageDependent ? "Leverage skill" : "Standard grade"}
+                </span>
+              )}
+            </div>
+            {guide ? (
+              <div className="rounded-xl border border-white/[0.08] bg-[#111110]/60 px-3 py-2.5 text-xs text-[#c5d0e0]">
+                <p>{guide.summary}</p>
+                <p className="mt-1 text-[#9b9993]">{guide.setup}</p>
+                <p className="mt-1 text-[#9b9993]">{guide.finish}</p>
+              </div>
+            ) : null}
+            <div>
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-[#9b9993]">
+                Muscles
+              </p>
+              <MuscleMap muscles={musclesForSkill(node.id)} compact />
+            </div>
+          </div>
+        );
+      })()}
 
       {tutorial ? (
         <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.08] bg-[#111110]/60 px-3 py-2.5">

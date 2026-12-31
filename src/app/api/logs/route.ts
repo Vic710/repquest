@@ -23,6 +23,7 @@ import {
   upsertSkillProgress,
 } from "@/lib/db";
 import { getIstDateKey } from "@/lib/dateKey";
+import { listCheckIns } from "@/lib/checkInDb";
 import {
   computeXpEarned,
   dayStamp,
@@ -89,11 +90,22 @@ export async function POST(request: Request) {
   const isNewPR = isPersonalRecord(previous, { reps, holdSeconds });
   const lastLog = listSetLogs(userId, 1)[0];
   const today = getIstDateKey();
+  const lastCheckIn = listCheckIns(userId, 90)
+    .map((entry) => entry.date)
+    .sort()
+    .at(-1) ?? null;
+  const lastLogDate = lastLog ? dayStamp(lastLog.loggedAt) : null;
+  const lastWorkoutDate =
+    lastLogDate && lastCheckIn
+      ? lastLogDate > lastCheckIn
+        ? lastLogDate
+        : lastCheckIn
+      : lastLogDate ?? lastCheckIn;
   const streak = nextStreak({
     currentStreak: profile.currentStreak,
     longestStreak: profile.longestStreak,
     streakFreezes: profile.streakFreezes,
-    lastWorkoutDate: lastLog ? dayStamp(lastLog.loggedAt) : null,
+    lastWorkoutDate,
     today,
   });
   const todaySetsBefore = listSetLogs(userId, 200)

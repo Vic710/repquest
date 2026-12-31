@@ -12,6 +12,8 @@ import {
   STARTING_XP,
   streakFromWorkoutDays,
 } from "@/lib/habit";
+import { activityDaysFromLogsAndCheckIns } from "@/lib/checkIn";
+import { listCheckIns } from "@/lib/checkInDb";
 
 export function recomputeAthleteFromLogs(userId: string) {
   const profile = ensureProfile(userId);
@@ -45,7 +47,10 @@ export function recomputeAthleteFromLogs(userId: string) {
     questDays * QUEST_BONUS_XP;
   const today = getIstDateKey();
   const streak = streakFromWorkoutDays(
-    logs.map((log) => dayStamp(log.loggedAt)),
+    activityDaysFromLogsAndCheckIns(
+      logs.map((log) => dayStamp(log.loggedAt)),
+      listCheckIns(userId, 400),
+    ),
     today,
   );
 

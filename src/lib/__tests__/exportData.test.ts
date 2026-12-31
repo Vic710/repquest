@@ -61,6 +61,8 @@ function snapshot(overrides: Partial<AthleteSnapshot> = {}): AthleteSnapshot {
       sessionMinutes: 30,
       primaryFocus: "first_pullup",
       adaptiveMode: "none",
+      heightCm: null,
+      weightKg: null,
       updatedAt: "2026-12-26T00:00:00.000Z",
     },
     player: {

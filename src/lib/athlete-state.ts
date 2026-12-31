@@ -15,6 +15,8 @@ import {
 import type { UserProfile } from "@/lib/userProfile";
 import { ensureUserProfile } from "@/lib/userProfileDb";
 import { getIstDateKey } from "@/lib/dateKey";
+import { checkInSummary } from "@/lib/checkInDb";
+import type { DailyCheckIn } from "@/lib/checkIn";
 import { dayStamp, heatmapDays } from "@/lib/retention";
 import type { LoggedSet, PlayerState, SkillTrack } from "@/lib/types";
 
@@ -45,6 +47,13 @@ export interface AthleteSnapshot {
   /** Up to 200 logs for progress charts and PR aggregation. */
   progressLogs: SetLogRecord[];
   completedDays: number[];
+  dailyCheckIn?: {
+    today: DailyCheckIn | null;
+    restDaysUsed: number;
+    restDaysRemaining: number;
+    restDayCap: number;
+    recent: DailyCheckIn[];
+  };
 }
 
 export function buildAthleteSnapshot(userId: string): AthleteSnapshot {
@@ -134,5 +143,6 @@ export function buildAthleteSnapshot(userId: string): AthleteSnapshot {
     recentLogs: logs.slice(0, 20),
     progressLogs: logs,
     completedDays: profile.completedPlanDays,
+    dailyCheckIn: checkInSummary(userId, today),
   };
 }

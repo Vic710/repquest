@@ -56,6 +56,18 @@ export function ToolsDeveloperPanel({
       <p className="mt-1 text-xs text-[#9b9993]">
         RepQuest uses Sarvam AI for voice, coaching, and translation while you train.
       </p>
+      <p className="mt-2 text-xs text-[#9b9993]">
+        Inspired by{" "}
+        <a
+          href="https://leverage.fit"
+          target="_blank"
+          rel="noreferrer"
+          className="font-semibold text-[#fdba74] underline-offset-2 hover:underline"
+        >
+          Leverage (leverage.fit)
+        </a>
+        . Grades, guides, and the muscle map here are original RepQuest work.
+      </p>
       <p className="mt-1 text-[10px] text-[#64748b]">
         Saaras STT · Sarvam coach · Bulbul voice · Mayura translate
       </p>

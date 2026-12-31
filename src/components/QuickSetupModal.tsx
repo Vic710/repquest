@@ -26,6 +26,8 @@ interface QuickSetupModalProps {
     equipment?: EquipmentOption;
     language?: LanguageCode;
     adaptiveMode?: AdaptiveMode;
+    heightCm?: number | null;
+    weightKg?: number | null;
   };
   saving?: boolean;
   onSkip: () => void;
@@ -35,6 +37,8 @@ interface QuickSetupModalProps {
     equipment: EquipmentOption;
     language: LanguageCode;
     adaptiveMode: AdaptiveMode;
+    heightCm: number | null;
+    weightKg: number | null;
     onboardingCompleted: boolean;
   }) => void;
 }
@@ -53,6 +57,8 @@ export function QuickSetupModal({
   const [equipment, setEquipment] = useState<EquipmentOption>(initial?.equipment ?? "none");
   const [lang, setLang] = useState<LanguageCode>(initial?.language ?? language);
   const [adaptiveMode, setAdaptiveMode] = useState<AdaptiveMode>(initial?.adaptiveMode ?? "none");
+  const [heightCm, setHeightCm] = useState(initial?.heightCm ? String(initial.heightCm) : "");
+  const [weightKg, setWeightKg] = useState(initial?.weightKg ? String(initial.weightKg) : "");
 
   const dismiss = () => onSkip();
   useOverlayBackNav(true, dismiss, "quick-setup-modal");
@@ -167,6 +173,34 @@ export function QuickSetupModal({
             ))}
           </select>
 
+          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#9b9993]">
+            Height and weight (optional)
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <input
+              type="number"
+              inputMode="numeric"
+              min={120}
+              max={220}
+              placeholder="Height cm"
+              value={heightCm}
+              onChange={(event) => setHeightCm(event.target.value)}
+              className="min-h-[44px] rounded-xl border border-white/15 bg-[#191918] px-3 text-sm"
+              aria-label="Height in centimetres"
+            />
+            <input
+              type="number"
+              inputMode="decimal"
+              min={35}
+              max={180}
+              placeholder="Weight kg"
+              value={weightKg}
+              onChange={(event) => setWeightKg(event.target.value)}
+              className="min-h-[44px] rounded-xl border border-white/15 bg-[#191918] px-3 text-sm"
+              aria-label="Weight in kilograms"
+            />
+          </div>
+
           <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#9b9993]">Coach language</p>
           <select
             value={lang}
@@ -193,6 +227,8 @@ export function QuickSetupModal({
                 equipment,
                 language: lang,
                 adaptiveMode,
+                heightCm: heightCm ? Number(heightCm) : null,
+                weightKg: weightKg ? Number(weightKg) : null,
                 onboardingCompleted: true,
               })
             }

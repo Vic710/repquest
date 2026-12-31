@@ -17,7 +17,7 @@ RepQuest exists because the gym floor in India runs on Hinglish, Tamil, Telugu, 
 1. **Home → `Log set by voice · Hinglish / Indic`** — Tap the matte voice row under **Start Day 1** (or today’s quest). Speak or type a code-mixed set (e.g. *"Bhai 8 push-ups ho gaye, left shoulder tight hai"*). Watch **Saaras v4** transcribe → **Sarvam 105B** parse reps/PR → **Bulbul v4** spoken coach reply.
 2. **Plan tab** — Browse **Week 1–5** seven-day cells. Tap **Set 1 / 2 / 3**, try **Feeling sore? Switch to 5-min recovery**, or open **Customize** and set **Adaptive / Disability mode** (e.g. Wheelchair/Seated swaps hollow holds for seated equivalents).
 3. **Form tab** — Run on-device **MediaPipe Pose** joint-angle form checks with spoken cues, or open **3D Angle Preview** (five rigged OpenGym3D GLBs: push-up, squat, plank, pistol squat, burpee).
-4. **Skills tab** — Pinch-zoom the **38-node Calisthenics Skill Web** (Pull / Push / Legs / Core / Skills) and log sets inline.
+4. **Skills tab** — Pinch-zoom the **38-node Calisthenics Skill Web** (Pull / Push / Legs / Core / Skills). Each node shows an **A–H+** grade, adjusted for optional height and weight on leverage skills. Skill detail includes original guides and a muscle map.
 5. **Profile & Tools (`Sarvam Lab`)** — Check the unified streak and 30-day heatmap, play the **Weekly Coach Brief** (Sarvam 105B + Bulbul), run **Sarvam Vision** on a handwritten workout photo, and try **Instant Voice Cloning**.
 
 ## How RepQuest maps to the 5 judging criteria
@@ -113,3 +113,4 @@ Word-for-word **2-minute judge narration:** [`DEMO_SCRIPT.md`](./DEMO_SCRIPT.md)
 - [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) — Unlicense
 - [montasim/repstate](https://github.com/montasim/repstate) — MIT
 - [Cao-unix/AI-Trainer](https://github.com/Cao-unix/AI-Trainer) — MIT
+- Inspired by [Leverage (leverage.fit)](https://leverage.fit). Skill grades, guides, check-in flow, and the muscle map in RepQuest are original; Leverage content was not copied. See [`docs/LEVERAGE_SOURCES.md`](./docs/LEVERAGE_SOURCES.md).

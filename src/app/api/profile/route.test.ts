@@ -32,6 +32,8 @@ describe("/api/profile", () => {
         dailyChallengeCompletedDate: string | null;
         sessionMinutes: number;
         primaryFocus: string;
+        heightCm: number | null;
+        weightKg: number | null;
       };
     };
     expect(data.profile.goal).toBe("first-10-pullups");
@@ -41,6 +43,24 @@ describe("/api/profile", () => {
     expect(data.profile.equipment).toBe("none");
     expect(data.profile.onboardingCompleted).toBe(false);
     expect(data.profile.dailyChallengeCompletedDate).toBeNull();
+    expect(data.profile.heightCm).toBeNull();
+    expect(data.profile.weightKg).toBeNull();
+  });
+
+  it("saves optional height and weight", async () => {
+    const response = await POST(
+      new Request("http://localhost/api/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ heightCm: 182, weightKg: 84 }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    const saved = (await response.json()) as {
+      profile: { heightCm: number | null; weightKg: number | null };
+    };
+    expect(saved.profile.heightCm).toBe(182);
+    expect(saved.profile.weightKg).toBe(84);
   });
 
   it("persists POST updates", async () => {
