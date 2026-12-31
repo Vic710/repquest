@@ -1,5 +1,5 @@
-import { RepQuestApp } from "@/components/RepQuestApp";
+import { AppEntry } from "@/components/release/AppEntry";
 
 export default function Home() {
-  return <RepQuestApp />;
+  return <AppEntry />;
 }

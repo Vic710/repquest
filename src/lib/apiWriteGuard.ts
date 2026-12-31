@@ -1,5 +1,6 @@
 import {
   attachGuestSessionIfNeeded,
+  premiumAccessBlock,
   rateLimitKeyForVerifiedCaller,
   requireAthleteId,
   verifiedRateLimitCallerId,
@@ -26,6 +27,12 @@ export async function guardAthleteWrite(
   const userId = await requireAthleteId(request);
   if (userId instanceof Response) {
     return attachGuestSessionIfNeeded(request, userId);
+  }
+
+  const prePaywall = route === "onboarding" || route === "profile" || route === "release-onboarding";
+  if (!prePaywall) {
+    const premiumBlock = premiumAccessBlock(userId);
+    if (premiumBlock) return premiumBlock;
   }
 
   const verifiedId = await verifiedRateLimitCallerId(request);

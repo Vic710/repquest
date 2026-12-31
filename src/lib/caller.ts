@@ -4,6 +4,10 @@ import {
   mintGuestAthleteId,
   parseGuestCookie,
 } from "@/lib/guestSession";
+import { readCookie, SESSION_COOKIE_NAME } from "@/lib/auth/sessionCookie";
+import { findUserById, userIdForSessionToken } from "@/lib/auth/store";
+import { releaseRequiresAccount, releaseRequiresSubscription } from "@/lib/releaseFlags";
+import { getSubscription, subscriptionAllowsAccess } from "@/lib/subscriptionStore";
 
 type CallerResolution =
   | {
@@ -38,6 +42,40 @@ type ResolveCallerOptions = {
   allowGuestMint?: boolean;
 };
 
+export function sessionUserIdFromRequest(request: Request): string | null {
+  const token = readCookie(request, SESSION_COOKIE_NAME);
+  if (!token) return null;
+  try {
+    return userIdForSessionToken(token);
+  } catch {
+    return null;
+  }
+}
+
+function releaseAccountBlock(request: Request): Response | null {
+  if (!releaseRequiresAccount()) return null;
+  const userId = sessionUserIdFromRequest(request);
+  if (!userId) {
+    return Response.json({ error: "unauthorized", reason: "sign_in_required" }, { status: 401 });
+  }
+  const user = findUserById(userId);
+  if (!user?.emailVerified) {
+    return Response.json({ error: "email_unverified" }, { status: 403 });
+  }
+  return null;
+}
+
+export function premiumAccessBlock(userId: string): Response | null {
+  if (!releaseRequiresSubscription()) return null;
+  if (!userId.startsWith("user:")) {
+    return Response.json({ error: "subscription_required" }, { status: 402 });
+  }
+  if (!subscriptionAllowsAccess(getSubscription(userId))) {
+    return Response.json({ error: "subscription_required" }, { status: 402 });
+  }
+  return null;
+}
+
 async function resolveCaller(
   request: Request,
   options: ResolveCallerOptions = {},
@@ -45,6 +83,23 @@ async function resolveCaller(
   const cached = resolutionCache.get(request);
   if (cached) {
     return cached;
+  }
+
+  const sessionUserId = sessionUserIdFromRequest(request);
+  if (sessionUserId) {
+    const result: CallerResolution = {
+      ok: true,
+      athleteId: sessionUserId,
+      rateLimitId: sessionUserId,
+    };
+    resolutionCache.set(request, result);
+    return result;
+  }
+
+  const accountBlock = releaseAccountBlock(request);
+  if (accountBlock) {
+    resolutionCache.set(request, accountBlock);
+    return accountBlock;
   }
 
   const identity = await getIdentity(request);
@@ -135,6 +190,13 @@ export function apiJson(
 export async function requireSignedInCaller(
   request: Request,
 ): Promise<Response | null> {
+  const sessionUserId = sessionUserIdFromRequest(request);
+  if (sessionUserId) {
+    return premiumAccessBlock(sessionUserId);
+  }
+  const accountBlock = releaseAccountBlock(request);
+  if (accountBlock) return accountBlock;
+
   if (process.env.NODE_ENV !== "production") {
     return null;
   }
@@ -160,6 +222,13 @@ export async function requireAthleteId(
   request: Request,
   options: ResolveCallerOptions = {},
 ): Promise<string | Response> {
+  const sessionUserId = sessionUserIdFromRequest(request);
+  if (sessionUserId) {
+    return sessionUserId;
+  }
+  const accountBlock = releaseAccountBlock(request);
+  if (accountBlock) return accountBlock;
+
   if (process.env.NODE_ENV !== "production") {
     return localAthleteId(request);
   }

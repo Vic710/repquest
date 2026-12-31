@@ -51,6 +51,8 @@ import {
 } from "@/lib/incomingCoachCall";
 import { playCricketBossCommentary, playCricketPrCommentary } from "@/lib/playCricketCommentary";
 import type { CoachPersona } from "@/lib/userProfile";
+import { ReleasePlanCard } from "@/components/release/ReleasePlanCard";
+import { useReleasePlan } from "@/components/release/ReleasePlanProvider";
 
 const BossFightLazy = dynamic(
   () => import("@/components/BossFight").then((mod) => ({ default: mod.BossFight })),
@@ -120,6 +122,7 @@ function tabForNavHighlight(view: AppView): PrimaryTab {
 
 export function RepQuestApp() {
   useSeedAppHistory({ rqTab: "dashboard" });
+  const releasePlan = useReleasePlan();
   const [view, setView] = useState<AppView>("dashboard");
   const [journey, setJourney] = useState<AthleteSnapshot | null>(null);
   const [undo, setUndo] = useState<UndoToastState | null>(null);
@@ -501,61 +504,70 @@ export function RepQuestApp() {
         onLanguageChange={(code) => void applyPlanLanguage(code)}
         onOpenSarvamLab={() => setSarvamLabOpen(true)}
       />
+      <ReleasePlanCard languageCode={planLanguage} onStartWorkout={launchActiveWorkout} />
       <main className="mx-auto max-w-7xl overflow-x-hidden px-4 py-4">
-        <GuidedWorkoutModeLazy
-          key={`${goal ?? "first_pullup"}-${level ?? "beginner"}-${journey?.profile.preferredLanguage ?? "en-IN"}`}
-          goal={goal && isResolutionGoal(goal) ? goal : "first_pullup"}
-          level={level && isAthleteLevel(level) ? level : "beginner"}
-          languageCode={journey?.profile.preferredLanguage ?? "en-IN"}
-          coachPersona={journey?.userProfile?.coachPersona ?? "encouraging"}
-          equipment={journey?.userProfile?.equipment ?? "none"}
-          adaptiveMode={journey?.userProfile?.adaptiveMode ?? "none"}
-          onAdaptiveModeChange={(mode) => {
-            void fetch("/api/profile", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ adaptiveMode: mode }),
-            }).then(async (res) => {
-              if (res.ok) {
-                const data = (await res.json()) as { state: AthleteSnapshot };
-                setJourney(data.state);
-                seedAthleteStateCache(data.state);
+        {releasePlan.status === "off" ? (
+          <>
+            <GuidedWorkoutModeLazy
+              key={`${goal ?? "first_pullup"}-${level ?? "beginner"}-${journey?.profile.preferredLanguage ?? "en-IN"}`}
+              goal={goal && isResolutionGoal(goal) ? goal : "first_pullup"}
+              level={level && isAthleteLevel(level) ? level : "beginner"}
+              languageCode={journey?.profile.preferredLanguage ?? "en-IN"}
+              coachPersona={journey?.userProfile?.coachPersona ?? "encouraging"}
+              equipment={journey?.userProfile?.equipment ?? "none"}
+              adaptiveMode={journey?.userProfile?.adaptiveMode ?? "none"}
+              onAdaptiveModeChange={(mode) => {
+                void fetch("/api/profile", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ adaptiveMode: mode }),
+                }).then(async (res) => {
+                  if (res.ok) {
+                    const data = (await res.json()) as { state: AthleteSnapshot };
+                    setJourney(data.state);
+                    seedAthleteStateCache(data.state);
+                  }
+                });
+              }}
+              completedDays={journey?.completedDays ?? []}
+              currentStreak={journey?.profile.currentStreak ?? 0}
+              onCompleteSet={completeGuidedSet}
+              onCompleteDay={(dayNumber) => {
+                void completeGuidedDay(dayNumber);
+              }}
+              onStartWorkout={(day) => launchActiveWorkout(sessionFromPlanDay(day, planLanguage))}
+              onStartRecovery={launchActiveWorkout}
+              onRecoveryQuickComplete={async (group) => {
+                const response = await fetch("/api/profile", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ action: "completeRecovery", soreGroup: group }),
+                });
+                if (response.ok) {
+                  const data = (await response.json()) as { state: AthleteSnapshot };
+                  setJourney(data.state);
+                  seedAthleteStateCache(data.state);
+                  setAnnounce("Recovery logged — +20 XP, streak protected.");
+                }
+              }}
+              onRecoveryAnnounce={setAnnounce}
+            />
+            <ProgramsLibraryLazy languageCode={planLanguage} onStartDay={launchActiveWorkout} />
+            <WarmupCollapsibleCard languageCode={planLanguage} />
+            <WorkoutBuilderCard
+              language={journey?.profile.preferredLanguage ?? "en-IN"}
+              level={level && isAthleteLevel(level) ? level : "beginner"}
+              onLogged={notePersistedLog}
+              onStartWorkout={(plan) =>
+                launchActiveWorkout(sessionFromBuilderPlan(plan.title, plan.exercises, planLanguage))
               }
-            });
-          }}
-          completedDays={journey?.completedDays ?? []}
-          currentStreak={journey?.profile.currentStreak ?? 0}
-          onCompleteSet={completeGuidedSet}
-          onCompleteDay={(dayNumber) => {
-            void completeGuidedDay(dayNumber);
-          }}
-          onStartWorkout={(day) => launchActiveWorkout(sessionFromPlanDay(day, planLanguage))}
-          onStartRecovery={launchActiveWorkout}
-          onRecoveryQuickComplete={async (group) => {
-            const response = await fetch("/api/profile", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ action: "completeRecovery", soreGroup: group }),
-            });
-            if (response.ok) {
-              const data = (await response.json()) as { state: AthleteSnapshot };
-              setJourney(data.state);
-              seedAthleteStateCache(data.state);
-              setAnnounce("Recovery logged — +20 XP, streak protected.");
-            }
-          }}
-          onRecoveryAnnounce={setAnnounce}
-        />
-        <ProgramsLibraryLazy languageCode={planLanguage} onStartDay={launchActiveWorkout} />
-        <WarmupCollapsibleCard languageCode={planLanguage} />
-        <WorkoutBuilderCard
-          language={journey?.profile.preferredLanguage ?? "en-IN"}
-          level={level && isAthleteLevel(level) ? level : "beginner"}
-          onLogged={notePersistedLog}
-          onStartWorkout={(plan) =>
-            launchActiveWorkout(sessionFromBuilderPlan(plan.title, plan.exercises, planLanguage))
-          }
-        />
+            />
+          </>
+        ) : releasePlan.status === "ready" ? (
+          <>
+            <WarmupCollapsibleCard languageCode={planLanguage} />
+          </>
+        ) : null}
       </main>
     </>
   );
