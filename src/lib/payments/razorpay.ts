@@ -1,4 +1,4 @@
-import { getPublicPricing, type PlanInterval } from "@/lib/pricing";
+import { getPublicPricing, type PassKind, type PlanInterval } from "@/lib/pricing";
 import { verifyRazorpayWebhookSignature } from "@/lib/payments/signature";
 import type { CheckoutSession, PaymentProvider } from "@/lib/payments/types";
 
@@ -71,10 +71,15 @@ export async function fetchRazorpayOrder(orderId: string): Promise<RazorpayOrder
 async function createOrderCheckout(options: {
   userId: string;
   email: string;
-  interval: PlanInterval;
+  interval: PassKind;
 }): Promise<CheckoutSession> {
   const pricing = getPublicPricing();
-  const amountPaise = options.interval === "yearly" ? pricing.yearlyPaise : pricing.monthlyPaise;
+  const amountPaise =
+    options.interval === "yearly"
+      ? pricing.yearlyPaise
+      : options.interval === "intro"
+        ? pricing.intro.pricePaise
+        : pricing.monthlyPaise;
   const response = await fetch("https://api.razorpay.com/v1/orders", {
     method: "POST",
     headers: { Authorization: authHeader(), "Content-Type": "application/json" },
@@ -82,7 +87,7 @@ async function createOrderCheckout(options: {
       amount: amountPaise,
       currency: pricing.currency,
       receipt: `rq_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
-      notes: { userId: options.userId, email: options.email, interval: options.interval, kind: "pass" },
+      notes: { userId: options.userId, email: options.email, interval: options.interval, kind: options.interval === "intro" ? "intro_pass" : "pass" },
     }),
   });
   if (!response.ok) {
@@ -99,7 +104,12 @@ async function createOrderCheckout(options: {
     amountPaise: typeof data.amount === "number" ? data.amount : amountPaise,
     currency: pricing.currency,
     name: "RepQuest",
-    description: options.interval === "yearly" ? "Yearly pass" : "Monthly pass",
+    description:
+      options.interval === "yearly"
+        ? "Yearly pass"
+        : options.interval === "intro"
+          ? `${pricing.intro.days}-day starter pass`
+          : "Monthly pass",
     interval: options.interval,
     prefillEmail: options.email,
   };
@@ -161,9 +171,11 @@ export const razorpayProvider: PaymentProvider = {
     if (!this.isConfigured()) {
       throw new Error("Razorpay is not configured");
     }
-    return razorpayBillingMode() === "subscriptions"
-      ? createSubscriptionCheckout(options)
-      : createOrderCheckout(options);
+    if (razorpayBillingMode() === "subscriptions") {
+      if (options.interval === "intro") throw new Error("The starter offer is only sold as a one-time order");
+      return createSubscriptionCheckout({ ...options, interval: options.interval });
+    }
+    return createOrderCheckout(options);
   },
   verifyWebhook(rawBody, headers) {
     const secret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim() ?? "";

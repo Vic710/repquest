@@ -1,5 +1,19 @@
 export type PlanInterval = "monthly" | "yearly";
 
+/** What a one-time order can buy. "intro" is the once-per-account starter pass. */
+export type PassKind = PlanInterval | "intro";
+
+export function isPassKind(value: unknown): value is PassKind {
+  return value === "monthly" || value === "yearly" || value === "intro";
+}
+
+export interface IntroOffer {
+  enabled: boolean;
+  pricePaise: number;
+  days: number;
+  priceLabel: string;
+}
+
 export interface PublicPricing {
   currency: string;
   monthlyPaise: number;
@@ -8,6 +22,8 @@ export interface PublicPricing {
   monthlyLabel: string;
   yearlyLabel: string;
   yearlyMonthlyLabel: string;
+  /** Price of one monthly pass, used as the anchor for the intro offer. */
+  intro: IntroOffer;
 }
 
 function readPaise(name: string, fallback: number): number {
@@ -34,10 +50,15 @@ export function formatInrFromPaise(paise: number): string {
 
 /** Display prices. Checkout still charges the provider plan ids, which must match these amounts. */
 export function getPublicPricing(): PublicPricing {
-  const monthlyPaise = readPaise("REPQUEST_PRICE_MONTHLY_PAISE", 29900);
-  const yearlyPaise = readPaise("REPQUEST_PRICE_YEARLY_PAISE", 199900);
+  const monthlyPaise = readPaise("REPQUEST_PRICE_MONTHLY_PAISE", 12900);
+  const yearlyPaise = readPaise("REPQUEST_PRICE_YEARLY_PAISE", 79900);
   const currency = process.env.REPQUEST_CURRENCY?.trim() || "INR";
   const yearlyPerMonth = Math.round(yearlyPaise / 12 / 100) * 100;
+  const introFlag = process.env.REPQUEST_INTRO_OFFER_ENABLED?.trim().toLowerCase();
+  const introEnabled = !(introFlag === "0" || introFlag === "false" || introFlag === "no");
+  const introDaysRaw = Number(process.env.REPQUEST_INTRO_DAYS?.trim() || "14");
+  const introDays = Number.isFinite(introDaysRaw) && introDaysRaw >= 1 ? Math.min(90, Math.round(introDaysRaw)) : 14;
+  const introPricePaise = readPaise("REPQUEST_INTRO_PRICE_PAISE", 1900);
   return {
     currency,
     monthlyPaise,
@@ -46,6 +67,12 @@ export function getPublicPricing(): PublicPricing {
     monthlyLabel: formatInrFromPaise(monthlyPaise),
     yearlyLabel: formatInrFromPaise(yearlyPaise),
     yearlyMonthlyLabel: formatInrFromPaise(yearlyPerMonth),
+    intro: {
+      enabled: introEnabled,
+      pricePaise: introPricePaise,
+      days: introDays,
+      priceLabel: formatInrFromPaise(introPricePaise),
+    },
   };
 }
 

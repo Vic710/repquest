@@ -137,6 +137,7 @@ async function handleOrderEvent(rawBody: string, eventType: string, headers: Hea
   if (!paid || !matches) return Response.json({ ok: true, ignored: true });
 
   const grant = grantPassForPaidOrder(orderId, paymentId);
+  if (grant?.introAlreadyUsed) return Response.json({ ok: true, granted: false, introAlreadyUsed: true });
   return Response.json({ ok: true, granted: Boolean(grant?.granted), alreadyPaid: Boolean(grant?.alreadyPaid) });
 }
 

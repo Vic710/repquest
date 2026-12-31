@@ -1,4 +1,4 @@
-import type { PlanInterval } from "@/lib/pricing";
+import type { PassKind } from "@/lib/pricing";
 
 export type CheckoutMode = "order" | "subscription";
 
@@ -15,7 +15,7 @@ export interface CheckoutSession {
   currency: string;
   name: string;
   description: string;
-  interval: PlanInterval;
+  interval: PassKind;
   prefillEmail?: string;
 }
 
@@ -25,7 +25,7 @@ export interface PaymentProvider {
   createCheckout(options: {
     userId: string;
     email: string;
-    interval: PlanInterval;
+    interval: PassKind;
   }): Promise<CheckoutSession>;
   verifyWebhook(rawBody: string, headers: Headers): boolean;
   parseWebhook(rawBody: string): {

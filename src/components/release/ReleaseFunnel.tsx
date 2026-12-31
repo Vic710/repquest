@@ -102,7 +102,8 @@ export function ReleaseFunnel({
   const [step, setStep] = useState<ReleaseStepId>("welcome");
   const [answers, setAnswers] = useState<ReleaseOnboardingAnswers>(DEFAULT_RELEASE_ANSWERS);
   const [plan, setPlan] = useState<GeneratedPlan | null>(null);
-  const [interval, setInterval] = useState<"yearly" | "monthly">("yearly");
+  const [interval, setInterval] = useState<"yearly" | "monthly" | "intro">("yearly");
+  const [introAvailable, setIntroAvailable] = useState(false);
   const [pricing, setPricing] = useState<PublicPricing | null>(null);
   const [payError, setPayError] = useState<string | null>(null);
   const [checkoutReady, setCheckoutReady] = useState(false);
@@ -122,10 +123,14 @@ export function ReleaseFunnel({
     });
     void fetch("/api/billing/status")
       .then((response) => response.json())
-      .then((data: { pricing?: PublicPricing; checkoutReady?: boolean; billingMode?: string }) => {
+      .then((data: { pricing?: PublicPricing; checkoutReady?: boolean; billingMode?: string; introAvailable?: boolean }) => {
         if (data.pricing) setPricing(data.pricing);
         setCheckoutReady(Boolean(data.checkoutReady));
         if (data.billingMode === "subscriptions") setBillingMode("subscriptions");
+        if (data.introAvailable) {
+          setIntroAvailable(true);
+          setInterval("intro");
+        }
       })
       .catch(() => undefined);
     void fetch("/api/auth/me")
@@ -312,6 +317,7 @@ export function ReleaseFunnel({
       selected ? "border-[#ea580c]/50 bg-[#ea580c]/15 text-[#fdba74]" : "border-white/[0.08] bg-[#191918] text-[#f5f4f0]"
     }`;
 
+  const showIntro = introAvailable && billingMode === "orders" && Boolean(pricing?.intro.enabled);
   const name = athleteName || "Athlete";
   const goalLabel = RELEASE_GOAL_LABELS[answers.goal];
 
@@ -790,21 +796,41 @@ export function ReleaseFunnel({
                 </ol>
               </div>
             ) : null}
-            <button type="button" className={`${choice(interval === "yearly")} justify-between`} onClick={() => setInterval("yearly")}>
+            {showIntro ? (
+              <button
+                type="button"
+                aria-pressed={interval === "intro"}
+                className={`${choice(interval === "intro")} flex-col items-stretch gap-1 py-3`}
+                onClick={() => setInterval("intro")}
+              >
+                <span className="flex items-center justify-between gap-3">
+                  <span className="text-base">
+                    First {pricing!.intro.days} days · {pricing!.intro.priceLabel}
+                  </span>
+                  <span className="rounded-md bg-[#ea580c] px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-white">Starter offer</span>
+                </span>
+                <span className="text-xs font-normal text-[#9b9993]">
+                  One-time payment. Full plan for {pricing!.intro.days} days. Once per account.
+                </span>
+              </button>
+            ) : null}
+            <button type="button" aria-pressed={interval === "yearly"} className={`${choice(interval === "yearly")} justify-between`} onClick={() => setInterval("yearly")}>
               <span>
                 {billingMode === "orders" ? "Yearly pass" : "Yearly"}{" "}
                 {pricing ? `· ${pricing.yearlyLabel} · ${pricing.yearlyMonthlyLabel}/mo` : ""}
               </span>
               <span className="rounded-md bg-[#ea580c] px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-white">Best value</span>
             </button>
-            <button type="button" className={choice(interval === "monthly")} onClick={() => setInterval("monthly")}>
+            <button type="button" aria-pressed={interval === "monthly"} className={choice(interval === "monthly")} onClick={() => setInterval("monthly")}>
               {billingMode === "orders" ? "Monthly pass" : "Monthly"} {pricing ? `· ${pricing.monthlyLabel}` : ""}
             </button>
             <p className="text-sm text-[#9b9993]">
               {pricing
-                ? billingMode === "orders"
-                  ? `One-time payment: ${pricing.yearlyLabel} for 365 days or ${pricing.monthlyLabel} for 30 days. No auto-renewal.`
-                  : `${pricing.yearlyLabel} a year or ${pricing.monthlyLabel} a month. Cancel anytime. Access stays until the paid period ends.`
+                ? billingMode !== "orders"
+                  ? `${pricing.yearlyLabel} a year or ${pricing.monthlyLabel} a month. Cancel anytime. Access stays until the paid period ends.`
+                  : interval === "intro" && showIntro
+                    ? `After ${pricing.intro.days} days, access ends. Nothing renews or charges automatically. If you want to keep going, choose a monthly pass (${pricing.monthlyLabel}) or yearly pass (${pricing.yearlyLabel}).`
+                    : `One-time payment: ${pricing.yearlyLabel} for 365 days or ${pricing.monthlyLabel} for 30 days. No auto-renewal.`
                 : "Price loads from the current plan settings."}
             </p>
             {payError ? (
@@ -818,7 +844,13 @@ export function ReleaseFunnel({
               onClick={() => void startCheckout()}
               className="rq-btn-primary min-h-[52px] w-full rounded-xl text-base font-bold disabled:opacity-60"
             >
-              {paying ? "Opening payment" : checkoutReady ? "Continue to payment" : "Payment setup pending"}
+              {paying
+                ? "Opening payment"
+                : !checkoutReady
+                  ? "Payment setup pending"
+                  : interval === "intro" && showIntro && pricing
+                    ? `Start ${pricing.intro.days} days for ${pricing.intro.priceLabel}`
+                    : "Continue to payment"}
             </button>
             <p className="text-xs leading-relaxed text-[#9b9993]">
               {billingMode === "orders"

@@ -148,12 +148,12 @@ describe("one-time pass entitlement", () => {
     const { cookie, userId } = await signedInUser("test-orders-yearly@example.com");
     stubRazorpay({
       orderId: "order_yearly1",
-      payment: { id: "pay_yearly1", order_id: "order_yearly1", status: "captured", amount: 199900, currency: "INR" },
+      payment: { id: "pay_yearly1", order_id: "order_yearly1", status: "captured", amount: 79900, currency: "INR" },
     });
     const { response, data } = await createOrder(cookie, "yearly");
     expect(response.status).toBe(200);
     expect(data.checkout?.mode).toBe("order");
-    expect(data.checkout?.amountPaise).toBe(199900);
+    expect(data.checkout?.amountPaise).toBe(79900);
     expect(getBillingOrder("order_yearly1")?.userId).toBe(userId);
     expect(getSubscription(userId)).toBeNull();
 
@@ -184,7 +184,7 @@ describe("one-time pass entitlement", () => {
     const { cookie, userId } = await signedInUser("test-orders-twice@example.com");
     stubRazorpay({
       orderId: "order_twice",
-      payment: { id: "pay_twice", order_id: "order_twice", status: "captured", amount: 29900, currency: "INR" },
+      payment: { id: "pay_twice", order_id: "order_twice", status: "captured", amount: 12900, currency: "INR" },
     });
     await createOrder(cookie, "monthly");
     const payload = {
@@ -203,7 +203,7 @@ describe("one-time pass entitlement", () => {
     const { cookie, userId } = await signedInUser("test-orders-bad@example.com");
     stubRazorpay({
       orderId: "order_bad",
-      payment: { id: "pay_bad", order_id: "order_bad", status: "captured", amount: 199900, currency: "INR" },
+      payment: { id: "pay_bad", order_id: "order_bad", status: "captured", amount: 79900, currency: "INR" },
     });
     await createOrder(cookie, "yearly");
     const response = await confirmRequest(cookie, {
@@ -219,7 +219,7 @@ describe("one-time pass entitlement", () => {
     const { cookie, userId } = await signedInUser("test-orders-failed@example.com");
     stubRazorpay({
       orderId: "order_failed",
-      payment: { id: "pay_failed", order_id: "order_failed", status: "failed", amount: 199900, currency: "INR" },
+      payment: { id: "pay_failed", order_id: "order_failed", status: "failed", amount: 79900, currency: "INR" },
     });
     await createOrder(cookie, "yearly");
     const response = await confirmRequest(cookie, {
@@ -236,7 +236,7 @@ describe("one-time pass entitlement", () => {
     const other = await signedInUser("test-orders-other@example.com");
     stubRazorpay({
       orderId: "order_owner",
-      payment: { id: "pay_owner", order_id: "order_owner", status: "captured", amount: 199900, currency: "INR" },
+      payment: { id: "pay_owner", order_id: "order_owner", status: "captured", amount: 79900, currency: "INR" },
     });
     await createOrder(owner.cookie, "yearly");
     const response = await confirmRequest(other.cookie, {
@@ -309,10 +309,10 @@ describe("orders webhook", () => {
   });
 
   it("grants the pass on a signed payment.captured event, once", async () => {
-    recordBillingOrder({ orderId: "order_w", userId: "webhook-user", provider: "razorpay", planInterval: "yearly", amountPaise: 199900, currency: "INR" });
+    recordBillingOrder({ orderId: "order_w", userId: "webhook-user", provider: "razorpay", planInterval: "yearly", amountPaise: 79900, currency: "INR" });
     stubRazorpay({
       orderId: "order_w",
-      payment: { id: "pay_w", order_id: "order_w", status: "captured", amount: 199900, currency: "INR" },
+      payment: { id: "pay_w", order_id: "order_w", status: "captured", amount: 79900, currency: "INR" },
     });
     const body = JSON.stringify({ event: "payment.captured", payload: { payment: { entity: { id: "pay_w", order_id: "order_w" } } } });
     const sig = hmacSha256Hex(WEBHOOK_SECRET, body);
@@ -330,7 +330,7 @@ describe("orders webhook", () => {
   });
 
   it("does not grant when the captured amount does not match the order", async () => {
-    recordBillingOrder({ orderId: "order_m", userId: "mismatch-user", provider: "razorpay", planInterval: "yearly", amountPaise: 199900, currency: "INR" });
+    recordBillingOrder({ orderId: "order_m", userId: "mismatch-user", provider: "razorpay", planInterval: "yearly", amountPaise: 79900, currency: "INR" });
     stubRazorpay({
       orderId: "order_m",
       payment: { id: "pay_m", order_id: "order_m", status: "captured", amount: 100, currency: "INR" },

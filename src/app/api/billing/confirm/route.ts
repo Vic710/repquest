@@ -66,6 +66,16 @@ export async function POST(request: Request) {
   }
 
   const grant = grantPassForPaidOrder(orderId, paymentId);
+  if (grant?.introAlreadyUsed) {
+    return Response.json(
+      {
+        error: "The starter offer was already used on this account, so this payment did not add time. Contact support for a refund.",
+        code: "intro_used",
+        premium: subscriptionAllowsAccess(getSubscription(userId)),
+      },
+      { status: 409 },
+    );
+  }
   const subscription = getSubscription(userId);
   return Response.json({
     ok: Boolean(grant?.granted),
