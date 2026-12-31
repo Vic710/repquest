@@ -124,6 +124,13 @@ export function saveOnboardingAnswers(userId: string, answersJson: string): void
     .run(userId, answersJson, new Date().toISOString());
 }
 
+export function readOnboardingAnswers(userId: string): string | null {
+  const row = getDb()
+    .prepare("SELECT answers_json FROM onboarding_answers WHERE user_id = ?")
+    .get(userId) as { answers_json: string } | undefined;
+  return row?.answers_json ?? null;
+}
+
 export function saveGeneratedPlan(userId: string, planJson: string, source: string): void {
   getDb()
     .prepare(

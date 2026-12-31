@@ -7,6 +7,7 @@ import { releaseRequiresAccount } from "@/lib/releaseFlags";
 import {
   getSubscription,
   readGeneratedPlan,
+  readOnboardingAnswers,
   saveGeneratedPlan,
   saveOnboardingAnswers,
   subscriptionAllowsAccess,
@@ -42,6 +43,7 @@ export async function POST(request: Request) {
   saveGeneratedPlan(userId, JSON.stringify(generated.plan), generated.source);
   const premium = subscriptionAllowsAccess(getSubscription(userId));
   return Response.json({
+    userId,
     source: generated.source,
     premium,
     plan: premium ? generated.plan : teaserPlan(generated.plan),
@@ -55,7 +57,10 @@ export async function GET(request: Request) {
   if (!stored) return Response.json({ error: "No plan yet." }, { status: 404 });
   const plan = JSON.parse(stored.planJson) as GeneratedPlan;
   const premium = subscriptionAllowsAccess(getSubscription(userId));
+  const storedAnswers = readOnboardingAnswers(userId);
   return Response.json({
+    userId,
+    answers: storedAnswers ? parseReleaseAnswers(JSON.parse(storedAnswers)) : null,
     source: stored.source,
     premium,
     plan: premium ? plan : teaserPlan(plan),

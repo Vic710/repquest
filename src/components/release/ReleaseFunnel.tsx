@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AuthPanel } from "@/components/release/AuthPanel";
 import { BarMark, CheckMark, LockMark, TargetMark } from "@/components/release/ReleaseMarks";
 import type { GeneratedPlan } from "@/lib/planGeneration";
@@ -26,9 +26,17 @@ import {
   type ReleaseStepId,
 } from "@/lib/releaseOnboarding";
 import type { PublicPricing } from "@/lib/pricing";
+import {
+  clearFunnelDraft,
+  clearFunnelStorage,
+  readFunnelDraft,
+  restoreFunnel,
+  writeFunnelDraft,
+  writeFunnelPosition,
+  type RestoredFunnel,
+  type ServerFunnelPlan,
+} from "@/lib/releaseFunnelStorage";
 
-const STORAGE_KEY = "rq-release-answers";
-const STEP_KEY = "rq-release-step";
 const BUILD_MS = 7000;
 
 const INJURY_LABELS = {
@@ -76,24 +84,16 @@ const STEP_TITLES: Partial<Record<ReleaseStepId, string>> = {
   reminder: "When should we remind you?",
 };
 
-function loadAnswers(): ReleaseOnboardingAnswers {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_RELEASE_ANSWERS;
-    return { ...DEFAULT_RELEASE_ANSWERS, ...(JSON.parse(raw) as ReleaseOnboardingAnswers) };
-  } catch {
-    return DEFAULT_RELEASE_ANSWERS;
-  }
-}
-
 export function ReleaseFunnel({
   signedIn,
+  userId = null,
   displayName,
   onUnlocked,
   onGuestDemo,
   guestDemo,
 }: {
   signedIn: boolean;
+  userId?: string | null;
   displayName?: string | null;
   onUnlocked: () => void;
   onGuestDemo: () => void;
@@ -114,13 +114,62 @@ export function ReleaseFunnel({
   const [buildPercent, setBuildPercent] = useState(0);
   const [athleteName, setAthleteName] = useState(displayName?.trim() || "");
 
+  const [restored, setRestored] = useState(false);
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
+  const [restoreError, setRestoreError] = useState(false);
+  const [savedOnServer, setSavedOnServer] = useState(false);
+  const [revising, setRevising] = useState(false);
+  const ownerId = useRef<string | null>(userId);
+  const pendingBuild = useRef<RestoredFunnel | null>(null);
+  const unlocked = useRef(onUnlocked);
   useEffect(() => {
-    // Restore saved quiz state after mount so server and first client render match.
+    unlocked.current = onUnlocked;
+  }, [onUnlocked]);
+
+  useEffect(() => {
+    // Restore only after mount so the server render and first client render match.
+    let cancelled = false;
+    const apply = (server: ServerFunnelPlan | null) => {
+      if (cancelled) return;
+      const result = restoreFunnel({ signedIn, userId, server });
+      if (result.step === "app") {
+        unlocked.current();
+        return;
+      }
+      setAnswers(result.answers);
+      setStep(result.step);
+      setPlan(result.plan);
+      setLanguageLabel(result.languageLabel);
+      setSavedOnServer(result.savedOnServer);
+      setRevising(result.revising);
+      if (result.resumeBuilding) pendingBuild.current = result;
+      setRestored(true);
+    };
     queueMicrotask(() => {
-      setAnswers(loadAnswers());
-      const saved = window.localStorage.getItem(STEP_KEY) as ReleaseStepId | null;
-      if (saved && RELEASE_STEP_IDS.includes(saved) && saved !== "building") setStep(saved);
+      if (cancelled) return;
+      if (!signedIn) {
+        apply(null);
+        return;
+      }
+      void fetch("/api/release/plan", { cache: "no-store" })
+        .then(async (response) => {
+          if (response.status === 404) {
+            apply(null);
+            return;
+          }
+          if (!response.ok) throw new Error("Could not restore plan");
+          apply((await response.json()) as ServerFunnelPlan);
+        })
+        .catch(() => {
+          if (!cancelled) setRestoreError(true);
+        });
     });
+    return () => {
+      cancelled = true;
+    };
+  }, [signedIn, userId, restoreAttempt]);
+
+  useEffect(() => {
     void fetch("/api/billing/status")
       .then((response) => response.json())
       .then((data: { pricing?: PublicPricing; checkoutReady?: boolean; billingMode?: string; introAvailable?: boolean }) => {
@@ -142,9 +191,19 @@ export function ReleaseFunnel({
   }, []);
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(answers));
-    window.localStorage.setItem(STEP_KEY, step);
-  }, [answers, step]);
+    if (!restored) return;
+    if (savedOnServer) {
+      clearFunnelDraft();
+      if (step === "teaser" || step === "paywall") {
+        writeFunnelPosition(step, ownerId.current, languageLabel);
+      }
+      return;
+    }
+    if (step === "welcome" && !readFunnelDraft()) {
+      return;
+    }
+    writeFunnelDraft({ step, answers, languageLabel, userId: ownerId.current, revising });
+  }, [answers, step, languageLabel, restored, savedOnServer, revising]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -165,11 +224,28 @@ export function ReleaseFunnel({
   }
 
   function back() {
+    if (step === "teaser") {
+      setSavedOnServer(false);
+      setRevising(true);
+      setStep("progress");
+      return;
+    }
     const index = RELEASE_STEP_IDS.indexOf(step);
     if (index > 0) setStep(RELEASE_STEP_IDS[index - 1]!);
   }
 
-  async function buildPlan() {
+  async function buildPlan(override?: ReleaseOnboardingAnswers) {
+    const input = override ?? answers;
+    setSavedOnServer(false);
+    // Persist before the request so a reload during generation keeps the answers.
+    writeFunnelDraft({
+      step: "building",
+      answers: input,
+      languageLabel,
+      userId: ownerId.current,
+      revising: false,
+    });
+    setRevising(false);
     setStep("building");
     setBuildIndex(0);
     setBuildPercent(4);
@@ -184,9 +260,9 @@ export function ReleaseFunnel({
       const response = await fetch("/api/release/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers }),
+        body: JSON.stringify({ answers: input }),
       });
-      const data = (await response.json()) as { plan?: GeneratedPlan; error?: string };
+      const data = (await response.json()) as { plan?: GeneratedPlan; error?: string; userId?: string };
       const wait = Math.max(0, BUILD_MS - (Date.now() - started));
       if (wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait));
       if (!response.ok || !data.plan) {
@@ -196,6 +272,11 @@ export function ReleaseFunnel({
       }
       setBuildPercent(100);
       setBuildIndex(checklist.length - 1);
+      ownerId.current = data.userId ?? ownerId.current;
+      clearFunnelDraft();
+      writeFunnelPosition("teaser", ownerId.current, languageLabel);
+      setSavedOnServer(true);
+      setRevising(false);
       setPlan(data.plan);
       setStep("teaser");
       void fetch("/api/auth/me")
@@ -204,10 +285,24 @@ export function ReleaseFunnel({
           if (payload.user?.displayName) setAthleteName(payload.user.displayName);
         })
         .catch(() => undefined);
+    } catch {
+      setPayError("Could not build the plan. Your answers are saved; try again.");
+      setStep("account");
     } finally {
       window.clearInterval(tick);
     }
   }
+
+  const resumeBuildRef = useRef(buildPlan);
+  useEffect(() => {
+    resumeBuildRef.current = buildPlan;
+  });
+  useEffect(() => {
+    if (!restored || !pendingBuild.current) return;
+    const pending = pendingBuild.current;
+    pendingBuild.current = null;
+    void resumeBuildRef.current(pending.answers);
+  }, [restored]);
 
   async function startCheckout() {
     setPayError(null);
@@ -301,6 +396,7 @@ export function ReleaseFunnel({
       });
       const data = (await response.json()) as { premium?: boolean; error?: string };
       if (response.ok && data.premium) {
+        clearFunnelStorage();
         onUnlocked();
         return;
       }
@@ -320,6 +416,28 @@ export function ReleaseFunnel({
   const showIntro = introAvailable && billingMode === "orders" && Boolean(pricing?.intro.enabled);
   const name = athleteName || "Athlete";
   const goalLabel = RELEASE_GOAL_LABELS[answers.goal];
+
+  if (!restored) {
+    return (
+      <main className="min-h-dvh bg-[#111110]" data-onboarding-restoring>
+        {restoreError ? (
+          <div className="mx-auto max-w-md px-4 py-12 text-sm text-[#f5f4f0]">
+            <p>Your saved plan could not be loaded.</p>
+            <button
+              type="button"
+              className="mt-3 min-h-[44px] rounded-xl border border-white/15 px-4"
+              onClick={() => {
+                setRestoreError(false);
+                setRestoreAttempt((value) => value + 1);
+              }}
+            >
+              Try again
+            </button>
+          </div>
+        ) : null}
+      </main>
+    );
+  }
 
   return (
     <div className="mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-[#111110]" data-onboarding-step={step}>
