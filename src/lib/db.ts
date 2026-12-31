@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
+import { RELEASE_SCHEMA_SQL } from "@/lib/releaseSchema";
 import {
   DEFAULT_CURRENT_NODES,
   DEFAULT_MASTERED_NODES,
@@ -120,16 +121,37 @@ function canWrite(dir: string): boolean {
   }
 }
 
-export function getDb(): Database.Database {
+function openDatabase(): Database.Database {
+  const tursoUrl = process.env.TURSO_DATABASE_URL?.trim();
+  if (tursoUrl) {
+    // libsql matches the better-sqlite3 sync API and can open a hosted Turso database.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const Libsql = require("libsql") as new (
+      url: string,
+      options?: { authToken?: string },
+    ) => Database.Database;
+    return new Libsql(tursoUrl, {
+      authToken: process.env.TURSO_AUTH_TOKEN?.trim() || undefined,
+    });
+  }
   const dbPath = path.join(resolveDataDir(), "repquest.db");
+  return new Database(dbPath);
+}
+
+export function getDb(): Database.Database {
+  const tursoUrl = process.env.TURSO_DATABASE_URL?.trim();
+  const dbPath = tursoUrl || path.join(resolveDataDir(), "repquest.db");
   if (globalStore.repquestDb && globalStore.repquestDbPath === dbPath) {
     return globalStore.repquestDb;
   }
   globalStore.repquestDb?.close();
-  const db = new Database(dbPath);
-  db.pragma("journal_mode = WAL");
+  const db = openDatabase();
+  if (!tursoUrl) {
+    db.pragma("journal_mode = WAL");
+  }
   db.pragma("foreign_keys = ON");
   db.exec(SCHEMA_SQL);
+  db.exec(RELEASE_SCHEMA_SQL);
   migrateProfileColumns(db);
   migrateUserProfileSchema(db);
   migrateUserProfileExtendedColumns(db);
