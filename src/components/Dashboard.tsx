@@ -29,6 +29,9 @@ import { TodaysSessionCard } from "@/components/TodaysSessionCard";
 import { HomeLeaderboardCard } from "@/components/home/HomeLeaderboardCard";
 import { HomeSkillMilestoneCard } from "@/components/home/HomeSkillMilestoneCard";
 import { HomePreOnboardingHero } from "@/components/home/HomePreOnboardingHero";
+import { ReleaseTodayCard } from "@/components/release/ReleasePlanCard";
+import { useReleasePlan } from "@/components/release/ReleasePlanProvider";
+import { releaseWorkout, selectReleaseSession } from "@/lib/releasePlanSession";
 import { HomeWeekConsistencyStrip } from "@/components/home/HomeWeekConsistencyStrip";
 import {
   shouldShowPersonalizedWorkoutHero,
@@ -301,6 +304,7 @@ export function Dashboard({
     }
   });
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const releasePlan = useReleasePlan();
   const [playing, setPlaying] = useState(false);
   const [formCritique, setFormCritique] = useState<string | null>(null);
   const [formAudioUrl, setFormAudioUrl] = useState<string | null>(null);
@@ -550,7 +554,7 @@ export function Dashboard({
   );
   const questSets = setsTodayCount;
   const onboardingCompleted = journey?.userProfile?.onboardingCompleted ?? false;
-  const showPreOnboardingHero = shouldShowPreOnboardingHero(onboardingCompleted);
+  const showPreOnboardingHero = releasePlan.status === "off" && shouldShowPreOnboardingHero(onboardingCompleted);
   const showDayOneHero = shouldShowPersonalizedWorkoutHero(
     onboardingCompleted,
     journey?.completedDays?.length ?? 0,
@@ -654,6 +658,13 @@ export function Dashboard({
   );
 
   const startTodayPlanWorkout = useCallback(() => {
+    if (releasePlan.status !== "off") {
+      if (releasePlan.plan && onStartWorkout) {
+        const selected = selectReleaseSession(releasePlan.plan, new Date());
+        if (selected) onStartWorkout(releaseWorkout(releasePlan.plan, selected.day, player.language));
+      }
+      return;
+    }
     if (!journey || !onStartWorkout) return;
     const { goal, level } = journey.profile;
     if (!isResolutionGoal(goal) || !isAthleteLevel(level)) return;
@@ -663,7 +674,7 @@ export function Dashboard({
     const day = resolvePlanDayForAthlete(goal, level, dayNumber, journey.userProfile.equipment);
     onStartWorkout(sessionFromPlanDay(day, player.language));
     navigateTo("dashboard");
-  }, [journey, navigateTo, onStartWorkout, player.language]);
+  }, [journey, navigateTo, onStartWorkout, player.language, releasePlan]);
 
   const handleRoadmapPractice3D = useCallback(
     (node: SkillNode, entry: SkillRoadmapEntry) => {
@@ -1569,7 +1580,9 @@ export function Dashboard({
           <button
             type="button"
             onClick={() =>
-              !onboardingCompleted
+              releasePlan.status !== "off"
+                ? onChangeView?.("plan")
+                : !onboardingCompleted
                 ? onOpenPlanBuilder?.()
                 : setShowQuickSetup(true)
             }
@@ -1579,13 +1592,13 @@ export function Dashboard({
                 : "border border-[#ea580c]/40 text-[#ea580c]"
             }`}
           >
-            {!onboardingCompleted ? (
+            {!onboardingCompleted && releasePlan.status === "off" ? (
               <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-xl bg-[#ea580c] opacity-70" />
                 <span className="relative inline-flex h-2 w-2 rounded-xl bg-[#ea580c]" />
               </span>
             ) : null}
-            {!onboardingCompleted ? "Build plan" : "Goal & Plan"}
+            {releasePlan.status !== "off" ? "View plan" : !onboardingCompleted ? "Build plan" : "Goal & Plan"}
           </button>
         </section>
         {profileToast ? (
@@ -1617,13 +1630,21 @@ export function Dashboard({
             ) : null}
           </div>
         ) : null}
+        {view === "dashboard" && releasePlan.status !== "off" ? (
+          <ReleaseTodayCard
+            languageCode={player.language}
+            onStartWorkout={onStartWorkout}
+            onOpenPlan={onChangeView ? () => onChangeView("plan") : undefined}
+            todayLogs={journey?.todaySets ?? []}
+          />
+        ) : null}
         {view === "dashboard" && showPreOnboardingHero ? (
           <HomePreOnboardingHero
             onOpenPlanBuilder={(focus) => onOpenPlanBuilder?.(focus)}
             onTrySampleWorkout={() => onTrySampleWorkout?.()}
           />
         ) : null}
-        {view === "dashboard" && onboardingCompleted ? (
+        {view === "dashboard" && releasePlan.status === "off" && onboardingCompleted ? (
           <TodaysSessionCard
             questSets={questSets}
             unlockedSkillLabel={unlockedNextSkill}

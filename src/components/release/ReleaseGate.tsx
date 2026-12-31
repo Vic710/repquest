@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { RepQuestApp } from "@/components/RepQuestApp";
 import { ReleaseFunnel } from "@/components/release/ReleaseFunnel";
+import { ReleasePlanProvider } from "@/components/release/ReleasePlanProvider";
 
 export function ReleaseGate() {
   const [ready, setReady] = useState(false);
@@ -33,7 +34,14 @@ export function ReleaseGate() {
   if (!ready) {
     return <main className="min-h-dvh bg-[#111110]" />;
   }
-  if (guestOpen || premium) {
+  if (premium) {
+    return (
+      <ReleasePlanProvider>
+        <RepQuestApp />
+      </ReleasePlanProvider>
+    );
+  }
+  if (guestOpen) {
     return <RepQuestApp />;
   }
   return (
